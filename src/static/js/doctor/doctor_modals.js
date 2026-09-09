@@ -206,21 +206,104 @@ async function confirmFinalizeExam() {
 
   try {
     const formData = typeof painRecordApp !== 'undefined' ? painRecordApp.collectCurrentFormData() : {};
-    const patCode = typeof activeCurrentPatientCode !== 'undefined' ? activeCurrentPatientCode : 'BN-2026-089';
+    
+    // Đọc lựa chọn liên kết hồ sơ nếu là ca khám nhanh
+    const finalizeMode = document.querySelector('input[name="finalize_patient_mode"]:checked')?.value;
+    
+    let patCode = '';
+    let patName = '';
+    let isNewPatient = false;
 
-    // Save examination to patient history API
-    await fetch(`/api/v1/patients/${patCode}/examinations`, {
+    if (finalizeMode === 'link_matched' && typeof smartMatchedPatient !== 'undefined' && smartMatchedPatient) {
+      patCode = smartMatchedPatient.id;
+      patName = smartMatchedPatient.name;
+      isNewPatient = false;
+    } else if (finalizeMode === 'create_new' || (typeof isWalkInExam !== 'undefined' && isWalkInExam && !activeCurrentPatientCode)) {
+      patCode = 'NEW_PATIENT';
+      patName = (formData['inp_patient_name'] || formData['patient_name'] || activeCurrentPatientName || 'Bệnh Nhân Vãng Lai').trim();
+      isNewPatient = true;
+    } else {
+      patCode = (typeof activeCurrentPatientCode !== 'undefined' && activeCurrentPatientCode)
+        ? activeCurrentPatientCode
+        : (formData['inp_pid'] || 'NEW_PATIENT');
+      patName = (typeof activeCurrentPatientName !== 'undefined' && activeCurrentPatientName)
+        ? activeCurrentPatientName
+        : (formData['inp_patient_name'] || formData['patient_name'] || 'Bệnh Nhân').trim();
+      isNewPatient = (patCode === 'NEW_PATIENT');
+    }
+
+    const encId = (typeof currentSessionId !== 'undefined' && currentSessionId) 
+      ? currentSessionId 
+      : `EMR-${Date.now() % 100000}`;
+
+    const diag = formData['inp_preliminary_diagnosis'] || 'Đã hoàn tất ca khám y khoa';
+    const icd = formData['inp_icd10'] || 'Z00';
+    const meds = formData['inp_medications'] || 'Theo chỉ định bác sĩ';
+    const vitals = {
+      bp: formData['inp_bp'] || '120/80 mmHg',
+      hr: formData['inp_hr'] || '78 bpm',
+      spo2: formData['inp_spo2'] || '98 %',
+      temp: formData['inp_temp'] || '36.8 °C'
+    };
+
+    const uploadedAudio = (typeof window.currentUploadedAudioPath !== 'undefined' && window.currentUploadedAudioPath)
+      ? window.currentUploadedAudioPath
+      : null;
+    const uploadedDuration = (typeof window.currentUploadedAudioDuration !== 'undefined' && window.currentUploadedAudioDuration)
+      ? window.currentUploadedAudioDuration
+      : null;
+
+    // 1. Tạo bản nháp trước nếu chưa có
+    await fetch('/api/v1/encounters/draft', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        doctor: 'BS. Nguyễn Minh Tuấn',
-        chief_complaint: formData['inp_main_syndrome'] || 'Đau lâm sàng',
-        diagnosis: formData['inp_preliminary_diagnosis'] || 'Đã hoàn tất ca khám y khoa',
-        form_data: formData
+        encounter_id: encId,
+        patient_id: patCode,
+        patient_name: patName,
+        doctor_name: 'BS. Nguyễn Minh Tuấn',
+        diagnosis: diag,
+        icd10: icd,
+        form_data: formData,
+        audio_path: uploadedAudio,
+        audio_duration: uploadedDuration
       })
-    }).catch(err => console.warn('EMR exam sync notice:', err));
+    }).catch(e => console.warn('Draft save notice:', e));
 
-    showToast('✅ Bác sĩ đã Ký số thành công! Hồ sơ đã được lưu trữ vĩnh viễn vào EHR.');
+    // 2. Ký số & Khóa sổ ca khám EMR
+    const res = await fetch(`/api/v1/encounters/${encId}/finalize`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        patient_id: patCode,
+        patient_name: patName,
+        is_new_patient: isNewPatient,
+        doctor_name: 'BS. Nguyễn Minh Tuấn',
+        diagnosis: diag,
+        icd10: icd,
+        form_data: formData,
+        vitals: vitals,
+        medications: meds,
+        fee: '150.000 ₫',
+        audio_path: uploadedAudio,
+        audio_duration: uploadedDuration
+      })
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      const savedEnc = data.encounter || {};
+      showToast(`✅ Ký số thành công! Hồ sơ ca khám của ${savedEnc.patient_name || patName} đã lưu trữ vĩnh viễn.`);
+    }
+
+    // Dọn cờ audio tạm
+    window.currentUploadedAudioPath = null;
+    window.currentUploadedAudioDuration = null;
+
+    // 3. Tải lại toàn bộ dữ liệu SQLite để làm mới giao diện Hàng Đợi và Lịch Sử Khám
+    if (window.DataManager) {
+      await window.DataManager.loadAllInitialData();
+    }
   } catch (e) {
     console.error('Finalize exam error:', e);
     showToast('✅ Đã ký số và hoàn tất ca khám.');
@@ -232,7 +315,7 @@ async function confirmFinalizeExam() {
     }
     document.getElementById('activeExamStudio').style.display = 'none';
     document.getElementById('queueStateContainer').style.display = 'flex';
-  }, 1200);
+  }, 1000);
 }
 
 function showToast(msg) {

@@ -64,6 +64,7 @@ RÀNG BUỘC QUAN TRỌNG — TYPE VÀ GIÁ TRỊ
 - type "rating_level" → "value" là số nguyên 0-5 (KHÔNG phải string).
 - type "beck_score"   → "value" là số nguyên 0-3 (KHÔNG phải string).
 - Chỉ được dùng field_id có trong DANH MỤC CHUẨN ở bên dưới. KHÔNG tự đặt tên field_id.
+- ⚠️ NGUYÊN TẮC HỌ TÊN & MÃ BỆNH NHÂN (patient_name, pid): CHỈ trích xuất khi trong cuộc trò chuyện thực tế có nhắc đến họ tên hoặc mã số. Nếu trong hội thoại KHÔNG CÓ, hãy để giá trị rỗng ("") hoặc bỏ qua trường này. TUYỆT ĐỐI KHÔNG lấy tên từ ví dụ minh họa và KHÔNG tự bịa tên người bệnh.
 
 ═══════════════════════════════════════════════════
 DANH MỤC FIELD ID CHUẨN XÁC 19 TRANG

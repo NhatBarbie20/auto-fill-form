@@ -3,8 +3,11 @@
  * Connected with /api/v1/pipeline/export-word and /api/pain-record/export
  */
 
-let activeCurrentPatientCode = 'BN-2026-089';
-let activeCurrentPatientName = 'Lê Văn A';
+let activeCurrentPatientCode = '';
+let activeCurrentPatientName = '';
+let isWalkInExam = false;
+let smartMatchedPatient = null;
+let smartMatchDebounceTimer = null;
 let currentPreviewMode = 'summary'; // 'summary' | 'full'
 let isCurrentSessionDirty = false;
 let currentSessionId = null;
@@ -63,6 +66,7 @@ function resetConsultationStudio() {
   isCurrentSessionDirty = false;
   currentSessionId = null;
   pendingExitCallback = null;
+  dismissSmartMatch();
 }
 
 /**
@@ -72,10 +76,13 @@ function startExamPatient(code, name, ageGender, allergy, bp, hr, reason, sympto
   // BƯỚC 1: Reset sạch hoàn toàn phiên khám trước
   resetConsultationStudio();
 
-  activeCurrentPatientCode = code || 'BN-2026-089';
-  activeCurrentPatientName = name || 'Lê Văn A';
+  isWalkInExam = false;
+  smartMatchedPatient = null;
+  activeCurrentPatientCode = code || '';
+  activeCurrentPatientName = name || 'Bệnh Nhân';
   currentSessionId = 'EXAM-' + Date.now();
   isCurrentSessionDirty = false;
+  dismissSmartMatch();
 
   document.getElementById('queueStateContainer').style.display = 'none';
   document.getElementById('activeExamStudio').style.display = 'flex';
@@ -104,17 +111,20 @@ function startBlankExamNow() {
   // BƯỚC 1: Reset sạch hoàn toàn phiên khám trước
   resetConsultationStudio();
 
+  isWalkInExam = true;
+  smartMatchedPatient = null;
   activeCurrentPatientCode = '';
   activeCurrentPatientName = '';
   currentSessionId = 'EXAM-' + Date.now();
   isCurrentSessionDirty = false;
+  dismissSmartMatch();
 
   document.getElementById('queueStateContainer').style.display = 'none';
   document.getElementById('activeExamStudio').style.display = 'flex';
 
-  // Minimalist Header: Ca khám mới / Để trống thông tin
+  // Minimalist Header: Ca Khám Nhanh (Chờ nhận diện)
   const patLabel = document.getElementById('activePatInfoLabel');
-  if (patLabel) patLabel.textContent = 'Ca Khám Mới • Chưa có thông tin';
+  if (patLabel) patLabel.textContent = 'Ca Khám Nhanh • Chờ nhận diện tên BN';
 
   if (window.painRecordApp) {
     if (!window.painRecordApp.schema) {
@@ -128,6 +138,99 @@ function startBlankExamNow() {
 
   showToast('🩺 Đã vào phiên khám ngay (dữ liệu để trống).');
 }
+
+/**
+ * Xử lý khi tên bệnh nhân thay đổi (nhập tay hoặc AI bóc tách)
+ */
+function onPatientNameChanged(name) {
+  if (!isWalkInExam) return;
+  if (!name || name.trim().length < 2) {
+    dismissSmartMatch();
+    return;
+  }
+  clearTimeout(smartMatchDebounceTimer);
+  smartMatchDebounceTimer = setTimeout(() => {
+    checkSmartMatchForWalkIn(name.trim());
+  }, 400);
+}
+
+/**
+ * Tìm kiếm bệnh nhân cũ khớp với tên vừa nhận diện được
+ */
+async function checkSmartMatchForWalkIn(name) {
+  try {
+    const res = await fetch(`/api/v1/encounters/match-patient?name=${encodeURIComponent(name)}`);
+    if (!res.ok) return;
+    const data = await res.json();
+    if (Array.isArray(data) && data.length > 0) {
+      smartMatchedPatient = data[0];
+      showSmartMatchBanner(data[0]);
+    } else {
+      smartMatchedPatient = null;
+      dismissSmartMatch();
+    }
+  } catch (err) {
+    console.error('Smart match error:', err);
+  }
+}
+
+/**
+ * Hiển thị thanh banner gợi ý ghép hồ sơ
+ */
+function showSmartMatchBanner(pat) {
+  const banner = document.getElementById('smartMatchBanner');
+  const textEl = document.getElementById('smartMatchText');
+  if (banner && textEl) {
+    const info = [pat.name, pat.id, pat.gender, pat.age ? `${pat.age}T` : '', pat.phone ? `SĐT: ${pat.phone}` : ''].filter(Boolean).join(' • ');
+    textEl.innerHTML = `Phát hiện hồ sơ có sẵn: <strong>${escapeHtml(pat.name)}</strong> (${escapeHtml(pat.id)}) ${pat.phone ? '• ' + escapeHtml(pat.phone) : ''}`;
+    banner.classList.remove('hidden');
+    banner.style.display = 'flex';
+  }
+}
+
+/**
+ * Bác sĩ nhấp Đồng ý ghép vào hồ sơ có sẵn
+ */
+function applySmartMatch() {
+  if (!smartMatchedPatient) return;
+  const pat = smartMatchedPatient;
+  activeCurrentPatientCode = pat.id;
+  activeCurrentPatientName = pat.name;
+  
+  const nameInp = document.getElementById('inp_patient_name') || document.querySelector('[name="inp_patient_name"]');
+  if (nameInp) nameInp.value = pat.name;
+  const pidInp = document.getElementById('inp_pid') || document.querySelector('[name="inp_pid"]');
+  if (pidInp) pidInp.value = pat.id;
+  
+  const patLabel = document.getElementById('activePatInfoLabel');
+  if (patLabel) patLabel.textContent = `${pat.name} • ${pat.gender || ''} ${pat.age ? pat.age + ' tuổi' : ''}`;
+  
+  dismissSmartMatch();
+  showToast(`✅ Đã đồng bộ với hồ sơ có sẵn: ${pat.name} (${pat.id})`);
+}
+
+/**
+ * Ẩn thanh banner gợi ý
+ */
+function dismissSmartMatch() {
+  const banner = document.getElementById('smartMatchBanner');
+  if (banner) {
+    banner.classList.add('hidden');
+    banner.style.display = 'none';
+  }
+}
+
+// Bắt sự kiện gõ phím trên ô Họ tên bệnh nhân
+document.addEventListener('input', (e) => {
+  if (e.target && (e.target.id === 'inp_patient_name' || e.target.name === 'inp_patient_name' || e.target.name === 'patient_name')) {
+    onPatientNameChanged(e.target.value);
+  }
+});
+
+// Gắn vào window để gọi từ inline HTML
+window.onPatientNameChanged = onPatientNameChanged;
+window.applySmartMatch = applySmartMatch;
+window.dismissSmartMatch = dismissSmartMatch;
 
 /**
  * Exit Guard: Kiểm tra phiên khám khi người dùng bấm Hủy, Quay lại hoặc chuyển Tab
@@ -442,11 +545,66 @@ function openFinalizeModal() {
   const patNameEl = document.getElementById('modalPatName');
   const patFeeEl = document.getElementById('modalPatFee');
   const signTimeEl = document.getElementById('currentSignTime');
+  const resolutionBox = document.getElementById('finalizePatientResolutionBox');
+  const resolutionOpts = document.getElementById('finalizePatientOptions');
 
-  if (patNameEl) patNameEl.textContent = `${activeCurrentPatientName} (${activeCurrentPatientCode})`;
+  const formData = typeof painRecordApp !== 'undefined' ? painRecordApp.collectCurrentFormData() : {};
+  const currentName = (formData['inp_patient_name'] || formData['patient_name'] || activeCurrentPatientName || '').trim();
+
   if (patFeeEl) patFeeEl.textContent = '150.000 ₫';
   if (signTimeEl) signTimeEl.textContent = new Date().toLocaleString('vi-VN');
+
+  // Kiểm tra nếu là ca khám nhanh / chưa có mã bệnh nhân cố định
+  if (isWalkInExam || !activeCurrentPatientCode) {
+    if (patNameEl) {
+      patNameEl.textContent = currentName ? `${currentName} (Ca Khám Nhanh)` : 'Bệnh Nhân Vãng Lai (Ca Khám Nhanh)';
+    }
+
+    if (resolutionBox && resolutionOpts) {
+      resolutionBox.style.display = 'flex';
+      let html = '';
+
+      if (smartMatchedPatient) {
+        html += `
+          <label class="flex items-start gap-2 p-2 rounded-lg border border-primary/40 bg-primary/5 hover:bg-primary/10 cursor-pointer transition-colors">
+            <input type="radio" name="finalize_patient_mode" value="link_matched" checked class="mt-0.5 accent-primary" />
+            <div class="flex-1">
+              <div class="font-bold text-on-surface text-xs">🔗 Ghép vào hồ sơ tìm thấy: <span class="text-primary font-semibold">${escapeHtml(smartMatchedPatient.name)}</span> (${escapeHtml(smartMatchedPatient.id)})</div>
+              <div class="text-[11px] text-on-surface-variant">${escapeHtml(smartMatchedPatient.gender || '')} ${smartMatchedPatient.age ? '• ' + smartMatchedPatient.age + ' tuổi' : ''} ${smartMatchedPatient.phone ? '• SĐT: ' + escapeHtml(smartMatchedPatient.phone) : ''}</div>
+            </div>
+          </label>
+          <label class="flex items-start gap-2 p-2 rounded-lg border border-outline-variant hover:bg-surface-container cursor-pointer transition-colors">
+            <input type="radio" name="finalize_patient_mode" value="create_new" class="mt-0.5 accent-primary" />
+            <div class="flex-1">
+              <div class="font-bold text-on-surface text-xs">✨ Tạo hồ sơ bệnh nhân vãng lai mới</div>
+              <div class="text-[11px] text-on-surface-variant">Tên: <strong>${escapeHtml(currentName || 'Bệnh Nhân Vãng Lai')}</strong> (Hệ thống tự cấp mã mới BN-2026-xxx)</div>
+            </div>
+          </label>
+        `;
+      } else {
+        html += `
+          <label class="flex items-start gap-2 p-2 rounded-lg border border-primary/40 bg-primary/5 hover:bg-primary/10 cursor-pointer transition-colors">
+            <input type="radio" name="finalize_patient_mode" value="create_new" checked class="mt-0.5 accent-primary" />
+            <div class="flex-1">
+              <div class="font-bold text-on-surface text-xs">✨ Tạo hồ sơ bệnh nhân vãng lai mới</div>
+              <div class="text-[11px] text-on-surface-variant">Tên: <strong>${escapeHtml(currentName || 'Bệnh Nhân Vãng Lai')}</strong> (Tự động sinh mã BN-2026-xxx, có thể ghép hồ sơ sau)</div>
+            </div>
+          </label>
+        `;
+      }
+      resolutionOpts.innerHTML = html;
+    }
+  } else {
+    // Ca khám bệnh nhân có sẵn từ hàng đợi
+    if (patNameEl) {
+      patNameEl.textContent = `${activeCurrentPatientName} (${activeCurrentPatientCode})`;
+    }
+    if (resolutionBox) {
+      resolutionBox.style.display = 'none';
+    }
+  }
   
   const modal = document.getElementById('modalFinalize');
   if (modal) modal.style.display = 'flex';
 }
+

@@ -34,14 +34,14 @@ class RoleAssignRequest(BaseModel):
 
 class FormExtractRequest(BaseModel):
     labeled_turns: List[Dict[str, Any]] = Field(..., description="Danh sách các lượt thoại đã phân vai")
-    patient_id: Optional[str] = Field("BN-2026-089", description="Mã bệnh nhân")
+    patient_id: Optional[str] = Field(None, description="Mã bệnh nhân")
     custom_provider: Optional[str] = Field(None, description="Nhà cung cấp LLM")
     custom_key: Optional[str] = Field(None, description="API Key")
     current_form_data: Optional[Dict[str, Any]] = Field(default_factory=dict)
 
 
 class ExportWordRequest(BaseModel):
-    patient_id: Optional[str] = "BN-2026-089"
+    patient_id: Optional[str] = None
     doctor: Optional[str] = "BS. Nguyễn Minh Tuấn"
     filled_form: Dict[str, Any]
     raw_turns: Optional[List[Dict[str, Any]]] = Field(default_factory=list)

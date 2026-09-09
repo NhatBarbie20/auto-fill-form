@@ -5,17 +5,19 @@ import time
 import json
 import uuid
 import asyncio
-import tempfile
 import logging
+from pathlib import Path
 from typing import Dict, Any, List, Optional
 import numpy as np
 import soundfile as sf
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect, Query
 
 from src.services.asr_service import ASRService
-from src.services.diarization_service import StreamingSortformerSession
 from src.services.pain_record_llm import PainRecordLLMService
-from src.services.audio_utils import load_audio_16k
+from src.services.db_manager import (
+    save_or_update_draft_encounter,
+    RECORDINGS_DIR
+)
 
 logger = logging.getLogger("auto_fill_form.doctor_stream")
 
@@ -23,6 +25,15 @@ router = APIRouter(tags=["Doctor Live Stream"])
 
 asr_service = ASRService()
 llm_service = PainRecordLLMService()
+
+
+def format_seconds_to_time(seconds: float) -> str:
+    """Chuyển đổi số giây thành định dạng MM:SS."""
+    if not seconds or seconds < 0:
+        return "00:00"
+    m = int(seconds // 60)
+    s = int(seconds % 60)
+    return f"{m:02d}:{s:02d}"
 
 
 def find_best_source_turn(val_str: Any, turns: list[dict]) -> tuple[Optional[str], Optional[str]]:
@@ -62,22 +73,28 @@ def find_best_source_turn(val_str: Any, turns: list[dict]) -> tuple[Optional[str
 
 
 @router.websocket("/ws/doctor-live-exam")
-async def doctor_live_exam_ws(websocket: WebSocket):
+async def doctor_live_exam_ws(
+    websocket: WebSocket,
+    patient_id: Optional[str] = Query("BN-2026-089"),
+    encounter_id: Optional[str] = Query(None)
+):
     """
     WebSocket Live Micro thời gian thực dành cho Bàn Khám Bác Sĩ.
+    - Gắn liền với patient_id và encounter_id.
     - Nhận audio WAV 16kHz của từng câu dứt điểm từ Client VAD.
+    - Tự động ghi nối file âm thanh thực tế vào outputs/recordings/{encounter_id}.wav.
     - ASR chuyển đổi thành văn bản tiếng Việt tức thì (<200ms).
-    - Phân tách cụm và Khóa nhãn người nói (Cluster Binding: Speaker 0 = Bác sĩ, Speaker 1 = Bệnh nhân).
-    - Lưu vào lịch sử tích lũy toàn ca khám (session_transcript).
-    - Tự động kích hoạt bóc tách lâm sàng (LLM):
-        + Đủ 3 đến 5 câu mới
-        + HOẶC >= 20 giây kể từ lần chạy trước
-        + HOẶC nhận lệnh final_flush khi bác sĩ bấm Dừng micro.
-    - Mỗi lần bóc tách gửi TOÀN BỘ lịch sử câu thoại từ câu 1 đến câu mới nhất.
+    - Lưu vào lịch sử tích lũy toàn ca khám (session_transcript) & Autosave draft vào SQLite.
+    - Tự động kích hoạt bóc tách lâm sàng (LLM) và đồng bộ trường form.
     """
     await websocket.accept()
     session_id = uuid.uuid4().hex[:8]
-    logger.info(f"[Doctor Live WS] Client connected, session_id={session_id}")
+    
+    # Xác định ID ca khám cố định
+    active_pat_id = patient_id or "BN-2026-089"
+    active_enc_id = encounter_id or f"EMR-{active_pat_id.replace('BN-', '')}-{int(time.time()) % 10000:04d}"
+
+    logger.info(f"[Doctor Live WS] Client connected, session_id={session_id}, patient_id={active_pat_id}, encounter_id={active_enc_id}")
 
     # Session State
     session_transcript: List[Dict[str, Any]] = []
@@ -87,9 +104,38 @@ async def doctor_live_exam_ws(websocket: WebSocket):
     audio_time_offset = 0.0
     is_extracting = False
 
+    # Chuẩn bị file ghi âm WAV thực tế cho ca khám
+    RECORDINGS_DIR.mkdir(parents=True, exist_ok=True)
+    audio_file_path = RECORDINGS_DIR / f"{active_enc_id}.wav"
+    sf_writer: Optional[sf.SoundFile] = None
+
+    try:
+        sf_writer = sf.SoundFile(
+            str(audio_file_path),
+            mode="w",
+            samplerate=16000,
+            channels=1,
+            subtype="PCM_16"
+        )
+    except Exception as sf_err:
+        logger.warning(f"[Doctor Live WS] Không thể khởi tạo SoundFile writer: {sf_err}")
+        sf_writer = None
+
     def _sync_asr_decode(sr_val: int, audio_samples: np.ndarray) -> str:
         """Thực hiện giải mã ASR C++/ONNX trong Worker Thread sử dụng mô hình kích hoạt trong Settings."""
         return ASRService.decode_waveform(audio_samples, sr=sr_val).strip()
+
+    def _save_draft_snapshot():
+        """Lưu bản nháp ca khám vào SQLite (bao gồm cả tiến độ audio, câu thoại, form)."""
+        duration_str = format_seconds_to_time(audio_time_offset)
+        save_or_update_draft_encounter(
+            encounter_id=active_enc_id,
+            patient_id=active_pat_id,
+            form_data=accumulated_form_data,
+            transcript_turns=session_transcript,
+            audio_path=str(audio_file_path) if audio_file_path.exists() else None,
+            audio_duration=duration_str
+        )
 
     async def execute_form_extraction(trigger_reason: str):
         nonlocal last_extracted_turn_count, last_pipeline_run_time, accumulated_form_data, is_extracting
@@ -111,7 +157,7 @@ async def doctor_live_exam_ws(websocket: WebSocket):
                 "reason": trigger_reason
             })
 
-            # Xây dựng toàn bộ đoạn thoại tích lũy từ câu 1 đến hiện tại (chỉ gồm mốc thời gian và nội dung)
+            # Xây dựng toàn bộ đoạn thoại tích lũy từ câu 1 đến hiện tại
             transcript_lines = [f"[{t['start']}s - {t['end']}s] {t.get('text', '')}" for t in session_transcript]
             full_transcript_text = "\n".join(transcript_lines)
 
@@ -128,7 +174,7 @@ async def doctor_live_exam_ws(websocket: WebSocket):
             for up in raw_updates:
                 f_id = up.get("field_id")
                 val = up.get("value") if up.get("type") != "checkbox" else up.get("checked")
-                
+
                 # Gắn câu thoại gốc
                 src_id, src_snip = find_best_source_turn(val, session_transcript)
                 up["source_turn_id"] = src_id or f"turn_{len(session_transcript)}"
@@ -143,14 +189,18 @@ async def doctor_live_exam_ws(websocket: WebSocket):
             last_extracted_turn_count = len(session_transcript)
             last_pipeline_run_time = time.time()
 
+            # Autosave bản nháp vào SQLite
+            _save_draft_snapshot()
+
             await websocket.send_json({
                 "event": "form_extracted",
+                "encounter_id": active_enc_id,
                 "updates": delta_updates,
                 "all_updates": raw_updates,
                 "total_turns": len(session_transcript),
                 "message": res.get("message", "Đã cập nhật bệnh án")
             })
-            logger.info(f"[Doctor Live WS] Extraction completed: {len(delta_updates)} delta fields updated.")
+            logger.info(f"[Doctor Live WS] Extraction completed: {len(delta_updates)} delta fields updated & drafted.")
 
         except Exception as exc:
             logger.error(f"[Doctor Live WS] Extraction error: {exc}", exc_info=True)
@@ -162,6 +212,14 @@ async def doctor_live_exam_ws(websocket: WebSocket):
             is_extracting = False
 
     try:
+        # Thông báo ban đầu cho Client biết encounter_id đang phục vụ
+        await websocket.send_json({
+            "event": "session_ready",
+            "session_id": session_id,
+            "patient_id": active_pat_id,
+            "encounter_id": active_enc_id
+        })
+
         while True:
             msg = await websocket.receive()
 
@@ -179,13 +237,17 @@ async def doctor_live_exam_ws(websocket: WebSocket):
                     turn_st = audio_time_offset
                     turn_en = turn_st + duration
 
-                    # 1.1 ASR với Zipformer-30M chạy trong Worker Thread (Non-blocking Event Loop)
+                    # 1.1 Ghi nối vào file âm thanh WAV của toàn ca khám
+                    if sf_writer is not None:
+                        sf_writer.write(samples)
+                        sf_writer.flush()
+
+                    # 1.2 ASR với Zipformer-30M chạy trong Worker Thread
                     text = await asyncio.to_thread(_sync_asr_decode, sr, samples)
 
                     if not text or not text.strip():
                         continue
 
-                    # 1.2 Bỏ qua Diarization — chỉ lưu thời gian và văn bản
                     turn = {
                         "id": f"turn_{len(session_transcript) + 1}",
                         "start": round(turn_st, 2),
@@ -196,10 +258,8 @@ async def doctor_live_exam_ws(websocket: WebSocket):
                     session_transcript.append(turn)
                     audio_time_offset += duration
 
-                    # Log nổi bật thông tin câu thoại ra terminal
                     print(f"[{round(turn_st, 2)}s -> {round(turn_en, 2)}s] Turn #{len(session_transcript)}: \"{text}\"")
 
-                    # Khởi tạo mốc thời gian sau câu đầu tiên
                     if last_pipeline_run_time is None:
                         last_pipeline_run_time = time.time()
 
@@ -209,7 +269,7 @@ async def doctor_live_exam_ws(websocket: WebSocket):
                         "turn": turn
                     })
 
-                    # Kiểm tra điều kiện tự động kích hoạt mẻ (chạy background task, không gián đoạn ASR)
+                    # Kiểm tra điều kiện tự động kích hoạt mẻ
                     new_turns = len(session_transcript) - last_extracted_turn_count
                     elapsed_time = time.time() - last_pipeline_run_time
 
@@ -227,12 +287,28 @@ async def doctor_live_exam_ws(websocket: WebSocket):
                     action = payload.get("action")
 
                     if action == "final_flush":
-                        # Chờ nếu mẻ ngầm đang chạy
                         while is_extracting:
                             await asyncio.sleep(0.1)
-                        # Mẻ vét khi bác sĩ bấm dừng Micro
                         await execute_form_extraction("final_flush")
-                        await websocket.send_json({"event": "exam_completed"})
+
+                        # Đóng file âm thanh
+                        if sf_writer is not None:
+                            try:
+                                sf_writer.close()
+                                sf_writer = None
+                            except Exception:
+                                pass
+
+                        _save_draft_snapshot()
+
+                        duration_str = format_seconds_to_time(audio_time_offset)
+                        await websocket.send_json({
+                            "event": "exam_completed",
+                            "encounter_id": active_enc_id,
+                            "audio_duration": duration_str,
+                            "audio_url": f"/api/v1/encounters/{active_enc_id}/audio",
+                            "total_turns": len(session_transcript)
+                        })
 
                     elif action == "ping":
                         await websocket.send_json({"event": "pong"})
@@ -244,3 +320,14 @@ async def doctor_live_exam_ws(websocket: WebSocket):
         logger.info(f"[Doctor Live WS] Session {session_id} closed normally.")
     except Exception as e:
         logger.error(f"[Doctor Live WS] Unexpected session error: {e}", exc_info=True)
+    finally:
+        # Đóng file ghi âm và lưu snapshot cuối cùng
+        if sf_writer is not None:
+            try:
+                sf_writer.close()
+            except Exception:
+                pass
+        try:
+            _save_draft_snapshot()
+        except Exception:
+            pass

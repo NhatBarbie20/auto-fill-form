@@ -99,8 +99,8 @@
                   <select id="queueFilterStatus" onchange="applyQueueFilters()" class="bg-surface-container-lowest text-xs py-1.5 pl-3 pr-8 rounded-lg border border-outline-variant text-on-surface focus:ring-1 focus:ring-primary min-w-[155px] shrink-0">
                     <option value="all">Tất cả trạng thái</option>
                     <option value="waiting">Đang chờ khám</option>
-                    <option value="examining">Đang khám</option>
-                    <option value="done">Đã khám xong</option>
+                    <option value="in_progress">Đang khám</option>
+                    <option value="completed">Đã khám xong</option>
                   </select>
 
                   <!-- Priority / Type Filter -->
@@ -140,90 +140,10 @@
                   </tr>
                 </thead>
                 <tbody id="queueTableBody" class="divide-y divide-outline-variant">
-                  <!-- Row 1 -->
-                  <tr class="hover:bg-surface-container-low transition-colors" data-status="waiting" data-type="acute" data-gender="Nam">
-                    <td class="px-5 py-3 font-bold text-primary">#01</td>
-                    <td class="px-5 py-3">
-                      <div class="font-bold text-on-surface text-sm">Lê Văn A</div>
-                      <div class="text-[11px] text-on-surface-variant">48 tuổi • Nam • 0912.345.678</div>
-                    </td>
-                    <td class="px-5 py-3 font-mono font-semibold text-on-surface">BN-2026-089</td>
-                    <td class="px-5 py-3 text-on-surface-variant">Tức ngực, ho dai dẳng</td>
-                    <td class="px-5 py-3 font-bold text-primary font-mono">150.000 ₫</td>
-                    <td class="px-5 py-3">
-                      <span class="bg-primary-fixed text-primary text-[11px] font-bold px-2.5 py-1 rounded-full inline-block">
-                        Đang Chờ
-                      </span>
-                    </td>
-                    <td class="px-5 py-3 text-right">
-                      <div class="flex items-center justify-end gap-2">
-                        <button onclick="openPatientFullProfile('BN-2026-089')" class="text-on-surface-variant hover:text-primary p-1.5 rounded hover:bg-surface-container" title="Xem hồ sơ toàn diện">
-                          <span class="material-symbols-outlined text-base" data-icon="visibility">visibility</span>
-                        </button>
-                        <!-- Solid Primary Blue Button -->
-                        <button onclick="startExamPatient('BN-2026-089', 'Lê Văn A', '48 tuổi • Nam', 'Penicillin', '130/85', '88', 'Tức ngực và ho dai dẳng', '', '98 %', '36.8 °C', '150.000 ₫')" class="bg-primary text-on-primary hover:bg-primary-container px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 shadow-xs">
-                          <span class="material-symbols-outlined text-xs" data-icon="stethoscope">stethoscope</span>
-                          Vào Khám
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-
-                  <!-- Row 2 -->
-                  <tr class="hover:bg-surface-container-low transition-colors" data-status="waiting" data-type="acute" data-gender="Nữ">
-                    <td class="px-5 py-3 font-bold text-on-surface-variant">#02</td>
-                    <td class="px-5 py-3">
-                      <div class="font-bold text-on-surface text-sm">Trần Thị Mai</div>
-                      <div class="text-[11px] text-on-surface-variant">36 tuổi • Nữ • 0988.112.233</div>
-                    </td>
-                    <td class="px-5 py-3 font-mono font-semibold text-on-surface">BN-2026-090</td>
-                    <td class="px-5 py-3 text-on-surface-variant">Đau đầu, chóng mặt từng cơn</td>
-                    <td class="px-5 py-3 font-bold text-primary font-mono">150.000 ₫</td>
-                    <td class="px-5 py-3">
-                      <span class="bg-primary-fixed text-primary text-[11px] font-bold px-2.5 py-1 rounded-full inline-block">
-                        Đang Chờ
-                      </span>
-                    </td>
-                    <td class="px-5 py-3 text-right">
-                      <div class="flex items-center justify-end gap-2">
-                        <button onclick="openPatientFullProfile('BN-2026-090')" class="text-on-surface-variant hover:text-primary p-1.5 rounded hover:bg-surface-container" title="Xem hồ sơ toàn diện">
-                          <span class="material-symbols-outlined text-base" data-icon="visibility">visibility</span>
-                        </button>
-                        <!-- Solid Primary Blue Button -->
-                        <button onclick="startExamPatient('BN-2026-090', 'Trần Thị Mai', '36 tuổi • Nữ', 'Không có', '115/75', '76', 'Đau đầu, chóng mặt từng cơn', '', '99 %', '36.5 °C', '150.000 ₫')" class="bg-primary text-on-primary hover:bg-primary-container px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 shadow-xs">
-                          <span class="material-symbols-outlined text-xs" data-icon="stethoscope">stethoscope</span>
-                          Vào Khám
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-
-                  <!-- Row 3 -->
-                  <tr class="hover:bg-surface-container-low transition-colors" data-status="waiting" data-type="chronic" data-gender="Nam">
-                    <td class="px-5 py-3 font-bold text-on-surface-variant">#03</td>
-                    <td class="px-5 py-3">
-                      <div class="font-bold text-on-surface text-sm">Nguyễn Hoàng Long</div>
-                      <div class="text-[11px] text-on-surface-variant">52 tuổi • Nam • 0903.998.877</div>
-                    </td>
-                    <td class="px-5 py-3 font-mono font-semibold text-on-surface">BN-2026-091</td>
-                    <td class="px-5 py-3 text-on-surface-variant">Khám định kỳ tiểu đường Type 2</td>
-                    <td class="px-5 py-3 font-bold text-primary font-mono">200.000 ₫</td>
-                    <td class="px-5 py-3">
-                      <span class="bg-primary-fixed text-primary text-[11px] font-bold px-2.5 py-1 rounded-full inline-block">
-                        Đang Chờ
-                      </span>
-                    </td>
-                    <td class="px-5 py-3 text-right">
-                      <div class="flex items-center justify-end gap-2">
-                        <button onclick="openPatientFullProfile('BN-2026-091')" class="text-on-surface-variant hover:text-primary p-1.5 rounded hover:bg-surface-container" title="Xem hồ sơ toàn diện">
-                          <span class="material-symbols-outlined text-base" data-icon="visibility">visibility</span>
-                        </button>
-                        <!-- Solid Primary Blue Button -->
-                        <button onclick="startExamPatient('BN-2026-091', 'Nguyễn Hoàng Long', '52 tuổi • Nam', 'Aspirin', '135/85', '82', 'Khám định kỳ tiểu đường Type 2', '', '97 %', '37.0 °C', '200.000 ₫')" class="bg-primary text-on-primary hover:bg-primary-container px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 shadow-xs">
-                          <span class="material-symbols-outlined text-xs" data-icon="stethoscope">stethoscope</span>
-                          Vào Khám
-                        </button>
-                      </div>
+                  <tr>
+                    <td colspan="7" class="px-5 py-6 text-center text-on-surface-variant text-xs">
+                      <span class="material-symbols-outlined text-xl text-primary animate-spin inline-block mr-1">progress_activity</span>
+                      <span>Đang nạp dữ liệu hàng đợi từ CSDL...</span>
                     </td>
                   </tr>
                 </tbody>
@@ -263,6 +183,20 @@
                   <input type="file" accept="audio/*" class="hidden" onchange="handleAudioFileUpload(event)"/>
                   <span class="material-symbols-outlined text-base" data-icon="upload_file">upload_file</span>
                 </label>
+              </div>
+            </div>
+
+            <!-- Smart Match Gợi ý Bệnh Nhân Cũ (Chỉ hiện khi Khám Nhanh và phát hiện trùng) -->
+            <div id="smartMatchBanner" style="display: none;" class="bg-primary-fixed/40 border-b border-primary/20 px-4 py-1.5 flex items-center justify-between text-xs text-on-surface shrink-0 animate-in fade-in duration-200">
+              <div class="flex items-center gap-1.5 truncate">
+                <span class="material-symbols-outlined text-primary text-sm">lightbulb</span>
+                <span id="smartMatchText" class="truncate font-medium">Khả năng là BN cũ: ...</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0 ml-2">
+                <button id="btnApplySmartMatch" onclick="applySmartMatch()" class="bg-primary text-on-primary hover:bg-primary-container px-2.5 py-0.5 rounded text-[11px] font-bold shadow-2xs cursor-pointer">
+                  Ghép vào hồ sơ này
+                </button>
+                <button onclick="dismissSmartMatch()" class="text-outline hover:text-on-surface p-0.5 text-xs" title="Bỏ qua">✕</button>
               </div>
             </div>
 

@@ -102,4 +102,9 @@ document.addEventListener('DOMContentLoaded', () => {
   if (typeof painRecordApp !== 'undefined') {
     painRecordApp.init();
   }
+
+  // Khởi tạo và đồng bộ toàn bộ dữ liệu từ CSDL SQLite
+  if (window.DataManager && typeof window.DataManager.loadAllInitialData === 'function') {
+    window.DataManager.loadAllInitialData();
+  }
 });

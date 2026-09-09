@@ -26,23 +26,36 @@ async def lifespan(app: FastAPI):
     print("[STARTUP] Dang nap truoc cac mo hinh AI...")
     print("="*70)
     
-    # 1. Preload Diarization Model (NeMo Sortformer)
+    # 0. Initialize SQLite Database & Seeds
     try:
-        from src.services.diarization_service import preload_diar_model
-        preload_diar_model()
+        from src.services.db_manager import init_db
+        init_db()
+        print("[Startup] CSDL SQLite (mediai.db) da duoc khoi tao thanh cong!")
     except Exception as e:
-        print(f"[Startup] Diarization preload notice: {e}")
+        print(f"[Startup] DB init notice: {e}")
 
-    # 2. Preload ASR Model (Sherpa Zipformer-30M)
-    try:
-        from src.services.asr_service import preload_asr_model
-        preload_asr_model()
-    except Exception as e:
-        print(f"[Startup] ASR preload notice: {e}")
+    # Preload AI Models in background thread so server starts instantly (< 1s)
+    import threading
+    def background_preload():
+        # 1. Preload Diarization Model (NeMo Sortformer)
+        try:
+            from src.services.diarization_service import preload_diar_model
+            preload_diar_model()
+        except Exception as e:
+            print(f"[Startup] Diarization preload notice: {e}")
 
-    print("="*70)
-    print("[STARTUP] Toan bo Mo hinh AI da san sang phuc vu!")
-    print("="*70 + "\n")
+        # 2. Preload ASR Model (Sherpa Zipformer-30M)
+        try:
+            from src.services.asr_service import preload_asr_model
+            preload_asr_model()
+        except Exception as e:
+            print(f"[Startup] ASR preload notice: {e}")
+
+        print("\n" + "="*70)
+        print("[STARTUP] Toàn bộ Mô hình AI đã sẵn sàng phục vụ!")
+        print("="*70 + "\n")
+
+    threading.Thread(target=background_preload, daemon=True).start()
     yield
 
 # App Initialization
@@ -70,6 +83,7 @@ OUTPUTS_DIR = BASE_DIR / "outputs"
 # Ensure output directories exist
 (OUTPUTS_DIR / "docx").mkdir(parents=True, exist_ok=True)
 (OUTPUTS_DIR / "json").mkdir(parents=True, exist_ok=True)
+(OUTPUTS_DIR / "recordings").mkdir(parents=True, exist_ok=True)
 
 # Mount Static Files & Output Downloads
 if STATIC_DIR.exists():
@@ -83,6 +97,9 @@ from src.routers.web_router import router as web_router
 from src.routers.pain_record_router import router as pain_record_router
 from src.routers.pipeline_router import router as pipeline_router
 from src.routers.patients_router import router as patients_router
+from src.routers.encounters_router import router as encounters_router
+from src.routers.queue_router import router as queue_router
+from src.routers.appointments_router import router as appointments_router
 from src.routers.doctor_stream_router import router as doctor_stream_router
 from src.routers.settings_router import router as settings_router
 
@@ -90,6 +107,9 @@ app.include_router(web_router)
 app.include_router(pain_record_router)
 app.include_router(pipeline_router)
 app.include_router(patients_router)
+app.include_router(encounters_router)
+app.include_router(queue_router)
+app.include_router(appointments_router)
 app.include_router(doctor_stream_router)
 app.include_router(settings_router)
 

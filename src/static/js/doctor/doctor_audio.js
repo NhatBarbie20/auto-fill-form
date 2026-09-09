@@ -396,12 +396,17 @@ function connectDoctorLiveWebSocket() {
   }
 
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const wsUrl = `${protocol}//${window.location.host}/ws/doctor-live-exam`;
+  const patCode = typeof activeCurrentPatientCode !== 'undefined' && activeCurrentPatientCode ? activeCurrentPatientCode : 'BN-2026-089';
+  const encId = typeof currentSessionId !== 'undefined' && currentSessionId ? currentSessionId : `EMR-${patCode.replace('BN-', '')}-${Date.now() % 10000}`;
+  if (typeof currentSessionId !== 'undefined') {
+    currentSessionId = encId;
+  }
+  const wsUrl = `${protocol}//${window.location.host}/ws/doctor-live-exam?patient_id=${encodeURIComponent(patCode)}&encounter_id=${encodeURIComponent(encId)}`;
 
   doctorLiveWs = new WebSocket(wsUrl);
 
   doctorLiveWs.onopen = () => {
-    console.log('[DoctorLiveWS] Connected');
+    console.log(`[DoctorLiveWS] Connected for Encounter: ${encId} (Patient: ${patCode})`);
     setLiveStatus('Đang lắng nghe...', 'bg-error animate-ping');
   };
 
@@ -428,6 +433,9 @@ function connectDoctorLiveWebSocket() {
         const ind = document.getElementById('liveProcessingIndicator');
         if (ind) ind.style.display = 'none';
         setLiveStatus('Đã hoàn tất phiên khám', 'bg-primary');
+        if (data.audio_duration) {
+          showToast(`🎙️ Đã lưu file ghi âm ca khám (${data.audio_duration})!`);
+        }
       }
     } catch (e) {
       console.warn('[DoctorLiveWS] Message parse error:', e);
@@ -703,6 +711,13 @@ async function processStandardPipeline(file) {
     }
 
     const asrData = await asrRes.json();
+    window.currentUploadedAudioPath = asrData.audio_path || null;
+    if (typeof activeUploadedAudio !== 'undefined' && activeUploadedAudio && activeUploadedAudio.duration) {
+      window.currentUploadedAudioDuration = formatAudioTime(activeUploadedAudio.duration);
+    } else {
+      window.currentUploadedAudioDuration = '00:00';
+    }
+
     const rawTurns = asrData.raw_turns || [];
 
     if (rawTurns.length === 0) {
@@ -777,13 +792,14 @@ async function processStandardPipeline(file) {
     const apiKeyInput = document.getElementById('aiApiKeyInput');
     const customProvider = providerSelect ? providerSelect.value : null;
     const customKey = apiKeyInput ? apiKeyInput.value : null;
+    const targetPid = (typeof activeCurrentPatientCode !== 'undefined' && activeCurrentPatientCode) ? activeCurrentPatientCode : null;
 
     const extractRes = await fetch('/api/v1/pipeline/extract-form', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         labeled_turns: labeledTurns,
-        patient_id: 'BN-2026-089',
+        patient_id: targetPid,
         custom_provider: customProvider,
         custom_key: customKey,
         current_form_data: currentFormData
@@ -796,6 +812,13 @@ async function processStandardPipeline(file) {
 
       if (updates.length > 0 && typeof painRecordApp !== 'undefined') {
         painRecordApp.applyFormUpdates(updates);
+
+        // Nhận diện nếu có tên bệnh nhân được trích xuất
+        const nameUp = updates.find(u => (u.field_id || '').replace(/^(inp_|chk_)/, '') === 'patient_name');
+        if (nameUp && nameUp.value && typeof onPatientNameChanged === 'function') {
+          onPatientNameChanged(nameUp.value);
+        }
+
         showToast(`✅ Hoàn tất toàn bộ Pipeline! Đã tự động điền ${updates.length} trường vào 19 trang Bệnh Án.`);
       } else {
         showToast('✅ Đã phân tích xong cuộc trò chuyện!');

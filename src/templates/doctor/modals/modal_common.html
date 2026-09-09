@@ -182,8 +182,20 @@
         <button onclick="closeModal('modalFinalize')" class="text-outline hover:text-on-surface">✕</button>
       </div>
       <div class="text-xs text-on-surface-variant leading-relaxed">
-        Bạn sắp xác nhận hoàn tất ca khám cho bệnh nhân <strong class="text-on-surface" id="modalPatName">Lê Văn A (BN-2026-089)</strong>. Toàn bộ nội dung SOAP và đơn thuốc sẽ được ký số và đồng bộ tự động lên cơ sở dữ liệu EMR phòng khám.
+        Bạn sắp xác nhận hoàn tất ca khám cho: <strong class="text-on-surface font-bold text-sm" id="modalPatName">Bệnh nhân</strong>. Toàn bộ nội dung biểu mẫu 19 trang Vinmec và âm thanh sẽ được ký số và lưu vĩnh viễn vào CSDL EMR.
       </div>
+
+      <!-- Khối định danh hồ sơ bệnh nhân (Hiển thị linh hoạt cho ca Khám Nhanh) -->
+      <div id="finalizePatientResolutionBox" style="display: none;" class="bg-surface-container-low border border-outline-variant p-3 rounded-xl flex flex-col gap-2 text-xs">
+        <div class="font-bold text-on-surface flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-sm text-primary">manage_accounts</span>
+          <span>Phương thức lưu hồ sơ:</span>
+        </div>
+        <div id="finalizePatientOptions" class="flex flex-col gap-2">
+          <!-- Được điền tự động bởi openFinalizeModal() -->
+        </div>
+      </div>
+
       <div class="bg-surface-container p-3 rounded-lg text-xs flex flex-col gap-1.5 text-on-surface">
         <div><strong>Bác sĩ khám:</strong> BS. Nguyễn Minh Tuấn</div>
         <div><strong>Chi phí ca khám:</strong> <span class="text-primary font-bold" id="modalPatFee">150.000 ₫</span></div>
@@ -237,4 +249,41 @@
       </div>
     </div>
   </div>
+
+  <!-- Modal Ghép Ca Khám Vào Hồ Sơ Bệnh Nhân Cũ (Post-Exam Reconcile) -->
+  <div id="modalRelinkEncounter" style="display: none;" class="fixed inset-0 bg-black/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant p-6 max-w-md w-full shadow-2xl flex flex-col gap-4 animate-in fade-in zoom-in-95 duration-150">
+      <div class="flex items-center justify-between border-b border-outline-variant pb-3">
+        <div class="flex items-center gap-2 text-primary font-bold text-base">
+          <span class="material-symbols-outlined">move_up</span>
+          Ghép Ca Khám Vào Hồ Sơ Bệnh Nhân Cũ
+        </div>
+        <button onclick="closeModal('modalRelinkEncounter')" class="text-outline hover:text-on-surface">✕</button>
+      </div>
+
+      <div class="text-xs text-on-surface-variant leading-relaxed">
+        Bạn đang ghép ca khám <strong class="text-primary font-mono" id="relinkModalEncId">EMR-xxx</strong> của <strong class="text-on-surface" id="relinkModalCurrentName">Bệnh nhân</strong> vào một hồ sơ bệnh nhân đã có trong hệ thống.
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <label class="text-xs font-bold text-on-surface">Chọn bệnh nhân đích cần ghép:</label>
+        <div class="relative">
+          <input type="text" id="relinkPatientSearchInput" oninput="searchPatientsForRelink(this.value)" class="w-full bg-surface-container rounded-lg border border-outline-variant p-2 text-xs focus:ring-1 focus:ring-primary focus:border-primary" placeholder="Tìm theo tên, SĐT hoặc mã BN..." />
+        </div>
+        <div id="relinkPatientResultsList" class="max-h-48 overflow-y-auto border border-outline-variant rounded-lg divide-y divide-outline-variant/60 bg-surface-container-lowest">
+          <div class="p-3 text-center text-outline text-xs">Gõ tên hoặc SĐT để tìm hồ sơ bệnh nhân...</div>
+        </div>
+        <input type="hidden" id="relinkSelectedPatientId" value="" />
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-outline-variant">
+        <button onclick="closeModal('modalRelinkEncounter')" class="px-4 py-2 rounded-full border border-outline text-xs font-bold hover:bg-surface-container text-on-surface-variant">Hủy</button>
+        <button id="btnConfirmRelink" onclick="confirmRelinkEncounter()" disabled class="px-5 py-2 rounded-full bg-primary text-on-primary text-xs font-bold hover:bg-primary-container shadow-xs disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-sm">link</span>
+          Xác Nhận Ghép
+        </button>
+      </div>
+    </div>
+  </div>
+
 
