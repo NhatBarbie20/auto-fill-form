@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Realtime Streaming ASR & Normalization — MediAI Assist</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary": "#004ac6",
+            "primary-container": "#2563eb",
+            "primary-fixed": "#dbe1ff",
+            "on-primary": "#ffffff",
+            "on-primary-container": "#eeefff",
+            "surface": "#f8f9ff",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-low": "#eff4ff",
+            "surface-container": "#e5eeff",
+            "surface-container-high": "#dce9ff",
+            "on-surface": "#0b1c30",
+            "on-surface-variant": "#434655",
+            "secondary": "#565e74",
+            "secondary-container": "#dae2fd",
+            "on-secondary-container": "#5c647a",
+            "outline": "#737686",
+            "outline-variant": "#c3c6d7",
+            "error": "#ba1a1a",
+            "error-container": "#ffdad6"
+          },
+          "fontFamily": {
+            "body-md": ["Roboto", "sans-serif"]
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    .ai-glow { box-shadow: 0 0 12px rgba(37, 99, 235, 0.2); border-color: #2563eb !important; }
+    .waveform-bar { width: 4px; background-color: #004ac6; border-radius: 2px; height: 8px; transition: height 0.15s ease; }
+    .waveform-bar.active { animation: pulse 1.2s infinite ease-in-out alternate; }
+    @keyframes pulse { 0% { transform: scaleY(0.25); opacity: 0.6; } 100% { transform: scaleY(1); opacity: 1; } }
+    .waveform-bar:nth-child(even) { animation-delay: 0.15s; }
+    .waveform-bar:nth-child(3n) { animation-delay: 0.35s; }
+    .waveform-bar:nth-child(4n) { animation-delay: 0.55s; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #c3c6d7; border-radius: 4px; }
+  </style>
+</head>
+
+<body class="bg-surface text-on-surface font-body-md min-h-screen flex flex-col">
+
+  <!-- Top Bar -->
+  <header class="bg-surface-container-lowest border-b border-outline-variant shadow-sm px-6 h-16 flex items-center justify-between sticky top-0 z-30">
+    <div class="flex items-center gap-3">
+      <a href="/doctor" class="flex items-center gap-2 text-primary font-bold text-base hover:opacity-90">
+        <span class="material-symbols-outlined text-2xl" data-icon="graphic_eq">graphic_eq</span>
+        <span>MediAI Assist</span>
+      </a>
+      <span class="text-xs px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-medium">Realtime Streaming ASR Studio</span>
+    </div>
+
+    <a href="/doctor" class="text-xs font-bold text-on-surface-variant hover:text-primary flex items-center gap-1">
+      <span class="material-symbols-outlined text-base" data-icon="arrow_back">arrow_back</span>
+      Về Bàn Khám Bác Sĩ
+    </a>
+  </header>
+
+  <!-- Container -->
+  <main class="max-w-5xl w-full mx-auto p-6 flex-1 flex flex-col gap-6">
+    
+    <div>
+      <h1 class="text-xl font-bold text-on-surface">Realtime Speech-to-Text & Text Normalization</h1>
+      <p class="text-xs text-on-surface-variant mt-1">Nhận dạng giọng nói streaming tiếng Việt tốc độ cao kết hợp làm sạch & chuẩn hóa từ vựng tự động</p>
+    </div>
+
+    <div class="bg-surface-container-lowest border border-outline-variant rounded-2xl p-6 shadow-sm flex flex-col gap-6">
+      
+      <!-- Section 1: Normalization Hints -->
+      <div>
+        <div class="text-xs font-bold text-primary uppercase tracking-wider mb-2 flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-base" data-icon="psychology">psychology</span>
+          01. Session Normalization Hints & Từ Điển Y Khoa
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="flex flex-col gap-1">
+            <label class="text-xs font-bold text-on-surface-variant">Danh sách từ khóa / Keywords (mỗi dòng hoặc dấu phẩy)</label>
+            <textarea id="keywordHints" class="w-full bg-surface-container rounded-lg border-outline-variant text-xs py-2 px-3 focus:ring-1 focus:ring-primary resize-none" rows="3" placeholder="Paracetamol&#10;Amlodipine&#10;Augmentin"></textarea>
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="text-xs font-bold text-on-surface-variant">Quy tắc chuẩn hóa Mapping (format: raw -> normalized)</label>
+            <textarea id="mappingHints" class="w-full bg-surface-container rounded-lg border-outline-variant text-xs py-2 px-3 focus:ring-1 focus:ring-primary resize-none" rows="3" placeholder="tê hát a -> Tăng huyết áp&#10;đê tê đê -> Đái tháo đường"></textarea>
+          </div>
+        </div>
+        <p class="text-[11px] text-outline mt-1.5">* Hint áp dụng trực tiếp cho session WebSocket hiện tại và lượt xử lý LLM fallback.</p>
+      </div>
+
+      <!-- Section 2: Controls & Audio Waveform -->
+      <div class="bg-surface-container-low p-4 rounded-xl border border-outline-variant flex flex-col gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <button id="btnStart" class="bg-primary hover:bg-primary-container text-on-primary text-xs font-bold px-4 py-2 rounded-full flex items-center gap-1.5 shadow-sm transition-all">
+              <span class="material-symbols-outlined text-sm" data-icon="mic">mic</span>
+              Bắt Đầu Ghi Âm
+            </button>
+            <button id="btnStop" disabled class="bg-surface-container text-on-surface-variant text-xs font-bold px-4 py-2 rounded-full flex items-center gap-1.5 opacity-50 cursor-not-allowed transition-all">
+              <span class="material-symbols-outlined text-sm" data-icon="stop">stop</span>
+              Dừng
+            </button>
+            <button id="btnCorrect" class="border border-outline hover:border-primary hover:text-primary text-on-surface text-xs font-bold px-4 py-2 rounded-full flex items-center gap-1.5 transition-all">
+              <span class="material-symbols-outlined text-sm" data-icon="auto_fix_high">auto_fix_high</span>
+              Correct Text (LLM)
+            </button>
+            <button id="btnApplyHints" class="border border-outline hover:border-primary hover:text-primary text-on-surface text-xs font-bold px-4 py-2 rounded-full flex items-center gap-1.5 transition-all">
+              <span class="material-symbols-outlined text-sm" data-icon="save">save</span>
+              Cập Nhật Hints
+            </button>
+          </div>
+
+          <button id="btnClear" class="text-xs text-error hover:underline font-bold flex items-center gap-1">
+            <span class="material-symbols-outlined text-sm" data-icon="delete">delete</span>
+            Xóa Transcript
+          </button>
+        </div>
+
+        <!-- Status & Waveform -->
+        <div class="flex items-center justify-between border-t border-outline-variant pt-3">
+          <div class="flex items-center gap-2 text-xs">
+            <div id="dot" class="w-2.5 h-2.5 rounded-full bg-outline"></div>
+            <span id="statusText" class="font-medium text-on-surface-variant">Sẵn sàng</span>
+          </div>
+
+          <!-- Waveform visualizer -->
+          <div id="waveformContainer" class="flex items-center gap-1">
+            <div class="waveform-bar h-3"></div><div class="waveform-bar h-6"></div><div class="waveform-bar h-10"></div><div class="waveform-bar h-5"></div>
+            <div class="waveform-bar h-12"></div><div class="waveform-bar h-8"></div><div class="waveform-bar h-14"></div><div class="waveform-bar h-4"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 3: Live Transcript Output -->
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <div class="text-xs font-bold text-on-surface flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-base text-primary" data-icon="chat">chat</span>
+            02. Live Transcription Output
+          </div>
+          <span id="processingIndicator" class="text-xs text-primary font-medium hidden">
+            Đang chuẩn hóa LLM...
+          </span>
+        </div>
+
+        <div id="transcript" class="min-h-[160px] max-h-[300px] overflow-y-auto bg-surface-container rounded-xl p-4 text-xs leading-relaxed text-on-surface border border-outline-variant whitespace-pre-wrap"></div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    const WS_HOST = window.location.host || "localhost:8000";
+    const WS_PROTO = window.location.protocol === "https:" ? "wss" : "ws";
+    const WS_URL = `${WS_PROTO}://${WS_HOST}/ws`;
+    const SAMPLE_RATE = 16000;
+    const FRAME_MS = 32;
+    const FRAME_SAMPLES = SAMPLE_RATE * FRAME_MS / 1000;
+
+    let ws, audioCtx, source, processor, mediaStream;
+    let accumulatedText = '';
+    let hasActiveRecording = false;
+
+    const btnStart = document.getElementById('btnStart');
+    const btnStop  = document.getElementById('btnStop');
+    const btnCorrect = document.getElementById('btnCorrect');
+    const btnApplyHints = document.getElementById('btnApplyHints');
+    const btnClear = document.getElementById('btnClear');
+    const dot      = document.getElementById('dot');
+    const statusTxt= document.getElementById('statusText');
+    const transcript = document.getElementById('transcript');
+    const processingIndicator = document.getElementById('processingIndicator');
+    const keywordHintsInput = document.getElementById('keywordHints');
+    const mappingHintsInput = document.getElementById('mappingHints');
+    const bars = document.querySelectorAll('.waveform-bar');
+
+    function setStatus(msg, active = false) {
+      statusTxt.textContent = msg;
+      if (active) {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-error animate-ping';
+        bars.forEach(b => b.classList.add('active'));
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-primary';
+        bars.forEach(b => b.classList.remove('active'));
+      }
+    }
+
+    function showProcessing() {
+      processingIndicator.classList.remove('hidden');
+    }
+
+    function hideProcessing() {
+      processingIndicator.classList.add('hidden');
+    }
+
+    function updateTranscript(text) {
+      accumulatedText = text;
+      transcript.textContent = text;
+      transcript.scrollTop = transcript.scrollHeight;
+    }
+
+    function appendToTranscript(text) {
+      if (accumulatedText) {
+        accumulatedText += ' ' + text;
+      } else {
+        accumulatedText = text;
+      }
+      transcript.textContent = accumulatedText;
+      transcript.scrollTop = transcript.scrollHeight;
+    }
+
+    function parseKeywordHints(rawText) {
+      return rawText.split(/\r?\n|,/).map(i => i.trim()).filter(Boolean);
+    }
+
+    function parseMappingHints(rawText) {
+      const mappings = {};
+      const errors = [];
+      rawText.split(/\r?\n/).forEach((line, idx) => {
+        const cleaned = line.trim();
+        if (!cleaned) return;
+        const arrow = cleaned.indexOf('->');
+        if (arrow === -1) { errors.push(`Dòng ${idx + 1}: thiếu '->'`); return; }
+        const src = cleaned.slice(0, arrow).trim();
+        const tgt = cleaned.slice(arrow + 2).trim();
+        if (src && tgt) mappings[src] = tgt;
+      });
+      return { mappings, errors };
+    }
+
+    function buildHintPayload() {
+      const keyword_hints = parseKeywordHints(keywordHintsInput.value || '');
+      const { mappings } = parseMappingHints(mappingHintsInput.value || '');
+      return { keyword_hints, mapping_hints: mappings };
+    }
+
+    function sendHintsOverWS() {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        const payload = buildHintPayload();
+        ws.send(JSON.stringify({ type: 'set_hints', ...payload }));
+      }
+    }
+
+    async function startRecording() {
+      try {
+        hasActiveRecording = true;
+        setStatus('Đang kết nối WebSocket…');
+        ws = new WebSocket(WS_URL);
+
+        ws.onopen = () => {
+          setStatus('Đang ghi âm & Nhận diện realtime', true);
+          btnStart.disabled = true;
+          btnStart.classList.add('opacity-50', 'cursor-not-allowed');
+          btnStop.disabled = false;
+          btnStop.classList.remove('opacity-50', 'cursor-not-allowed');
+          btnStop.classList.add('bg-error', 'text-on-error');
+          sendHintsOverWS();
+        };
+
+        ws.onmessage = (event) => {
+          try {
+            const data = JSON.parse(event.data);
+            if (data.type === 'transcript' && data.text) {
+              appendToTranscript(data.text);
+            }
+          } catch (e) {
+            console.error('Error parsing WS message:', e);
+          }
+        };
+
+        ws.onerror = () => { setStatus('Lỗi WebSocket'); cleanup(true); };
+        ws.onclose = () => { cleanup(false); };
+
+        mediaStream = await navigator.mediaDevices.getUserMedia({ audio: { sampleRate: SAMPLE_RATE, channelCount: 1 } });
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: SAMPLE_RATE });
+        source = audioCtx.createMediaStreamSource(mediaStream);
+        processor = audioCtx.createScriptProcessor(4096, 1, 1);
+
+        processor.onaudioprocess = (e) => {
+          if (!hasActiveRecording || !ws || ws.readyState !== WebSocket.OPEN) return;
+          const inputData = e.inputBuffer.getChannelData(0);
+          const pcm16 = new Int16Array(inputData.length);
+          for (let i = 0; i < inputData.length; i++) {
+            pcm16[i] = Math.max(-1, Math.min(1, inputData[i])) * 0x7FFF;
+          }
+          ws.send(pcm16.buffer);
+        };
+
+        source.connect(processor);
+        processor.connect(audioCtx.destination);
+
+      } catch (err) {
+        setStatus('Lỗi mic: ' + err.message);
+        cleanup(true);
+      }
+    }
+
+    function stopRecording() {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: 'stop' }));
+        setTimeout(() => ws.close(), 200);
+      }
+      cleanup(false);
+    }
+
+    function cleanup(isError = false) {
+      hasActiveRecording = false;
+      if (processor) processor.disconnect();
+      if (source) source.disconnect();
+      if (audioCtx && audioCtx.state !== 'closed') audioCtx.close();
+      if (mediaStream) mediaStream.getTracks().forEach(t => t.stop());
+
+      btnStart.disabled = false;
+      btnStart.classList.remove('opacity-50', 'cursor-not-allowed');
+      btnStop.disabled = true;
+      btnStop.classList.add('opacity-50', 'cursor-not-allowed');
+      btnStop.classList.remove('bg-error', 'text-on-error');
+
+      if (!isError) setStatus('Đã dừng');
+    }
+
+    btnStart.addEventListener('click', startRecording);
+    btnStop.addEventListener('click', stopRecording);
+    btnClear.addEventListener('click', () => updateTranscript(''));
+    btnApplyHints.addEventListener('click', sendHintsOverWS);
+
+    btnCorrect.addEventListener('click', async () => {
+      if (!accumulatedText.trim()) return;
+      showProcessing();
+      try {
+        const payload = buildHintPayload();
+        const res = await fetch('/silero/correct', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ raw_text: accumulatedText, ...payload })
+        });
+        const data = await res.json();
+        if (data.normalized_text) {
+          updateTranscript(data.normalized_text);
+        }
+      } catch (e) {
+        console.error(e);
+      } finally {
+        hideProcessing();
+      }
+    });
+  </script>
+</body>
+</html>

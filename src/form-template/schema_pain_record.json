@@ -1,0 +1,1466 @@
+{
+    "$schema": "MedicalPainRecordSchema/v1",
+    "meta": {
+        "form_title_vi": "BỆNH ÁN ĐAU",
+        "form_title_en": "PAIN RECORD",
+        "form_code": "VM - BS - V1 - 012",
+        "total_pages": 19,
+        "facility": {
+            "hospital_name_vi": "BỆNH VIỆN ĐA KHOA QUỐC TẾ VINMEC",
+            "hospital_name_en": "VINMEC INTERNATIONAL HOSPITAL",
+            "department_vi": "KHOA CHẨN ĐOÁN HÌNH ẢNH / KHOA ĐIỀU TRỊ ĐAU",
+            "show_logo": true,
+            "logo_placeholder": "vinmec_logo.png"
+        }
+    },
+    "pages": [
+        {
+            "page_number": 1,
+            "page_title_vi": "BỆNH ÁN ĐAU & THÔNG TIN NGƯỜI BỆNH",
+            "page_title_en": "PAIN RECORD & PATIENT INFORMATION",
+            "sections": [
+                {
+                    "component": "header_administrative_block",
+                    "section_title_vi": "THÔNG TIN KHÁM BAN ĐẦU",
+                    "section_title_en": "INITIAL VISIT RECORD",
+                    "fields": [
+                        {
+                            "id": "physician_name",
+                            "label_vi": "Bác sỹ điều trị đau",
+                            "label_en": "Pain Clinic Physician",
+                            "value": ""
+                        },
+                        {
+                            "id": "patient_name",
+                            "label_vi": "Người bệnh",
+                            "label_en": "Patient",
+                            "value": ""
+                        },
+                        {
+                            "id": "pid",
+                            "label_vi": "Mã người bệnh",
+                            "label_en": "PID",
+                            "value": ""
+                        },
+                        {
+                            "id": "main_syndrome",
+                            "label_vi": "Hội chứng chính",
+                            "label_en": "Main syndrome",
+                            "value": ""
+                        },
+                        {
+                            "id": "date_of_first_visit",
+                            "label_vi": "Ngày khám đầu",
+                            "label_en": "Date of first Visit",
+                            "value": ""
+                        },
+                        {
+                            "id": "nurse_name",
+                            "label_vi": "Điều dưỡng",
+                            "label_en": "Nurse",
+                            "value": ""
+                        }
+                    ]
+                },
+                {
+                    "component": "patient_demographics_block",
+                    "section_title_vi": "THÔNG TIN NGƯỜI BỆNH",
+                    "section_title_en": "PATIENT INFORMATION",
+                    "fields": [
+                        {
+                            "id": "dob",
+                            "label_vi": "Ngày sinh",
+                            "label_en": "Date of Birth",
+                            "value": ""
+                        },
+                        {
+                            "id": "age",
+                            "label_vi": "Tuổi",
+                            "label_en": "Age",
+                            "value": ""
+                        },
+                        {
+                            "id": "gender",
+                            "label_vi": "Giới tính",
+                            "label_en": "Gender",
+                            "value": ""
+                        },
+                        {
+                            "id": "address",
+                            "label_vi": "Địa chỉ",
+                            "label_en": "Address",
+                            "value": ""
+                        },
+                        {
+                            "id": "country",
+                            "label_vi": "Đất nước",
+                            "label_en": "Country",
+                            "value": ""
+                        },
+                        {
+                            "id": "nationality",
+                            "label_vi": "Quốc tịch",
+                            "label_en": "Nationality",
+                            "value": ""
+                        },
+                        {
+                            "id": "email",
+                            "label_vi": "Email",
+                            "label_en": "Email",
+                            "value": ""
+                        },
+                        {
+                            "id": "home_phone",
+                            "label_vi": "ĐT nhà",
+                            "label_en": "Home No",
+                            "value": ""
+                        },
+                        {
+                            "id": "work_phone",
+                            "label_vi": "ĐT nơi làm việc",
+                            "label_en": "Work No",
+                            "value": ""
+                        },
+                        {
+                            "id": "mobile_phone",
+                            "label_vi": "Di động",
+                            "label_en": "Mobile No",
+                            "value": ""
+                        },
+                        {
+                            "id": "job",
+                            "label_vi": "Nghề nghiệp",
+                            "label_en": "Job",
+                            "value": ""
+                        }
+                    ]
+                },
+                {
+                    "component": "medical_history_interview_block",
+                    "section_title_vi": "TIỀN SỬ KHÁM BỆNH & XÃ HỘI",
+                    "section_title_en": "CONSULTATION & SOCIAL HISTORY",
+                    "fields": [
+                        {
+                            "id": "seen_doctor_before",
+                            "label_vi": "Bạn đã khám bác sĩ bao giờ chưa",
+                            "label_en": "Have you seen/ seeing a doctor?",
+                            "value": ""
+                        },
+                        {
+                            "id": "doctor_name_specialty",
+                            "label_vi": "Nếu có, tên và chuyên ngành của bác sĩ",
+                            "label_en": "If yes, Name of Doctor and Specialty",
+                            "value": ""
+                        },
+                        {
+                            "id": "marital_status",
+                            "label_vi": "Tình trạng hôn nhân",
+                            "label_en": "Marital Status",
+                            "value": ""
+                        },
+                        {
+                            "id": "num_kids",
+                            "label_vi": "Bạn có bao nhiêu người con",
+                            "label_en": "How many kids do you have?",
+                            "value": ""
+                        },
+                        {
+                            "id": "is_working",
+                            "label_vi": "Bạn có đang công tác không",
+                            "label_en": "Are you working?",
+                            "value": ""
+                        },
+                        {
+                            "id": "occupation",
+                            "label_vi": "Nghề nghiệp",
+                            "label_en": "Occupation",
+                            "value": ""
+                        },
+                        {
+                            "id": "stop_working_due_to_pain",
+                            "label_vi": "Nếu không còn công tác, bạn đã ngừng công tác vì lý do đau hay bệnh lý nào không",
+                            "label_en": "If not working, did you stop because of your pain/illness?",
+                            "value": ""
+                        },
+                        {
+                            "id": "chronic_diseases",
+                            "label_vi": "Bạn có bệnh lý mạn tính nào không",
+                            "label_en": "Do you have any chronic diseases?",
+                            "value": ""
+                        },
+                        {
+                            "id": "physical_disability",
+                            "label_vi": "Bạn có bị khuyết tật không",
+                            "label_en": "Any physical disability?",
+                            "value": ""
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "page_number": 2,
+            "page_title_vi": "TIỀN SỬ BỆNH & THUỐC",
+            "page_title_en": "ANTECEDENTS / ASSOCIATED DISEASES",
+            "sections": [
+                {
+                    "component": "allergies_block",
+                    "section_title_vi": "DỊ ỨNG & PHẪU THUẬT",
+                    "section_title_en": "ALLERGIES & SURGERY",
+                    "fields": [
+                        {
+                            "id": "allergies",
+                            "label_vi": "Bạn có bị dị ứng không? (Thuốc, nhựa cao su, i-ốt...)",
+                            "label_en": "Do you have any allergies? (Medicines, latex, iodine...)",
+                            "value": ""
+                        },
+                        {
+                            "id": "past_surgical_interventions",
+                            "label_vi": "Những can thiệp phẫu thuật bạn đã từng làm, thời gian nào?",
+                            "label_en": "List the surgical interventions you had in the past with the date?",
+                            "value": ""
+                        },
+                        {
+                            "id": "surgical_complications",
+                            "label_vi": "Biến chứng trong và sau phẫu thuật",
+                            "label_en": "Any complication during or after surgery:",
+                            "value": ""
+                        }
+                    ]
+                },
+                {
+                    "component": "medical_diseases_block",
+                    "section_title_vi": "BỆNH LÝ & THUỐC ĐIỀU TRỊ",
+                    "section_title_en": "MEDICAL & TREATMENTS",
+                    "fields": [
+                        {
+                            "id": "non_childhood_diseases",
+                            "label_vi": "Bệnh lý khác đã từng mắc phải ngoài những bệnh lý từ nhỏ (trầm cảm...)",
+                            "label_en": "List the different diseases you have had outside of childhood illnesses:",
+                            "value": ""
+                        },
+                        {
+                            "id": "current_treated_diseases",
+                            "label_vi": "Tất cả các bệnh lý đang điều trị (hen, tiểu đường, tăng huyết áp...)",
+                            "label_en": "List all the illnesses/disease you are treated for:",
+                            "value": ""
+                        },
+                        {
+                            "id": "medications_and_dosage",
+                            "label_vi": "Tên thuốc và liều dùng",
+                            "label_en": "List and dosage:",
+                            "value": ""
+                        }
+                    ]
+                },
+                {
+                    "component": "anticoagulant_block",
+                    "section_title_vi": "THUỐC CHỐNG ĐÔNG & CHỐNG NGƯNG TẬP TIỂU CẦU",
+                    "section_title_en": "ANTI COAGULANTS & ANTI PLATELET",
+                    "fields": [
+                        {
+                            "id": "under_anticoagulants",
+                            "label_vi": "Bạn có đang dùng thuốc chống đông không? (Đường uống hay tiêm)",
+                            "label_en": "Are you under anti coagulants? (Oral or injectable)",
+                            "value": ""
+                        },
+                        {
+                            "id": "anticoagulant_name",
+                            "label_vi": "Tên thuốc chống đông",
+                            "label_en": "Medication",
+                            "value": ""
+                        },
+                        {
+                            "id": "anticoagulant_dosage",
+                            "label_vi": "Liều dùng",
+                            "label_en": "Dosage",
+                            "value": ""
+                        },
+                        {
+                            "id": "anticoagulant_reason",
+                            "label_vi": "Lý do điều trị chống đông",
+                            "label_en": "Reason of this treatment",
+                            "value": ""
+                        },
+                        {
+                            "id": "under_antiplatelet",
+                            "label_vi": "Bạn có đang dùng thuốc chống ngưng tập tiểu cầu không?",
+                            "label_en": "Are you under anti platelet?",
+                            "value": ""
+                        },
+                        {
+                            "id": "antiplatelet_name",
+                            "label_vi": "Tên thuốc chống tiểu cầu",
+                            "label_en": "Medication",
+                            "value": ""
+                        },
+                        {
+                            "id": "antiplatelet_dosage",
+                            "label_vi": "Liều dùng",
+                            "label_en": "Dosage",
+                            "value": ""
+                        },
+                        {
+                            "id": "antiplatelet_reason",
+                            "label_vi": "Lý do điều trị",
+                            "label_en": "Reason of this treatment",
+                            "value": ""
+                        }
+                    ]
+                },
+                {
+                    "component": "pain_history_block",
+                    "section_title_vi": "CƠN ĐAU & CẬN LÂM SÀNG",
+                    "section_title_en": "PAIN CAUSES & EXPLORATIONS",
+                    "fields": [
+                        {
+                            "id": "patient_causes",
+                            "label_vi": "Theo bạn, những nguyên nhân dẫn đến cơn đau là gì?",
+                            "label_en": "List according to you the cause(s) of your pain?",
+                            "value": ""
+                        },
+                        {
+                            "id": "benefited_treatments",
+                            "label_vi": "Các phương pháp điều trị đau hiệu quả từng sử dụng, thời gian và hiệu quả",
+                            "label_en": "List all the treatments you have benefited for you pain with date and effect:",
+                            "value": ""
+                        },
+                        {
+                            "id": "explorations_and_results",
+                            "label_vi": "Các xét nghiệm cận lâm sàng đã làm (MRI, CT, X-quang, Máu...) và kết quả",
+                            "label_en": "List all the explorations you already made for your pain and results:",
+                            "value": ""
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "page_number": 3,
+            "page_title_vi": "BỆNH SỬ ĐAU & MIÊU TẢ CƠN ĐAU HIỆN TẠI",
+            "page_title_en": "PAIN HISTORY & DESCRIPTIONS",
+            "sections": [
+                {
+                    "component": "pain_onset_history",
+                    "section_title_vi": "BỆNH SỬ ĐAU",
+                    "section_title_en": "HISTORY OF THE PAIN",
+                    "fields": [
+                        {
+                            "id": "start_date",
+                            "label_vi": "Ngày bắt đầu",
+                            "label_en": "Start Date",
+                            "type": "text",
+                            "value": ""
+                        },
+                        {
+                            "id": "aggravation_date",
+                            "label_vi": "Ngày bắt đầu tăng đau",
+                            "label_en": "Aggravation Date",
+                            "type": "text",
+                            "value": ""
+                        },
+                        {
+                            "id": "primary_location",
+                            "label_vi": "Vị trí ban đầu",
+                            "label_en": "Primary Location",
+                            "type": "text",
+                            "value": ""
+                        },
+                        {
+                            "id": "extension",
+                            "label_vi": "Vị trí lan tỏa",
+                            "label_en": "Extension",
+                            "type": "text",
+                            "value": ""
+                        },
+                        {
+                            "id": "suddenly",
+                            "label_vi": "Đột ngột",
+                            "label_en": "Suddenly",
+                            "type": "checkbox",
+                            "checked": false
+                        },
+                        {
+                            "id": "spontaneously",
+                            "label_vi": "Tự phát",
+                            "label_en": "Spontaneously",
+                            "type": "checkbox",
+                            "checked": false
+                        },
+                        {
+                            "id": "progressive",
+                            "label_vi": "Từ từ",
+                            "label_en": "Progressive",
+                            "type": "checkbox",
+                            "checked": false
+                        },
+                        {
+                            "id": "trigger",
+                            "label_vi": "Nhói",
+                            "label_en": "Trigger",
+                            "type": "checkbox",
+                            "checked": false
+                        },
+                        {
+                            "id": "evolution",
+                            "label_vi": "Sự tiến triển",
+                            "label_en": "Evolution",
+                            "type": "text",
+                            "value": ""
+                        }
+                    ]
+                },
+                {
+                    "component": "pain_descriptors_grid",
+                    "section_title_vi": "MIÊU TẢ CƠN ĐAU HIỆN TẠI (TỪ DÀNH CHO NGƯỜI BỆNH)",
+                    "section_title_en": "DESCRIPTION OF THE CURRENT PAIN (TERMS USED BY THE PATIENT)",
+                    "fields": [
+                        { "id": "beating", "label_vi": "Đau như cú đấm", "label_en": "Beating", "type": "checkbox" },
+                        { "id": "crushed", "label_vi": "Đau thắt", "label_en": "Crushed", "type": "checkbox" },
+                        { "id": "burning", "label_vi": "Đau bỏng rát", "label_en": "Burning", "type": "checkbox" },
+                        { "id": "tingling", "label_vi": "Đau râm ran", "label_en": "Tingling", "type": "checkbox" },
+                        { "id": "stabbing", "label_vi": "Đau như dao đâm", "label_en": "Stabbing", "type": "checkbox" },
+                        { "id": "radiating", "label_vi": "Đau lan tỏa", "label_en": "Radiating", "type": "checkbox" },
+                        { "id": "cramps", "label_vi": "Đau như chuột rút", "label_en": "Cramps", "type": "checkbox" },
+                        { "id": "electric_shock", "label_vi": "Cảm giác điện giật", "label_en": "Electric shock", "type": "checkbox" },
+                        { "id": "scratching", "label_vi": "Ngứa", "label_en": "Scratching", "type": "checkbox" },
+                        { "id": "clenching", "label_vi": "Đau thắt", "label_en": "Clenching", "type": "checkbox" },
+                        { "id": "slenderness", "label_vi": "Đau âm ỉ", "label_en": "Slenderness", "type": "checkbox" },
+                        { "id": "pins_and_needles", "label_vi": "Đau như kim châm", "label_en": "Pins and needles", "type": "checkbox" }
+                    ]
+                },
+                {
+                    "component": "pain_appearance_and_intensity",
+                    "section_title_vi": "XUẤT HIỆN & CƯỜNG ĐỘ CỦA CƠN ĐAU",
+                    "section_title_en": "APPEARANCE AND INTENSITY OF PAIN",
+                    "fields": [
+                        { "id": "continuous_pain", "label_vi": "Đau liên tục", "label_en": "Continuous pain", "type": "checkbox" },
+                        { "id": "continuous_pain_min", "label_vi": "Đau liên tục - nhỏ nhất (0-10)", "label_en": "Continuous pain - minimal (0-10)", "type": "text" },
+                        { "id": "continuous_pain_max", "label_vi": "Đau liên tục - lớn nhất (0-10)", "label_en": "Continuous pain - maximal (0-10)", "type": "text" },
+                        { "id": "intermittent_pain", "label_vi": "Đau từng hồi", "label_en": "Intermittent pain", "type": "checkbox" },
+                        { "id": "intermittent_pain_min", "label_vi": "Đau từng hồi - nhỏ nhất (0-10)", "label_en": "Intermittent pain - minimal (0-10)", "type": "text" },
+                        { "id": "intermittent_pain_max", "label_vi": "Đau từng hồi - lớn nhất (0-10)", "label_en": "Intermittent pain - maximal (0-10)", "type": "text" },
+                        { "id": "pain_by_crisis", "label_vi": "Đau theo cơn", "label_en": "Pain by crisis", "type": "checkbox" },
+                        { "id": "pain_by_crisis_min", "label_vi": "Đau theo cơn - nhỏ nhất (0-10)", "label_en": "Pain by crisis - minimal (0-10)", "type": "text" },
+                        { "id": "pain_by_crisis_max", "label_vi": "Đau theo cơn - lớn nhất (0-10)", "label_en": "Pain by crisis - maximal (0-10)", "type": "text" },
+                        { "id": "provocated_pain", "label_vi": "Đau do kích thích", "label_en": "Provocated pain", "type": "checkbox" },
+                        { "id": "provocated_cause", "label_vi": "Nguyên nhân kích thích đau", "label_en": "Provocated cause", "type": "text" },
+                        { "id": "spontaneous_pain", "label_vi": "Cơn đau tự phát", "label_en": "Spontaneous pain", "type": "checkbox" },
+                        { "id": "spontaneous_daytime", "label_vi": "Đặc điểm đau ban ngày", "label_en": "Spontaneous daytime", "type": "text" },
+                        { "id": "type_of_activity", "label_vi": "Loại hoạt động", "label_en": "Type of activity", "type": "text" }
+                    ]
+                },
+                {
+                    "component": "aggravating_factors_grid",
+                    "section_title_vi": "CÁC YẾU TỐ LÀM TĂNG ĐAU",
+                    "section_title_en": "AGGRAVATING FACTORS",
+                    "fields": [
+                        { "id": "mechanical", "label_vi": "Cơ học", "label_en": "Mechanical", "type": "checkbox" },
+                        { "id": "movement", "label_vi": "Cử động", "label_en": "Movement", "type": "checkbox" },
+                        { "id": "walking", "label_vi": "Đi bộ", "label_en": "Walking", "type": "checkbox" },
+                        { "id": "distance", "label_vi": "Khoảng cách", "label_en": "Distance", "type": "checkbox" },
+                        { "id": "positional", "label_vi": "Tư thế", "label_en": "Positional", "type": "checkbox" },
+                        { "id": "standing", "label_vi": "Đứng", "label_en": "Standing", "type": "checkbox" },
+                        { "id": "lying", "label_vi": "Nằm", "label_en": "Lying", "type": "checkbox" },
+                        { "id": "sitting", "label_vi": "Ngồi", "label_en": "Sitting", "type": "checkbox" },
+                        { "id": "skin_contact", "label_vi": "Tiếp xúc da", "label_en": "Skin contact", "type": "checkbox" },
+                        { "id": "simple_contact", "label_vi": "Tiếp xúc đơn thuần", "label_en": "Simple contact", "type": "checkbox" },
+                        { "id": "local_cold", "label_vi": "Tiếp xúc lạnh", "label_en": "Local cold", "type": "checkbox" },
+                        { "id": "local_heat", "label_vi": "Tiếp xúc nóng", "label_en": "Local heat", "type": "checkbox" },
+                        { "id": "other_factors", "label_vi": "Các yếu tố khác", "label_en": "Other factors", "type": "checkbox" },
+                        { "id": "fatigue", "label_vi": "Mệt mỏi", "label_en": "Fatigue", "type": "checkbox" },
+                        { "id": "stress", "label_vi": "Căng thẳng", "label_en": "Stress", "type": "checkbox" },
+                        { "id": "others", "label_vi": "Khác", "label_en": "Others", "type": "checkbox" }
+                    ]
+                }
+            ]
+        },
+        {
+            "page_number": 4,
+            "page_title_vi": "CUỘC SỐNG HÀNG NGÀY & CHẤT LƯỢNG SỐNG",
+            "page_title_en": "DAILY LIFE & IMPACT OF PAIN",
+            "sections": [
+                {
+                    "component": "daily_life_impact_list",
+                    "section_title_vi": "TÁC ĐỘNG CỦA CƠN ĐAU LÊN CUỘC SỐNG HÀNG NGÀY",
+                    "section_title_en": "IMPACT OF PAIN ON DAILY LIFE",
+                    "fields": [
+                        { "id": "family_activities", "label_vi": "Sinh hoạt gia đình", "label_en": "Family activities", "type": "text", "value": "" },
+                        { "id": "personal_leisure", "label_vi": "Sinh hoạt cá nhân", "label_en": "Personal leisure activities", "type": "text", "value": "" },
+                        { "id": "social_relations", "label_vi": "Hoạt động xã hội và các mối quan hệ", "label_en": "Social and relational activities", "type": "text", "value": "" },
+                        { "id": "work", "label_vi": "Công việc", "label_en": "Work", "type": "text", "value": "" },
+                        { "id": "character_irritability", "label_vi": "Tính cách (dễ bị kích động)", "label_en": "Character (irritability)", "type": "text", "value": "" },
+                        { "id": "cognitive_concentration", "label_vi": "Chức năng nhận thức (sự tập trung)", "label_en": "Cognitive functions (concentration)", "type": "text", "value": "" },
+                        { "id": "sleep", "label_vi": "Giấc ngủ", "label_en": "Sleep", "type": "text", "value": "" },
+                        { "id": "mood", "label_vi": "Tâm trạng", "label_en": "Mood", "type": "text", "value": "" },
+                        { "id": "loss_of_body_function", "label_vi": "Có suy giảm chức năng nào của cơ thể không", "label_en": "Is there a loss of body function", "type": "text", "value": "" },
+                        { "id": "loss_of_autonomy", "label_vi": "Có mất tự chủ không (không thể lái xe?)", "label_en": "Is there a loss of autonomy (cannot drive?)", "type": "text", "value": "" },
+                        { "id": "loss_of_social_participation", "label_vi": "Có mất khả năng tham gia các hoạt động xã hội không?", "label_en": "Is there a loss of participation in social life?", "type": "text", "value": "" },
+                        { "id": "patient_environment", "label_vi": "Môi trường của người bệnh", "label_en": "Environment of the patient", "type": "text", "value": "" },
+                        { "id": "work_conditions_aggravate", "label_vi": "Điều kiện làm việc có làm cơn đau trầm trọng hơn không?", "label_en": "Does working conditions have an influence on aggravating pain?", "type": "text", "value": "" },
+                        { "id": "financial_compensation", "label_vi": "Điều trị đau có được bồi thường về tài chính không?", "label_en": "Is there any financial procedure compensation with the pain", "type": "text", "value": "" }
+                    ]
+                }
+            ]
+        },
+        {
+            "page_number": 5,
+            "page_title_vi": "ĐO CƯỜNG ĐỘ ĐAU (THANG ĐIỂM VAS)",
+            "page_title_en": "MEASURING THE INTENSITY OF PAIN",
+            "sections": [
+                {
+                    "component": "vas_scale_section",
+                    "section_title_vi": "THANG ĐIỂM ĐÁNH GIÁ CƯỜNG ĐỘ ĐAU (VAS 0 - 10)",
+                    "section_title_en": "VISUAL ANALOGUE SCALE (VAS)",
+                    "fields": [
+                        {
+                            "id": "vas_score",
+                            "label_vi": "Điểm VAS hiện tại",
+                            "label_en": "VAS Score",
+                            "value": 0
+                        }
+                    ],
+                    "vas_bars": [
+                        {
+                            "id": "vas_now",
+                            "question_vi": "Cơn đau của bạn ở thời điểm hiện tại",
+                            "question_en": "Your pain at this moment",
+                            "min_label_vi": "Không đau (0)",
+                            "max_label_vi": "Đau không chịu nổi (10)",
+                            "value": 0
+                        },
+                        {
+                            "id": "vas_strongest_4weeks",
+                            "question_vi": "Cơn đau nặng nhất trong 4 tuần qua",
+                            "question_en": "The strongest pain during the last 4 weeks",
+                            "min_label_vi": "Không đau (0)",
+                            "max_label_vi": "Đau không chịu nổi (10)",
+                            "value": 0
+                        },
+                        {
+                            "id": "vas_average_4weeks",
+                            "question_vi": "Cơn đau trung bình trong 4 tuần qua",
+                            "question_en": "The average pain during the last 4 weeks",
+                            "min_label_vi": "Không đau (0)",
+                            "max_label_vi": "Đau không chịu nổi (10)",
+                            "value": 0
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "page_number": 6,
+            "page_title_vi": "BẢNG ĐÁNH GIÁ CÁC ĐẶC TÍNH CƠN ĐAU",
+            "page_title_en": "CHARACTERISTICS OF PAIN GRID",
+            "sections": [
+                {
+                    "component": "horizontal_rating_grid",
+                    "section_title_vi": "7 CÂU HỎI ĐÁNH GIÁ CẢM GIÁC ĐAU (6 MỨC ĐỘ TỪ 0 - 5)",
+                    "section_title_en": "PAIN CHARACTERISTICS EVALUATION",
+                    "columns": [
+                        {
+                            "level": 0,
+                            "label_vi": "Không có",
+                            "label_en": "Never"
+                        },
+                        {
+                            "level": 1,
+                            "label_vi": "Rất nhẹ",
+                            "label_en": "Hardly noticed"
+                        },
+                        {
+                            "level": 2,
+                            "label_vi": "Nhẹ",
+                            "label_en": "Slightly"
+                        },
+                        {
+                            "level": 3,
+                            "label_vi": "Vừa",
+                            "label_en": "Moderately"
+                        },
+                        {
+                            "level": 4,
+                            "label_vi": "Mạnh",
+                            "label_en": "Strongly"
+                        },
+                        {
+                            "level": 5,
+                            "label_vi": "Rất mạnh",
+                            "label_en": "Very strongly"
+                        }
+                    ],
+                    "rows": [
+                        {
+                            "id": "burning_sensation",
+                            "question_vi": "1. Cảm giác bỏng rát (như bị lửa đốt...)",
+                            "question_en": "Burning sensation"
+                        },
+                        {
+                            "id": "tingling_sensation",
+                            "question_vi": "2. Cảm giác châm chích, râm ran (như kiến bò...)",
+                            "question_en": "Tingling sensation"
+                        },
+                        {
+                            "id": "light_touch_cloth",
+                            "question_vi": "3. Đau khi chạm nhẹ (quần áo chạm vào...)",
+                            "question_en": "Pain evoked by light touch (clothes...)"
+                        },
+                        {
+                            "id": "sudden_electric_shocks",
+                            "question_vi": "4. Cơn đau nhói đột ngột như điện giật",
+                            "question_en": "Sudden pain attacks like electric shocks"
+                        },
+                        {
+                            "id": "cold_heat_bath_water",
+                            "question_vi": "5. Đau khi tiếp xúc với nóng hoặc lạnh (nước tắm...)",
+                            "question_en": "Pain evoked by cold or heat (bath water...)"
+                        },
+                        {
+                            "id": "numbness_sensation",
+                            "question_vi": "6. Cảm giác tê bì, mất cảm giác ở vùng đau",
+                            "question_en": "Numbness sensation in the pain area"
+                        },
+                        {
+                            "id": "slight_pressure_trigger",
+                            "question_vi": "7. Đau tăng lên khi ấn nhẹ bằng ngón tay",
+                            "question_en": "Pain evoked by slight finger pressure"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "page_number": 7,
+            "page_title_vi": "DIỄN TIẾN CƠN ĐAU, THƯỚC PHÂN LOẠI & SƠ ĐỒ CƠ THỂ",
+            "page_title_en": "PAIN COURSE, CLASSIFICATION RULER & BODY MAP",
+            "sections": [
+                {
+                    "component": "pain_course_picture_selection",
+                    "section_title_vi": "BỨC ẢNH MIÊU TẢ CHÍNH XÁC NHẤT CẢM GIÁC ĐAU",
+                    "section_title_en": "PICTURE OF THE PAIN COURSE",
+                    "options": [
+                        {
+                            "id": "course_1",
+                            "label_vi": "Đau từng cơn nhẹ, trên nền đau liên tục (+0)",
+                            "label_en": "Persistent pain with slight fluctuations"
+                        },
+                        {
+                            "id": "course_2",
+                            "label_vi": "Đau từng cơn rõ rệt, trên nền đau liên tục (-1)",
+                            "label_en": "Persistent pain with pain attacks"
+                        },
+                        {
+                            "id": "course_3",
+                            "label_vi": "Đau từng cơn rõ rệt, trên nền không đau (+1)",
+                            "label_en": "Pain attacks without pain between them"
+                        },
+                        {
+                            "id": "course_4",
+                            "label_vi": "Đau tăng giảm liên tục (+1)",
+                            "label_en": "Pain attacks with pain between"
+                        }
+                    ]
+                },
+                {
+                    "component": "pain_classification_scale_ruler",
+                    "section_title_vi": "THƯỚC ĐO PHÂN LOẠI CƠN ĐAU (0 - 38 ĐIỂM)",
+                    "section_title_en": "PAIN CLASSIFICATION SCALE RULER",
+                    "fields": [
+                        {
+                            "id": "ruler_score",
+                            "label_vi": "Tổng điểm thước đo phân loại",
+                            "label_en": "Ruler Classification Score",
+                            "value": ""
+                        }
+                    ]
+                },
+                {
+                    "component": "body_map_diagram",
+                    "section_title_vi": "SƠ ĐỒ VỊ TRÍ ĐAU CƠ THỂ (BODY MAP)",
+                    "section_title_en": "BODY MAP PAIN LOCATION FINDINGS",
+                    "fields": [
+                        {
+                            "id": "body_map_findings",
+                            "label_vi": "Ghi chú vùng đánh dấu trên Sơ đồ cơ thể",
+                            "label_en": "Body Map Findings",
+                            "value": ""
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "page_number": 8,
+            "page_title_vi": "BẢNG CÂU HỎI DN4 (CHẨN ĐOÁN ĐAU THẦN KINH)",
+            "page_title_en": "DN4 QUESTIONNAIRE FOR NEUROPATHIC PAIN",
+            "sections": [
+                {
+                    "component": "dn4_questionnaire",
+                    "section_title_vi": "BẢNG ĐÁNH GIÁ DN4",
+                    "section_title_en": "DN4 EVALUATION",
+                    "patient_interrogation": {
+                        "question_1": {
+                            "title_vi": "CÂU HỎI 1: Cơn đau có một hay nhiều đặc tính sau không?",
+                            "items": [
+                                {
+                                    "id": "dn4_burning",
+                                    "label_vi": "1. Bỏng rát (Burning)",
+                                    "score": 1
+                                },
+                                {
+                                    "id": "dn4_painful_cold",
+                                    "label_vi": "2. Lạnh buốt (Painful cold)",
+                                    "score": 1
+                                },
+                                {
+                                    "id": "dn4_electric_shocks",
+                                    "label_vi": "3. Cảm giác điện giật (Electric shocks)",
+                                    "score": 1
+                                }
+                            ]
+                        },
+                        "question_2": {
+                            "title_vi": "CÂU HỎI 2: Trong cùng vùng đau, có triệu chứng sau không?",
+                            "items": [
+                                {
+                                    "id": "dn4_pins_needles",
+                                    "label_vi": "4. Đau như kim châm (Pins and needles)",
+                                    "score": 1
+                                },
+                                {
+                                    "id": "dn4_tingling",
+                                    "label_vi": "5. Đau như kiến bò / râm ran (Tingling)",
+                                    "score": 1
+                                },
+                                {
+                                    "id": "dn4_numbness",
+                                    "label_vi": "6. Tê bì (Numbness)",
+                                    "score": 1
+                                },
+                                {
+                                    "id": "dn4_itching",
+                                    "label_vi": "7. Ngứa (Itching)",
+                                    "score": 1
+                                }
+                            ]
+                        }
+                    },
+                    "physician_examination": {
+                        "question_3": {
+                            "title_vi": "CÂU HỎI 3: Khám thực thể - Vùng đau có giảm cảm giác không?",
+                            "items": [
+                                {
+                                    "id": "dn4_hypoesthesia_touch",
+                                    "label_vi": "8. Giảm cảm giác xúc giác (Hypoesthesia to touch)",
+                                    "score": 1
+                                },
+                                {
+                                    "id": "dn4_hypoesthesia_prick",
+                                    "label_vi": "9. Giảm cảm giác châm kim (Hypoesthesia to prick)",
+                                    "score": 1
+                                }
+                            ]
+                        },
+                        "question_4": {
+                            "title_vi": "CÂU HỎI 4: Vùng đau có bị kích hoạt hay tăng lên bởi:",
+                            "items": [
+                                {
+                                    "id": "dn4_brushing",
+                                    "label_vi": "10. Cọ xát nhẹ / chải da (Brushing)",
+                                    "score": 1
+                                }
+                            ]
+                        }
+                    },
+                    "fields": [
+                        {
+                            "id": "dn4_score",
+                            "label_vi": "Tổng điểm DN4",
+                            "label_en": "DN4 Total Score",
+                            "value": ""
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "page_number": 9,
+            "page_title_vi": "TIÊU CHUẨN CHẨN ĐOÁN BUDAPEST CHO CRPS",
+            "page_title_en": "BUDAPEST CRPS DIAGNOSTIC CRITERIA",
+            "sections": [
+                {
+                    "component": "budapest_crps_criteria",
+                    "section_title_vi": "4 NHÓM TRIỆU CHỨNG TIÊU CHUẨN BUDAPEST",
+                    "section_title_en": "BUDAPEST 4 CATEGORIES",
+                    "categories": [
+                        {
+                            "number": 1,
+                            "category_vi": "Cảm giác (Sensory)",
+                            "items": [
+                                {
+                                    "id": "crps_allodynia",
+                                    "label_vi": "Loạn cảm đau khi chạm nhẹ (Allodynia)"
+                                },
+                                {
+                                    "id": "crps_hyperalgesia",
+                                    "label_vi": "Tăng cảm giác đau châm kim (Hyperalgesia)"
+                                }
+                            ]
+                        },
+                        {
+                            "number": 2,
+                            "category_vi": "Vận mạch (Vasomotor)",
+                            "items": [
+                                {
+                                    "id": "crps_skin_temp_diff",
+                                    "label_vi": "Khác biệt nhiệt độ da > 1°C"
+                                },
+                                {
+                                    "id": "crps_skin_colour_diff",
+                                    "label_vi": "Khác biệt / Thay đổi màu sắc da"
+                                }
+                            ]
+                        },
+                        {
+                            "number": 3,
+                            "category_vi": "Bài tiết mồ hôi & Phù nề (Sudomotor / Oedema)",
+                            "items": [
+                                {
+                                    "id": "crps_swelling_asymmetry",
+                                    "label_vi": "Hai bên sưng nề khác nhau (Swelling asymmetry)"
+                                },
+                                {
+                                    "id": "crps_sweating_asymmetry",
+                                    "label_vi": "Hai bên toát mồ hôi khác nhau (Sweating asymmetry)"
+                                }
+                            ]
+                        },
+                        {
+                            "number": 4,
+                            "category_vi": "Vận động & Dinh dưỡng (Motor / Trophic)",
+                            "items": [
+                                {
+                                    "id": "crps_decreased_movement",
+                                    "label_vi": "Hạn chế tầm vận động (Decreased range of movement)"
+                                },
+                                {
+                                    "id": "crps_motor_symptoms",
+                                    "label_vi": "Triệu chứng vận động: yếu cơ, run, loạn trương lực"
+                                },
+                                {
+                                    "id": "crps_trophic_changes",
+                                    "label_vi": "Thay đổi dinh dưỡng ở tóc, móng, da"
+                                }
+                            ]
+                        }
+                    ],
+                    "fields": [
+                        {
+                            "id": "budapest_yes",
+                            "label_vi": "Đủ tiêu chuẩn Budapest (CÓ)",
+                            "label_en": "Budapest Criteria Met (YES)",
+                            "type": "checkbox"
+                        },
+                        {
+                            "id": "budapest_no",
+                            "label_vi": "Không đủ tiêu chuẩn (KHÔNG)",
+                            "label_en": "Budapest Criteria Not Met (NO)",
+                            "type": "checkbox"
+                        },
+                        {
+                            "id": "Time",
+                            "label_vi": "Giờ khám",
+                            "label_en": "Examination Time",
+                            "value": ""
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "page_number": 10,
+            "page_title_vi": "THANG ĐÁNH GIÁ TRẦM CẢM BECK (BDI) - PHẦN 1",
+            "page_title_en": "BECK DEPRESSION INVENTORY (PART 1 - GROUPS A-G)",
+            "sections": [
+                {
+                    "component": "beck_depression_inventory_part1",
+                    "section_title_vi": "NHÓM CÂU HỎI TRẦM CẢM BECK (NHÓM A ĐẾN G)",
+                    "section_title_en": "BDI GROUPS A TO G",
+                    "groups": [
+                        {
+                            "group_id": "A",
+                            "title_vi": "Tâm trạng buồn (Sadness)",
+                            "options": [
+                                { "score": 0, "text_vi": "Tôi không cảm thấy buồn" },
+                                { "score": 1, "text_vi": "Tôi cảm thấy buồn" },
+                                { "score": 2, "text_vi": "Tôi luôn cảm thấy buồn và không thể loại bỏ nó" },
+                                { "score": 3, "text_vi": "Tôi rất buồn và không vui, tôi không thể chịu đựng được nó" }
+                            ]
+                        },
+                        {
+                            "group_id": "B",
+                            "title_vi": "Bi quan về tương lai (Pessimism)",
+                            "options": [
+                                { "score": 0, "text_vi": "Tôi không thấy bi quan về tương lai" },
+                                { "score": 1, "text_vi": "Tôi có cảm giác không tốt về tương lai" },
+                                { "score": 2, "text_vi": "Tôi không có hy vọng gì về tương lai" },
+                                { "score": 3, "text_vi": "Tôi không có hy vọng gì về tương lai và tình trạng này sẽ không khá hơn" }
+                            ]
+                        },
+                        {
+                            "group_id": "C",
+                            "title_vi": "Cảm giác thất bại (Sense of failure)",
+                            "options": [
+                                { "score": 0, "text_vi": "Tôi không có cảm giác thất bại trong cuộc sống của mình" },
+                                { "score": 1, "text_vi": "Tôi có cảm giác cuộc sống của mình có nhiều thứ hơn những người khác" },
+                                { "score": 2, "text_vi": "Khi tôi nhìn lại quá khứ, tất cả những gì tôi thấy là sự thất bại" },
+                                { "score": 3, "text_vi": "Tôi cảm thấy rằng mình đã thất bại trong chính cuộc sống của mình" }
+                            ]
+                        },
+                        {
+                            "group_id": "D",
+                            "title_vi": "Sự thỏa mãn (Lack of satisfaction)",
+                            "options": [
+                                { "score": 0, "text_vi": "Tôi không cảm thấy thỏa mãn chút nào" },
+                                { "score": 1, "text_vi": "Tôi không biết làm thế nào để thích nghi với hoàn cảnh" },
+                                { "score": 2, "text_vi": "Tôi không thấy thỏa mãn với bất cứ điều gì" },
+                                { "score": 3, "text_vi": "Tôi thấy không vui với tất cả mọi thứ" }
+                            ]
+                        },
+                        {
+                            "group_id": "E",
+                            "title_vi": "Cảm giác tội lỗi (Guilt feelings)",
+                            "options": [
+                                { "score": 0, "text_vi": "Tôi không cảm thấy tội lỗi" },
+                                { "score": 1, "text_vi": "Tôi cảm thấy rất tệ ở mọi lúc" },
+                                { "score": 2, "text_vi": "Tôi cảm thấy tội lỗi" },
+                                { "score": 3, "text_vi": "Tôi thấy rất tệ và tôi nghĩ rằng tôi không xứng đáng" }
+                            ]
+                        },
+                        {
+                            "group_id": "F",
+                            "title_vi": "Thất vọng về bản thân (Self-dislike)",
+                            "options": [
+                                { "score": 0, "text_vi": "Tôi không thất vọng về bản thân mình" },
+                                { "score": 1, "text_vi": "Tôi thất vọng về bản thân mình" },
+                                { "score": 2, "text_vi": "Tôi cảm thấy ghê tởm bản thân mình" },
+                                { "score": 3, "text_vi": "Tôi ghét bản thân mình" }
+                            ]
+                        },
+                        {
+                            "group_id": "G",
+                            "title_vi": "Ý nghĩ tự hại (Self-harm / Suicidal thoughts)",
+                            "options": [
+                                { "score": 0, "text_vi": "Tôi không nghĩ rằng sẽ làm tổn thương bản thân" },
+                                { "score": 1, "text_vi": "Tôi nghĩ rằng cái chết sẽ giải thoát cho tôi" },
+                                { "score": 2, "text_vi": "Tôi có những kế hoạch tỉ mỉ để tự tử" },
+                                { "score": 3, "text_vi": "Nếu có thể, tôi sẽ tự tử" }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "page_number": 11,
+            "page_title_vi": "THANG ĐÁNH GIÁ TRẦM CẢM BECK (BDI) - PHẦN 2",
+            "page_title_en": "BECK DEPRESSION INVENTORY (PART 2 - GROUPS H-M)",
+            "sections": [
+                {
+                    "component": "beck_depression_inventory_part2",
+                    "section_title_vi": "NHÓM CÂU HỎI TRẦM CẢM BECK (NHÓM H ĐẾN M)",
+                    "section_title_en": "BDI GROUPS H TO M",
+                    "groups": [
+                        {
+                            "group_id": "H",
+                            "title_vi": "Hứng thú với người khác (Social withdrawal)",
+                            "options": [
+                                { "score": 0, "text_vi": "Tôi vẫn thích những người khác" },
+                                { "score": 1, "text_vi": "Hiện nay tôi ít hứng thú với những người khác" },
+                                { "score": 2, "text_vi": "Tôi mất hết cảm giác với người khác và không cảm thấy gì về họ" },
+                                { "score": 3, "text_vi": "Tôi mất hết cảm giác với những người khác và tôi không quan tâm về nó" }
+                            ]
+                        },
+                        {
+                            "group_id": "I",
+                            "title_vi": "Khả năng ra quyết định (Indecisiveness)",
+                            "options": [
+                                { "score": 0, "text_vi": "Tôi vẫn có thể đưa ra quyết định tốt" },
+                                { "score": 1, "text_vi": "Tôi đang cố tránh đưa ra quyết định" },
+                                { "score": 2, "text_vi": "Thật khó để đưa ra quyết định" },
+                                { "score": 3, "text_vi": "Tôi không thể đưa ra quyết định nữa" }
+                            ]
+                        },
+                        {
+                            "group_id": "J",
+                            "title_vi": "Hình ảnh ngoại hình (Body image change)",
+                            "options": [
+                                { "score": 0, "text_vi": "Tôi không cảm thấy mình xấu xí" },
+                                { "score": 1, "text_vi": "Tôi sợ già / sợ xấu đi" },
+                                { "score": 2, "text_vi": "Tôi cảm thấy có gì đó về ngoại hình khiến tôi trở nên thật xấu xí" },
+                                { "score": 3, "text_vi": "Tôi cảm thấy mình trông thật tệ hại" }
+                            ]
+                        },
+                        {
+                            "group_id": "K",
+                            "title_vi": "Khả năng làm việc (Work difficulty)",
+                            "options": [
+                                { "score": 0, "text_vi": "Tôi làm việc dễ dàng như trước" },
+                                { "score": 1, "text_vi": "Tôi cần một chút nỗ lực để bắt đầu làm việc" },
+                                { "score": 2, "text_vi": "Tôi cần rất nhiều nỗ lực mà không làm được gì" },
+                                { "score": 3, "text_vi": "Tôi không thể làm gì kể cả việc nhỏ nhất" }
+                            ]
+                        },
+                        {
+                            "group_id": "L",
+                            "title_vi": "Mức độ mệt mỏi (Fatigability)",
+                            "options": [
+                                { "score": 0, "text_vi": "Tôi không mệt mỏi như mọi khi" },
+                                { "score": 1, "text_vi": "Tôi thấy mệt mỏi rất dễ dàng" },
+                                { "score": 2, "text_vi": "Không làm gì cũng khiến tôi mệt mỏi" },
+                                { "score": 3, "text_vi": "Tôi không thể làm bất cứ công việc gì vì quá mệt" }
+                            ]
+                        },
+                        {
+                            "group_id": "M",
+                            "title_vi": "Cảm giác ngon miệng (Loss of appetite)",
+                            "options": [
+                                { "score": 0, "text_vi": "Tôi ăn ngon miệng bình thường" },
+                                { "score": 1, "text_vi": "Tôi không thấy ngon miệng như mọi khi" },
+                                { "score": 2, "text_vi": "Bữa ăn của tôi tệ hơn trước rất nhiều" },
+                                { "score": 3, "text_vi": "Tôi không cảm thấy ngon miệng chút nào" }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "page_number": 12,
+            "page_title_vi": "SƠ ĐỒ KHÁM THỰC THỂ & CẢM GIÁC THẦN KINH TOÀN THÂN (MẶT TRƯỚC / MẶT SAU)",
+            "page_title_en": "FULLBODY DERMATOME SENSORY MAP",
+            "sections": [
+                {
+                    "component": "physician_exam_header",
+                    "section_title_vi": "THÔNG TIN KHÁM THỰC THỂ",
+                    "section_title_en": "PHYSICAL EXAMINATION HEADER",
+                    "fields": [
+                        {
+                            "id": "exam_physician",
+                            "label_vi": "Bác sĩ khám",
+                            "label_en": "Physician",
+                            "value": ""
+                        },
+                        {
+                            "id": "exam_date",
+                            "label_vi": "Ngày khám",
+                            "label_en": "Date",
+                            "value": ""
+                        },
+                        {
+                            "id": "exam_time",
+                            "label_vi": "Giờ khám",
+                            "label_en": "Time",
+                            "value": ""
+                        }
+                    ]
+                },
+                {
+                    "component": "dermatome_sensory_map_fullbody",
+                    "section_title_vi": "SƠ ĐỒ PHÂN VÙNG CẢM GIÁC THẦN KINH TOÀN THÂN (DERMATOMES C2 - S5)",
+                    "section_title_en": "FULLBODY DERMATOME MAP",
+                    "fields": [
+                        {
+                            "id": "sensory_findings",
+                            "label_vi": "Kết quả khám cảm giác da toàn thân",
+                            "label_en": "Sensory Examination Findings",
+                            "value": ""
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "page_number": 13,
+            "page_title_vi": "SƠ ĐỒ KHÁM CẢM GIÁC THẦN KINH TOÀN THÂN (MẶT NGHIÊNG)",
+            "page_title_en": "LATERAL SENSORY PROFILE",
+            "sections": [
+                {
+                    "component": "dermatome_sensory_map_lateral",
+                    "section_title_vi": "SƠ ĐỒ CẢM GIÁC TƯ THẾ NGHIÊNG HAI BÊN (TRÁI / PHẢI)",
+                    "section_title_en": "LATERAL VIEW DERMATOMES",
+                    "fields": [
+                        {
+                            "id": "lateral_findings",
+                            "label_vi": "Kết quả khám cảm giác tư thế nghiêng",
+                            "label_en": "Lateral Sensory Findings",
+                            "value": ""
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "page_number": 14,
+            "page_title_vi": "SƠ ĐỒ KHÁM CẢM GIÁC CỤC BỘ (MẶT, BÀN TAY, VÙNG KÍN)",
+            "page_title_en": "FOCAL SENSORY MAP (FACE, HANDS, GENITALIA)",
+            "sections": [
+                {
+                    "component": "focal_sensory_map",
+                    "section_title_vi": "SƠ ĐỒ CẢM GIÁC CỤC BỘ (MẶT NHÁNH V1-V3, BÀN TAY, VÙNG SINH DỤC)",
+                    "section_title_en": "FOCAL SENSORY MAP",
+                    "fields": [
+                        {
+                            "id": "focal_findings",
+                            "label_vi": "Kết quả khám cảm giác cục bộ",
+                            "label_en": "Focal Sensory Findings",
+                            "value": ""
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "page_number": 15,
+            "page_title_vi": "QUAN SÁT LÂM SÀNG & BẢNG THEO DÕI ĐIỀU TRỊ",
+            "page_title_en": "CLINICAL OBSERVATIONS & TREATMENT LOG",
+            "sections": [
+                {
+                    "component": "handwritten_observation_lines",
+                    "section_title_vi": "TỔNG HỢP QUAN SÁT LÂM SÀNG",
+                    "section_title_en": "OBSERVATION",
+                    "fields": [
+                        {
+                            "id": "observation_content",
+                            "label_vi": "Thông tin quan sát lâm sàng",
+                            "label_en": "Observation",
+                            "value": ""
+                        },
+                        {
+                            "id": "clinical_synthesis",
+                            "label_vi": "Tổng hợp lâm sàng",
+                            "label_en": "Clinical synthesis",
+                            "value": ""
+                        }
+                    ]
+                },
+                {
+                    "component": "treatment_history_table",
+                    "section_title_vi": "BẢNG THEO DÕI LỊCH SỬ ĐIỀU TRỊ",
+                    "section_title_en": "TREATMENT HISTORY LOG",
+                    "fields": [
+                        {
+                            "id": "treatment_history_data",
+                            "label_vi": "Dữ liệu lịch sử điều trị",
+                            "label_en": "Treatment History Data",
+                            "value": ""
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "page_number": 16,
+            "page_title_vi": "TỔNG HỢP KẾT QUẢ & CĂN NGUYÊN",
+            "page_title_en": "SYNTHESIS & ETIOLOGY",
+            "sections": [
+                {
+                    "component": "synthesis_and_etiology_block",
+                    "section_title_vi": "TỔNG HỢP CHẨN ĐOÁN",
+                    "section_title_en": "DIAGNOSTIC SYNTHESIS",
+                    "fields": [
+                        {
+                            "id": "topographic_diagnostic",
+                            "label_vi": "Chẩn đoán định khu",
+                            "label_en": "Topographic diagnostic",
+                            "value": ""
+                        },
+                        {
+                            "id": "diagnostic_etiology",
+                            "label_vi": "Căn nguyên chẩn đoán",
+                            "label_en": "Diagnostic etiology",
+                            "value": ""
+                        },
+                        {
+                            "id": "target_pain",
+                            "label_vi": "Mục tiêu đau cần kiểm soát",
+                            "label_en": "Target pain",
+                            "value": ""
+                        },
+                        {
+                            "id": "main_syndrome",
+                            "label_vi": "Hội chứng chính",
+                            "label_en": "Main syndrome",
+                            "value": ""
+                        },
+                        {
+                            "id": "primary_location",
+                            "label_vi": "Vị trí đau ban đầu",
+                            "label_en": "Primary location",
+                            "value": ""
+                        }
+                    ],
+                    "etiological_factors": [
+                        {
+                            "id": "etio_infectious",
+                            "label_vi": "Nhiễm trùng (Infectious)"
+                        },
+                        {
+                            "id": "etio_traumatic",
+                            "label_vi": "Chấn thương (Traumatic)"
+                        },
+                        {
+                            "id": "etio_vascular",
+                            "label_vi": "Mạch máu (Vascular)"
+                        },
+                        {
+                            "id": "etio_metabolic",
+                            "label_vi": "Chuyển hóa (Metabolic)"
+                        },
+                        {
+                            "id": "etio_inflammatory",
+                            "label_vi": "Viêm nhiễm (Inflammatory)"
+                        },
+                        {
+                            "id": "etio_toxic",
+                            "label_vi": "Nhiễm độc (Toxic)"
+                        },
+                        {
+                            "id": "etio_other",
+                            "label_vi": "Khác (Other)"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "page_number": 17,
+            "page_title_vi": "ĐIỀU TRỊ CÓ XÂM LẤN & CAM KẾT THỦ THUẬT",
+            "page_title_en": "INVASIVE TREATMENT & INFORMED CONSENT",
+            "sections": [
+                {
+                    "component": "invasive_treatment_block",
+                    "section_title_vi": "THÔNG TIN THỦ THUẬT CÓ XÂM LẤN",
+                    "section_title_en": "INVASIVE PROCEDURE DETAILS",
+                    "fields": [
+                        {
+                            "id": "procedure_type",
+                            "label_vi": "Loại thủ thuật",
+                            "label_en": "Type of procedure",
+                            "value": ""
+                        },
+                        {
+                            "id": "procedure_level",
+                            "label_vi": "Mức độ",
+                            "label_en": "Level",
+                            "value": ""
+                        },
+                        {
+                            "id": "block_type",
+                            "label_vi": "Loại block / phong bế",
+                            "label_en": "Type of block",
+                            "value": ""
+                        },
+                        {
+                            "id": "procedure_side",
+                            "label_vi": "Bên thực hiện (Side)",
+                            "label_en": "Side",
+                            "value": ""
+                        },
+                        {
+                            "id": "icd10_code",
+                            "label_vi": "Mã ICD 10",
+                            "label_en": "ICD 10 Code",
+                            "value": ""
+                        },
+                        {
+                            "id": "cpt_code",
+                            "label_vi": "Mã CPT",
+                            "label_en": "CPT Code",
+                            "value": ""
+                        },
+                        {
+                            "id": "procedure_date",
+                            "label_vi": "Ngày thực hiện",
+                            "label_en": "Date",
+                            "value": ""
+                        },
+                        {
+                            "id": "procedure_time",
+                            "label_vi": "Giờ thực hiện",
+                            "label_en": "Time",
+                            "value": ""
+                        },
+                        {
+                            "id": "oral_benefits_risks",
+                            "label_vi": "Thông tin về lợi ích và nguy cơ đã giải thích cho NB",
+                            "label_en": "Oral Information Benefits risks",
+                            "type": "checkbox"
+                        },
+                        {
+                            "id": "admission_instructions",
+                            "label_vi": "Hướng dẫn người bệnh về thủ tục nhập viện",
+                            "label_en": "Patient instructions for the admission",
+                            "type": "checkbox"
+                        },
+                        {
+                            "id": "price_information",
+                            "label_vi": "Hướng dẫn người bệnh về chi phí (giá)",
+                            "label_en": "Information concerning price",
+                            "type": "checkbox"
+                        },
+                        {
+                            "id": "written_information",
+                            "label_vi": "Thông tin đã được ghi chép và ký cam kết",
+                            "label_en": "Written information",
+                            "type": "checkbox"
+                        },
+                        {
+                            "id": "procedure_report",
+                            "label_vi": "Báo cáo thủ thuật",
+                            "label_en": "Procedure Report",
+                            "value": ""
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "page_number": 18,
+            "page_title_vi": "CHẨN ĐOÁN ĐỊNH HƯỚNG & ĐỀ XUẤT KẾ HOẠCH",
+            "page_title_en": "DIAGNOSTIC ORIENTATION & STRATEGY",
+            "sections": [
+                {
+                    "component": "diagnostic_orientation_block",
+                    "section_title_vi": "CHẨN ĐOÁN ĐỊNH HƯỚNG & KẾ HOẠCH ĐIỀU TRỊ",
+                    "section_title_en": "DIAGNOSTIC ORIENTATION & SYNTHESIS",
+                    "fields": [
+                        {
+                            "id": "neuro_superficial_skin",
+                            "label_vi": "Đau TK dưới da",
+                            "label_en": "Superficial shoot skin",
+                            "type": "checkbox"
+                        },
+                        {
+                            "id": "neuro_troncular",
+                            "label_vi": "Đau trục thần kinh",
+                            "label_en": "Troncular",
+                            "type": "checkbox"
+                        },
+                        {
+                            "id": "neuro_radicular",
+                            "label_vi": "Đau rễ thần kinh",
+                            "label_en": "Radicular",
+                            "type": "checkbox"
+                        },
+                        {
+                            "id": "neuro_medullar",
+                            "label_vi": "Đau tủy sống",
+                            "label_en": "Medullar",
+                            "type": "checkbox"
+                        },
+                        {
+                            "id": "neuro_supra_medullar",
+                            "label_vi": "Đau cạnh tủy sống",
+                            "label_en": "Supra-medullar",
+                            "type": "checkbox"
+                        },
+                        {
+                            "id": "diag_patient_priority",
+                            "label_vi": "Ưu tiên của người bệnh là gì?",
+                            "label_en": "What is the patient priority?",
+                            "value": ""
+                        },
+                        {
+                            "id": "diag_amelioration_rate",
+                            "label_vi": "Mức độ cải thiện chung chấp nhận được (Tỷ lệ %)",
+                            "label_en": "Percentage of amelioration:",
+                            "value": ""
+                        },
+                        {
+                            "id": "diag_specific_attitude",
+                            "label_vi": "Thái độ của NB đối với điều trị đặc biệt",
+                            "label_en": "Attitude regarding specific treatment:",
+                            "value": ""
+                        },
+                        {
+                            "id": "diag_strategy",
+                            "label_vi": "Đề xuất kế hoạch điều trị",
+                            "label_en": "Strategy proposed:",
+                            "value": ""
+                        },
+                        {
+                            "id": "treatment_plan",
+                            "label_vi": "Kế hoạch điều trị",
+                            "label_en": "Treatment plan",
+                            "value": ""
+                        },
+                        {
+                            "id": "diag_benefits",
+                            "label_vi": "Lợi ích dự kiến",
+                            "label_en": "Benefits",
+                            "value": ""
+                        },
+                        {
+                            "id": "diag_success_rate",
+                            "label_vi": "Tỷ lệ thành công",
+                            "label_en": "Success rate",
+                            "value": ""
+                        },
+                        {
+                            "id": "diag_risks",
+                            "label_vi": "Nguy cơ tiềm ẩn",
+                            "label_en": "Risks",
+                            "value": ""
+                        },
+                        {
+                            "id": "patient_acceptance_yes",
+                            "label_vi": "Người bệnh đồng ý (CÓ / YES)",
+                            "label_en": "Patient Acceptance YES",
+                            "type": "checkbox"
+                        },
+                        {
+                            "id": "patient_acceptance_no",
+                            "label_vi": "Người bệnh từ chối (KHÔNG / NO)",
+                            "label_en": "Patient Acceptance NO",
+                            "type": "checkbox"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "page_number": 19,
+            "page_title_vi": "THEO DÕI ĐỊNH KỲ (TÁI KHÁM)",
+            "page_title_en": "FOLLOW-UP APPOINTMENT RECORD",
+            "sections": [
+                {
+                    "component": "follow_up_log_table",
+                    "section_title_vi": "BẢNG THEO DÕI TÁI KHÁM ĐỊNH KỲ (6 LẦN KHÁM)",
+                    "section_title_en": "FOLLOW-UP VISITS LOG",
+                    "fields": [
+                        {
+                            "id": "follow_up_data",
+                            "label_vi": "Nhật ký theo dõi tái khám",
+                            "label_en": "Follow-up Log",
+                            "value": ""
+                        },
+                        {
+                            "id": "Date",
+                            "label_vi": "Ngày tái khám",
+                            "label_en": "Follow-up Date",
+                            "value": ""
+                        },
+                        {
+                            "id": "Physician",
+                            "label_vi": "Bác sĩ tái khám",
+                            "label_en": "Follow-up Physician",
+                            "value": ""
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

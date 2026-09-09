@@ -1,0 +1,67 @@
+import time
+import logging
+from typing import Dict, Any, List, Optional
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
+
+from src.services.asr_service import ASRService, SUPPORTED_MODELS
+
+logger = logging.getLogger("auto_fill_form.settings")
+
+router = APIRouter(prefix="/api/v1/settings", tags=["System Settings"])
+
+
+class ASRModelChangeRequest(BaseModel):
+    model: str = Field(..., description="ID của mô hình ASR (zipformer hoặc gipformer)")
+
+
+@router.get("/asr", summary="Lấy danh sách và cấu hình mô hình ASR hiện tại")
+async def get_asr_settings():
+    """
+    Trả về mô hình ASR đang được kích hoạt cùng danh sách đầy đủ các mô hình khả dụng.
+    """
+    active_model = ASRService.get_active_model()
+    models = ASRService.list_available_models()
+    active_meta = SUPPORTED_MODELS.get(active_model, {})
+
+    return {
+        "status": "success",
+        "active_model": active_model,
+        "active_model_name": active_meta.get("name", active_model),
+        "models": models
+    }
+
+
+@router.post("/asr", summary="Thay đổi mô hình ASR đang hoạt động")
+async def update_asr_model(req: ASRModelChangeRequest):
+    """
+    Chuyển đổi mô hình nhận diện giọng nói ASR (Zipformer-30M hoặc Gipformer-65M).
+    Tự động nạp vào bộ nhớ RAM và giữ cache cho các lần chuyển đổi sau.
+    """
+    target_id = req.model.lower().strip()
+    if target_id not in SUPPORTED_MODELS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Mô hình '{target_id}' không hợp lệ. Các mô hình được hỗ trợ: {list(SUPPORTED_MODELS.keys())}"
+        )
+
+    t0 = time.time()
+    success = ASRService.set_active_model(target_id)
+    elapsed = time.time() - t0
+
+    if not success:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Không thể khởi tạo mô hình '{target_id}'. Vui lòng kiểm tra lại file trọng số trong thư mục models/{target_id}."
+        )
+
+    model_meta = SUPPORTED_MODELS[target_id]
+    logger.info(f"[Settings API] Đã đổi ASR model sang '{target_id}' trong {elapsed:.3f}s")
+
+    return {
+        "status": "success",
+        "active_model": target_id,
+        "active_model_name": model_meta["name"],
+        "elapsed_seconds": round(elapsed, 3),
+        "message": f"Đã kích hoạt thành công mô hình {model_meta['name']}!"
+    }

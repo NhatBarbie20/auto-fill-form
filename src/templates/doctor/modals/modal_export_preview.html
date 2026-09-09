@@ -1,0 +1,212 @@
+<!-- ================= MODAL: XEM TRƯỚC VÀ TẢI XUỐNG HỒ SƠ CA KHÁM ================= -->
+<div id="modalExportPreview" style="display: none;" class="modal-backdrop fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-2 sm:p-4 backdrop-blur-xs select-text">
+  <div class="bg-surface-container-lowest rounded-2xl max-w-5xl w-full max-h-[95vh] flex flex-col shadow-2xl border border-outline-variant overflow-hidden animate-in fade-in zoom-in duration-200">
+    
+    <!-- Modal Header with View Mode Switcher -->
+    <div class="px-4 sm:px-6 py-3 bg-surface-container-low border-b border-outline-variant flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-primary text-on-primary flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
+          <span class="material-symbols-outlined text-lg" data-icon="preview">preview</span>
+        </div>
+        <div>
+          <h3 class="text-sm font-bold text-on-surface">Xem Trước Hồ Sơ & Tùy Chọn Tải Xuống</h3>
+          <div class="text-[11px] text-on-surface-variant">Bệnh án đau lâm sàng tiêu chuẩn Bệnh viện Vinmec</div>
+        </div>
+      </div>
+
+      <!-- View Mode Switcher (Tab Buttons) -->
+      <div class="flex items-center bg-surface-container p-1 rounded-xl border border-outline-variant">
+        <button id="btnPrevModeSummary" onclick="switchPreviewMode('summary')" class="px-3 py-1 rounded-lg text-xs font-bold transition-all bg-primary text-on-primary shadow-xs flex items-center gap-1.5 cursor-pointer">
+          <span class="material-symbols-outlined text-sm" data-icon="article">article</span>
+          <span>Phiếu Khám Tóm Tắt (A4)</span>
+        </button>
+        <button id="btnPrevModeFull" onclick="switchPreviewMode('full')" class="px-3 py-1 rounded-lg text-xs font-semibold text-on-surface-variant hover:text-primary transition-all flex items-center gap-1.5 cursor-pointer">
+          <span class="material-symbols-outlined text-sm" data-icon="menu_book">menu_book</span>
+          <span>Toàn Bộ 19 Trang Đầy Đủ</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="closeModal('modalExportPreview')" class="p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors cursor-pointer" title="Đóng">
+          <span class="material-symbols-outlined text-lg" data-icon="close">close</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Quick Export Actions Ribbon -->
+    <div class="bg-surface-container px-4 sm:px-6 py-2.5 border-b border-outline-variant flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div class="text-xs font-bold text-primary flex items-center gap-1.5">
+        <span class="material-symbols-outlined text-base" data-icon="download_for_offline">download_for_offline</span>
+        <span>Tải xuống theo định dạng:</span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- 1. DOCX Button -->
+        <button onclick="downloadWordDoc()" class="px-3 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-container transition-all shadow-xs flex items-center gap-1.5 cursor-pointer active:scale-95" title="Tải xuống file Word (.docx) chuẩn Vinmec">
+          <span class="material-symbols-outlined text-sm" data-icon="description">description</span>
+          <span>Tải Word (.docx)</span>
+        </button>
+
+        <!-- 2. PDF Button -->
+        <button onclick="printPDFDoc()" class="px-3 py-1.5 rounded-lg border border-primary text-primary hover:bg-primary-fixed bg-surface text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer active:scale-95" title="In hoặc Lưu thành file PDF (.pdf)">
+          <span class="material-symbols-outlined text-sm" data-icon="print">print</span>
+          <span>In / Lưu PDF</span>
+        </button>
+
+        <!-- 3. JSON Button -->
+        <button onclick="downloadJSONDoc()" class="px-3 py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-variant text-on-surface text-xs font-bold transition-all border border-outline-variant flex items-center gap-1.5 cursor-pointer active:scale-95" title="Tải file dữ liệu JSON chuẩn EHR">
+          <span class="material-symbols-outlined text-sm" data-icon="data_object">data_object</span>
+          <span>Tải JSON (.json)</span>
+        </button>
+
+        <!-- 4. Copy Text Button -->
+        <button onclick="copySummaryText()" class="px-2.5 py-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-primary text-xs font-semibold transition-all border border-outline-variant flex items-center gap-1 cursor-pointer" title="Sao chép tóm tắt văn bản">
+          <span class="material-symbols-outlined text-sm" data-icon="content_copy">content_copy</span>
+          <span>Sao chép Text</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Scrollable Document Preview Canvas -->
+    <div class="flex-1 overflow-y-auto p-4 sm:p-6 bg-surface-container-low/50 flex justify-center">
+      
+      <!-- ================= MODE 1: SUMMARY CLINICAL REPORT ================= -->
+      <div id="previewSummaryView" class="w-full max-w-3xl bg-surface-container-lowest border border-outline-variant rounded-xl p-6 sm:p-8 shadow-sm text-xs text-on-surface space-y-5 leading-relaxed">
+        
+        <!-- Clinic Letterhead Header -->
+        <div class="flex justify-between items-start border-b border-outline-variant/80 pb-4">
+          <div class="space-y-0.5">
+            <div class="font-bold text-primary text-xs tracking-wider uppercase">BỆNH VIỆN ĐA KHOA QUỐC TẾ VINMEC</div>
+            <div class="font-semibold text-[11px] text-on-surface">TRUNG TÂM QUẢN LÝ VÀ ĐIỀU TRỊ ĐAU CHUYÊN SÂU</div>
+            <div class="text-[10px] text-outline">Địa chỉ: 458 Minh Khai, Hai Bà Trưng, Hà Nội • Hotline: 1900 232389</div>
+          </div>
+          <div class="text-right space-y-0.5 shrink-0">
+            <div class="text-[10px] font-mono text-outline">Mã biểu mẫu: <span class="font-bold text-primary">VM-PAIN-19P</span></div>
+            <div class="text-[10px] text-outline" id="prevExportDate">Ngày khám: 24/08/2026</div>
+          </div>
+        </div>
+
+        <!-- Document Main Title -->
+        <div class="text-center space-y-1 py-1">
+          <h2 class="text-base font-bold text-primary uppercase tracking-wide">PHIẾU KẾT QUẢ KHÁM BỆNH & BỆNH ÁN ĐAU</h2>
+          <div class="text-[11px] text-on-surface-variant font-medium">Hồ sơ theo dõi lâm sàng và lượng giá đáp ứng điều trị</div>
+        </div>
+
+        <!-- Section 1: Patient Demographic Data -->
+        <div class="bg-surface-container-low/60 rounded-xl p-3.5 border border-outline-variant space-y-2">
+          <div class="font-bold text-primary uppercase text-[11px] tracking-wide flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-sm">person</span>
+            <span>1. THÔNG TIN HÀNH CHÍNH BỆNH NHÂN</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1.5 text-[11px]">
+            <div>Họ và tên: <strong id="prevPatName" class="text-on-surface">Lê Văn A</strong></div>
+            <div>Mã BN: <strong id="prevPatCode" class="text-primary font-mono font-bold">BN-2026-089</strong></div>
+            <div>Tuổi / Giới: <strong id="prevPatAgeGender" class="text-on-surface">48 tuổi • Nam</strong></div>
+            <div>Số điện thoại: <strong id="prevPatPhone" class="text-on-surface">0912.345.678</strong></div>
+            <div>Nghề nghiệp: <strong id="prevPatJob" class="text-on-surface">Kỹ sư</strong></div>
+            <div>Dị ứng thuốc: <strong id="prevPatAllergy" class="text-error font-semibold">Không có</strong></div>
+            <div class="col-span-2 sm:col-span-3">Địa chỉ: <span id="prevPatAddress" class="text-on-surface">Số 18 ngõ 86 Trần Thái Tông, Cầu Giấy, Hà Nội</span></div>
+          </div>
+        </div>
+
+        <!-- Section 2: Vitals & Key Measurements -->
+        <div class="bg-surface-container-low/60 rounded-xl p-3.5 border border-outline-variant space-y-2">
+          <div class="font-bold text-primary uppercase text-[11px] tracking-wide flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-sm">monitor_heart</span>
+            <span>2. SINH HIỆU & CHỈ SỐ LÂM SÀNG</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-[11px]">
+            <div class="bg-surface-container-lowest p-2 rounded-lg border border-outline-variant">
+              <div class="text-[10px] text-outline">Huyết áp</div>
+              <div id="prevVitBP" class="font-bold text-primary font-mono text-xs">120/80 mmHg</div>
+            </div>
+            <div class="bg-surface-container-lowest p-2 rounded-lg border border-outline-variant">
+              <div class="text-[10px] text-outline">Nhịp tim / Mạch</div>
+              <div id="prevVitHR" class="font-bold text-primary font-mono text-xs">75 bpm</div>
+            </div>
+            <div class="bg-surface-container-lowest p-2 rounded-lg border border-outline-variant">
+              <div class="text-[10px] text-outline">Thân nhiệt</div>
+              <div id="prevVitTemp" class="font-bold text-primary font-mono text-xs">36.8 °C</div>
+            </div>
+            <div class="bg-surface-container-lowest p-2 rounded-lg border border-outline-variant">
+              <div class="text-[10px] text-outline">Nồng độ SpO2</div>
+              <div id="prevVitSpO2" class="font-bold text-primary font-mono text-xs">98 %</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 3: Clinical Pain Evaluation & Scales -->
+        <div class="bg-surface-container-low/60 rounded-xl p-3.5 border border-outline-variant space-y-2">
+          <div class="font-bold text-primary uppercase text-[11px] tracking-wide flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-sm">healing</span>
+            <span>3. ĐẶC TÍNH CƠN ĐAU & LƯỢNG GIÁ THANG ĐO</span>
+          </div>
+          <div class="space-y-1.5 text-[11px]">
+            <div><strong>Lý do khám / Hội chứng chính:</strong> <span id="prevReason">Đau nửa đầu và giật nhói má phải khi nhai thức ăn</span></div>
+            <div><strong>Đặc tính cảm giác:</strong> <span id="prevDescriptors" class="text-on-surface">Điện giật, Nóng rát, Tê bì</span></div>
+            <div class="flex flex-wrap gap-4 pt-1">
+              <div class="flex items-center gap-1.5">
+                <span>Thang đau VAS hiện tại:</span>
+                <span id="prevVasScore" class="font-bold text-primary bg-surface-container-lowest px-2 py-0.5 rounded border border-outline-variant font-mono">8 / 10</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span>Thang DN4 Đau thần kinh:</span>
+                <span id="prevDN4Score" class="font-bold text-primary bg-surface-container-lowest px-2 py-0.5 rounded border border-outline-variant font-mono">5 / 10 điểm</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span>Trầm cảm Beck BDI:</span>
+                <span id="prevBeckScore" class="font-bold text-primary bg-surface-container-lowest px-2 py-0.5 rounded border border-outline-variant font-mono">4 điểm</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 4: Diagnoses & Treatment Plan -->
+        <div class="bg-surface-container-low/60 rounded-xl p-3.5 border border-outline-variant space-y-2">
+          <div class="font-bold text-primary uppercase text-[11px] tracking-wide flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-sm">prescriptions</span>
+            <span>4. CHẨN ĐOÁN & KẾ HOẠCH ĐIỀU TRỊ</span>
+          </div>
+          <div class="space-y-1.5 text-[11px]">
+            <div><strong>Chẩn đoán xác định:</strong> <span id="prevDiagnosis" class="font-bold text-on-surface">Đau dây thần kinh sinh ba (Trigeminal Neuralgia G50.0)</span></div>
+            <div><strong>Thuốc điều trị & Chỉ định:</strong> <span id="prevTreatments" class="text-on-surface">Carbamazepine 200mg uống 1 viên/lần x 2 lần/ngày sau ăn, Vitamin 3B.</span></div>
+            <div><strong>Lời dặn bác sĩ:</strong> <span id="prevObservation" class="text-on-surface">Tránh rửa mặt bằng nước quá lạnh, hạn chế thức ăn quá cứng. Tái khám sau 7 ngày.</span></div>
+          </div>
+        </div>
+
+        <!-- Doctor Signature Block -->
+        <div class="pt-4 flex justify-between items-end">
+          <div class="text-[10px] text-outline space-y-0.5">
+            <div>• Hồ sơ đã được đồng bộ lên CSDL EMR</div>
+            <div>• Ngày in phiếu: <span id="prevPrintTimestamp">24/08/2026 14:15</span></div>
+          </div>
+          <div class="text-center space-y-1">
+            <div class="text-[11px] font-bold text-on-surface">BÁC SĨ ĐIỀU TRỊ</div>
+            <div class="text-[10px] text-outline italic">(Ký, ghi rõ họ tên và đóng dấu)</div>
+            <div class="h-10 flex items-center justify-center font-bold text-primary tracking-widest uppercase text-xs pt-2">
+              BS. NGUYỄN MINH TUẤN
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ================= MODE 2: FULL 19-PAGE COMPREHENSIVE MEDICAL RECORD ================= -->
+      <div id="previewFull19PagesView" style="display: none;" class="w-full max-w-4xl space-y-6">
+        <!-- Rendered dynamically via JavaScript into all 19 pages -->
+      </div>
+
+    </div>
+
+    <!-- Modal Footer -->
+    <div class="px-4 sm:px-6 py-3 bg-surface-container-low border-t border-outline-variant flex justify-between items-center shrink-0">
+      <div class="text-[11px] text-outline">
+        💡 Bạn có thể chuyển đổi giữa Phiếu Tóm Tắt và Toàn Bộ 19 Trang trước khi Tải Word hoặc In PDF.
+      </div>
+      <button onclick="closeModal('modalExportPreview')" class="px-4 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-bold transition-colors cursor-pointer">
+        Đóng
+      </button>
+    </div>
+
+  </div>
+</div>

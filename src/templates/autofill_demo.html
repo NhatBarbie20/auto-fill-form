@@ -1,0 +1,2120 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediAI Assist — Clinical Form Auto-Fill</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #F8F9FF;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #EFF4FF;
+      --text-main: #0B1C30;
+      --text-muted: #434655;
+      --text-subtle: #737686;
+      
+      --border-color: #C3C6D7;
+      --border-subtle: #E5EEFF;
+      
+      --teal-primary: #004AC6;
+      --teal-hover: #2563EB;
+      --teal-subtle-bg: #EFF4FF;
+      --teal-light-bg: #F8F9FF;
+      --teal-border: #B4C5FF;
+
+      --warning-bg: #FFFBEB;
+      --warning-text: #92400E;
+      --warning-border: #FCD34D;
+
+      --danger-bg: #FFDAD6;
+      --danger-text: #93000A;
+      --danger-border: #FFDAD6;
+
+      --font-ui: 'Roboto', sans-serif;
+      --font-code: 'JetBrains Mono', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-ui);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding-bottom: 60px;
+    }
+
+    /* Top Technical Header */
+    .top-header {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border-color);
+      padding: 14px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand-mark {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text-main);
+    }
+
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--teal-primary);
+    }
+
+    .nav-back {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+    }
+    .nav-back:hover { color: var(--teal-primary); }
+
+    .container {
+      max-width: 1160px;
+      margin: 24px auto;
+      padding: 0 24px;
+    }
+
+    /* Sticky Patient Context Bar */
+    .patient-context-bar {
+      background: var(--bg-card);
+      border: 1px solid var(--teal-border);
+      border-radius: 12px;
+      padding: 16px 24px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 8px rgba(15, 107, 98, 0.04);
+    }
+
+    .patient-context-name {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .patient-context-id {
+      font-family: var(--font-code);
+      font-size: 0.8rem;
+      color: var(--teal-primary);
+      background: var(--teal-light-bg);
+      border: 1px solid var(--teal-border);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+      margin-left: 8px;
+    }
+
+    .patient-context-meta {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .patient-context-alerts {
+      display: flex;
+      gap: 8px;
+    }
+
+    .alert-pill {
+      font-size: 0.75rem;
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      border: 1px solid var(--danger-border);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+
+    /* Fixed Audio Source Section */
+    .input-section-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-schema-toggle {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 0.825rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-schema-toggle:hover { color: var(--teal-primary); border-color: var(--teal-primary); }
+
+    .upload-options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .upload-option-card {
+      background: var(--bg-subtle);
+      border: 2px dashed var(--border-color);
+      border-radius: 10px;
+      padding: 18px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .upload-option-card:hover, .upload-option-card.active {
+      border-color: var(--teal-primary);
+      background: var(--teal-light-bg);
+    }
+
+    .option-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--text-main);
+      margin-top: 4px;
+    }
+
+    .option-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    #audioInput { display: none; }
+
+    .audio-player-box {
+      margin-top: 14px;
+      background: var(--teal-light-bg);
+      border: 1px solid var(--teal-border);
+      padding: 12px 16px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .audio-player-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.875rem;
+    }
+
+    .btn-remove-audio {
+      background: transparent;
+      border: none;
+      color: var(--danger-text);
+      font-weight: 600;
+      font-size: 0.8rem;
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+
+    .mic-live-box {
+      margin-top: 14px;
+      background: var(--teal-light-bg);
+      border: 1px solid var(--teal-border);
+      padding: 14px 18px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .mic-status-text {
+      font-weight: 700;
+      color: var(--teal-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+    }
+
+    .rec-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #EF4444;
+      animation: blink 1s infinite;
+    }
+
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    .btn-cta {
+      width: 100%;
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: none;
+      transition: all 0.2s ease;
+    }
+
+    .btn-cta.idle {
+      background: transparent;
+      border: 2px solid var(--teal-primary);
+      color: var(--teal-primary);
+    }
+
+    .btn-cta.ready {
+      background: var(--teal-primary);
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(15, 107, 98, 0.2);
+    }
+
+    .btn-cta.ready:hover { background: var(--teal-hover); }
+
+    /* Stepper Wizard Rail */
+    .pipeline-wrapper {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    }
+
+    .pipeline-rail-header {
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 18px 24px;
+    }
+
+    .progress-rail {
+      display: flex;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    .connector-line {
+      position: absolute;
+      top: 18px;
+      height: 3px;
+      background: var(--border-color);
+      z-index: 1;
+      transition: background 0.3s ease;
+    }
+
+    .line-1-2 { left: 12%; width: 26%; }
+    .line-2-3 { left: 38%; width: 26%; }
+    .line-3-4 { left: 64%; width: 26%; }
+
+    .connector-line.completed { background: var(--teal-primary); }
+
+    .rail-step {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      width: 22%;
+    }
+
+    .rail-node {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      border: 2px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      transition: all 0.2s ease;
+    }
+
+    .rail-step.active .rail-node {
+      border-color: var(--teal-primary);
+      color: var(--teal-primary);
+      background: var(--teal-light-bg);
+      box-shadow: 0 0 0 4px rgba(15, 107, 98, 0.15);
+    }
+
+    .rail-step.completed .rail-node {
+      background: var(--teal-primary);
+      border-color: var(--teal-primary);
+      color: white;
+    }
+
+    .rail-step-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-top: 8px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .rail-step.active .rail-step-label,
+    .rail-step.completed .rail-step-label { color: var(--text-main); }
+
+    /* Invalidation Warning Banner */
+    .invalidation-banner {
+      background: var(--warning-bg);
+      border: 1px solid var(--warning-border);
+      color: var(--warning-text);
+      padding: 12px 20px;
+      margin: 16px 24px 0 24px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.875rem;
+    }
+
+    .btn-rerun {
+      background: var(--warning-text);
+      color: #FFFFFF;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    /* Detail Canvas */
+    .pipeline-detail-canvas {
+      padding: 24px;
+      min-height: 320px;
+    }
+
+    .canvas-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .canvas-step-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .canvas-tab-view { display: none; }
+    .canvas-tab-view.active { display: block; }
+
+    .empty-state-canvas {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    /* Skeleton Loading */
+    .skeleton-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .skeleton-line {
+      height: 52px;
+      background: linear-gradient(90deg, #F1F5F9 25%, #E2E8F0 50%, #F1F5F9 75%);
+      background-size: 200% 100%;
+      border-radius: 8px;
+      animation: shimmer 1.5s infinite;
+    }
+
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    /* Step 1 Turn Item */
+    .turn-item-box {
+      position: relative;
+      margin-bottom: 12px;
+    }
+
+    .turn-item {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 12px 16px;
+      transition: all 0.15s ease;
+    }
+
+    .turn-item.playing {
+      border-color: var(--teal-primary);
+      background: var(--teal-light-bg);
+    }
+
+    .turn-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 0.825rem;
+    }
+
+    .turn-speaker-title {
+      font-weight: 700;
+      color: var(--teal-primary);
+    }
+
+    .btn-play-snippet {
+      background: var(--teal-light-bg);
+      border: 1px solid var(--teal-border);
+      color: var(--teal-primary);
+      padding: 3px 10px;
+      border-radius: 4px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+
+    .badge-edited {
+      font-size: 0.7rem;
+      background: var(--warning-bg);
+      color: var(--warning-text);
+      border: 1px solid var(--warning-border);
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-left: 6px;
+    }
+
+    .merge-bar-control {
+      text-align: center;
+      margin: -6px 0 6px 0;
+      display: none;
+    }
+
+    .turn-item-box:hover + .merge-bar-control,
+    .merge-bar-control:hover { display: block; }
+
+    .btn-merge-action {
+      background: var(--bg-card);
+      border: 1px dashed var(--teal-border);
+      color: var(--teal-primary);
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+
+    /* Step 2 Speaker Group Box Design */
+    .speaker-group-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    }
+
+    .speaker-group-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .speaker-name-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .ai-confidence-badge {
+      font-family: var(--font-code);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    .ai-confidence-badge.high {
+      background: #DCFCE7;
+      color: #15803D;
+      border: 1px solid #86EFAC;
+    }
+
+    .ai-confidence-badge.medium {
+      background: #FEF3C7;
+      color: #B45309;
+      border: 1px solid #FCD34D;
+    }
+
+    .speaker-preview-text {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.9rem;
+      margin-bottom: 14px;
+      color: var(--text-main);
+    }
+
+    .count-tag {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      margin-left: 6px;
+    }
+
+    .btn-toggle-transcript {
+      background: transparent;
+      border: none;
+      color: var(--teal-primary);
+      font-size: 0.825rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 6px;
+    }
+
+    .speaker-full-transcript {
+      display: none;
+      margin-top: 10px;
+      padding: 10px;
+      background: #FFFFFF;
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      max-height: 200px;
+      overflow-y: auto;
+      font-size: 0.85rem;
+    }
+
+    .speaker-role-options {
+      display: flex;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .role-option-btn {
+      padding: 8px 18px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-color);
+      background: var(--bg-card);
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .role-option-btn:hover { border-color: var(--teal-primary); }
+
+    .role-option-btn.selected {
+      background: var(--teal-primary);
+      color: #FFFFFF;
+      border-color: var(--teal-primary);
+      box-shadow: 0 2px 6px rgba(15, 107, 98, 0.2);
+    }
+
+    /* Toast Notification */
+    .toast-notification {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #0F172A;
+      color: #FFFFFF;
+      padding: 14px 20px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+      z-index: 2000;
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Step 3 2-Column Split View */
+    .split-view-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .split-column {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .column-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .transcript-scroll-box {
+      max-height: 420px;
+      overflow-y: auto;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 14px;
+    }
+
+    .transcript-segment-bubble {
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      font-size: 0.875rem;
+      transition: background 0.3s ease;
+    }
+
+    .transcript-segment-bubble.doctor { background: #FFFFFF; border: 1px solid var(--border-color); }
+    .transcript-segment-bubble.patient { background: var(--teal-light-bg); border: 1px solid var(--teal-border); }
+
+    .transcript-segment-bubble.highlighted {
+      background: #FEF08A !important;
+      border-color: #EAB308 !important;
+    }
+
+    .form-fields-scroll-box {
+      max-height: 420px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .field-card-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .field-card-item:hover { border-color: var(--teal-primary); }
+    .field-card-item.missing { border: 1px dashed #F97316; background: #FFF7ED; }
+
+    .field-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .field-card-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .status-dot-blue { width: 8px; height: 8px; border-radius: 50%; background: #3B82F6; display: inline-block; }
+    .status-badge-green { font-size: 0.7rem; color: #166534; background: #DCFCE7; padding: 2px 6px; border-radius: 4px; font-weight: 600; }
+    .status-badge-purple { font-size: 0.7rem; color: #6B21A8; background: #F3E8FF; padding: 2px 6px; border-radius: 4px; font-weight: 600; }
+
+    .step-confirm-bar {
+      margin-top: 20px;
+      padding: 16px 20px;
+      background: var(--teal-light-bg);
+      border: 1px solid var(--teal-border);
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .btn-next-step {
+      background: var(--teal-primary);
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease;
+    }
+    .btn-next-step:hover { background: var(--teal-hover); }
+
+    .error-banner-box {
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+      padding: 16px 20px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    /* Slide-over Panel */
+    .slide-over-panel {
+      position: fixed;
+      top: 0;
+      right: -420px;
+      width: 400px;
+      height: 100vh;
+      background: var(--bg-card);
+      border-left: 1px solid var(--border-color);
+      box-shadow: -4px 0 20px rgba(0,0,0,0.1);
+      z-index: 1000;
+      transition: right 0.3s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .slide-over-panel.open { right: 0; }
+
+    .slide-over-header {
+      padding: 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .slide-over-body {
+      padding: 20px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .btn-close-panel {
+      background: transparent;
+      border: none;
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="top-header">
+    <a href="/patients" class="nav-back">
+      &larr; Danh sách Bệnh nhân
+    </a>
+    <span class="brand-title">MediAI Assist — Clinical Auto-Fill</span>
+  </header>
+
+  <main class="container">
+
+    <!-- Sticky Patient Context Bar -->
+    <div class="patient-context-bar" id="patientContextBar">
+      <div>
+        <span class="patient-context-name" id="ctxName">Đang tải bệnh nhân...</span>
+        <span class="patient-context-id" id="ctxId">...</span>
+        <div class="patient-context-meta" id="ctxMeta">--</div>
+      </div>
+      <div class="patient-context-alerts" id="ctxAlerts">
+        <!-- Alert pills injected by JS -->
+      </div>
+    </div>
+
+    <!-- Fixed Audio Source Section -->
+    <div class="input-section-card">
+      <div class="section-header">
+        <span class="section-title">🎙️ Chọn Nguồn Âm thanh Khám bệnh</span>
+        <button class="btn-schema-toggle" onclick="toggleSlideOver()">
+          <span>⚙️ Xem / Tùy chỉnh trường Form</span>
+        </button>
+      </div>
+
+      <div class="upload-options-grid">
+        <div class="upload-option-card" id="cardUpload" onclick="document.getElementById('audioInput').click()">
+          <div class="option-title">📁 Tải File Ghi âm</div>
+          <div class="option-desc">Định dạng WAV, MP3, M4A, FLAC</div>
+        </div>
+
+        <div class="upload-option-card" id="cardRecord" onclick="toggleLiveRecord()">
+          <div class="option-title">🎙️ Ghi âm Trực tiếp</div>
+          <div class="option-desc">Thu âm trực tiếp qua Micro phòng khám</div>
+        </div>
+      </div>
+      <input type="file" id="audioInput" accept=".wav,.mp3,.m4a,.flac" onchange="handleFileSelect(event)">
+
+      <!-- Selected File Player -->
+      <div class="audio-player-box" id="audioFileBox" style="display: none;">
+        <div class="audio-player-info">
+          <span>Tên file: <strong id="audioFileName">...</strong></span>
+          <audio id="globalAudioPlayer" controls style="height:32px; outline:none;"></audio>
+        </div>
+        <button class="btn-remove-audio" onclick="removeAudioSource()">Xóa file</button>
+      </div>
+
+      <!-- Live Mic Recording Box -->
+      <div class="mic-live-box" id="micLiveBox" style="display: none;">
+        <div class="mic-status-text">
+          <span class="rec-dot"></span>
+          <span>Đang thu âm trực tiếp (<span id="recTimer">00:00</span>)</span>
+        </div>
+        <button class="btn-next-step" onclick="stopLiveRecord()" style="padding:6px 14px; font-size:0.8rem;">
+          ⏹ Dừng & Sử dụng bản ghi này
+        </button>
+      </div>
+
+      <!-- Main CTA Button -->
+      <button class="btn-cta idle" id="btnRunPipeline" onclick="handleCtaClick()">
+        <span id="btnCtaText">Phân tích cuộc trò chuyện</span>
+      </button>
+    </div>
+
+    <!-- Pipeline Wizard Wrapper -->
+    <div class="pipeline-wrapper">
+      <div class="pipeline-rail-header">
+        <div class="progress-rail">
+          <div class="connector-line line-1-2" id="line12"></div>
+          <div class="connector-line line-2-3" id="line23"></div>
+          <div class="connector-line line-3-4" id="line34"></div>
+
+          <div class="rail-step pending" id="stepInd1" onclick="switchCanvasTab(1)">
+            <div class="rail-node" id="stepNode1">1</div>
+            <div class="rail-step-label">ASR & Diarization</div>
+          </div>
+
+          <div class="rail-step pending" id="stepInd2" onclick="switchCanvasTab(2)">
+            <div class="rail-node" id="stepNode2">2</div>
+            <div class="rail-step-label">Phân vai Hội thoại</div>
+          </div>
+
+          <div class="rail-step pending" id="stepInd3" onclick="switchCanvasTab(3)">
+            <div class="rail-node" id="stepNode3">3</div>
+            <div class="rail-step-label">Trích xuất Form</div>
+          </div>
+
+          <div class="rail-step pending" id="stepInd4" onclick="switchCanvasTab(4)">
+            <div class="rail-node" id="stepNode4">4</div>
+            <div class="rail-step-label">Xuất Báo cáo Word</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Invalidation Banner -->
+      <div class="invalidation-banner" id="invalidationBanner" style="display: none;">
+        <span>⚠️ Transcript đã thay đổi. Kết quả phân vai và bóc tách bên dưới có thể không còn chính xác.</span>
+        <button class="btn-rerun" onclick="rerunFromStep2()">Chạy lại Phân tích</button>
+      </div>
+
+      <!-- Detail Canvas Area -->
+      <div class="pipeline-detail-canvas">
+        <div class="canvas-header">
+          <div class="canvas-step-title">
+            <span id="canvasStepNum" style="color:var(--teal-primary); font-family:var(--font-code);">Step 1</span>
+            <span id="canvasStepName">Nhận diện giọng nói & Tách thoại (ASR)</span>
+          </div>
+        </div>
+
+        <!-- Step 1 View -->
+        <div class="canvas-tab-view active" id="tabView1">
+          <div id="rawTurnsContainer">
+            <div class="empty-state-canvas">Chưa có dữ liệu thoại. Vui lòng chọn nguồn âm thanh và bấm "Phân tích cuộc trò chuyện".</div>
+          </div>
+
+          <div class="step-confirm-bar" id="confirmBar1" style="display: none;">
+            <span>Bác sĩ có thể bấm ▶ để nghe lại từng đoạn, hoặc bấm ✎ để sửa text trực tiếp.</span>
+            <button class="btn-next-step" onclick="confirmStep1AndAdvance()">
+              <span>Tiếp tục sang Phân vai Hội thoại &rarr;</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 2 View -->
+        <div class="canvas-tab-view" id="tabView2">
+          <div id="speakerGroupsContainer">
+            <div class="empty-state-canvas">Đang chờ hoàn thành Step 1...</div>
+          </div>
+          <div class="step-confirm-bar" id="confirmBar2" style="display: none;">
+            <span>AI đã tự động phân biệt Bác sĩ & Bệnh nhân. Vui lòng xác nhận vai trò.</span>
+            <button class="btn-next-step" onclick="confirmStep2AndAdvance()">
+              <span>Xác nhận vai trò & Tiếp tục Trích xuất Form &rarr;</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 3 View (2-Column Split View + Advanced Form Tools) -->
+        <div class="canvas-tab-view" id="tabView3">
+          <!-- Step 3 Toolbar Header -->
+          <div style="display:flex; justify-content:space-between; align-items:center; background:#F8FAFC; border:1px solid #E2E8F0; padding:10px 16px; border-radius:8px; margin-bottom:12px;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span style="font-weight:700; font-size:0.875rem; color:var(--text-main);">📋 Schema Form:</span>
+              <span id="currentSchemaBadge" style="background:#E0F2FE; color:#0369A1; font-size:0.75rem; padding:3px 8px; border-radius:4px; font-weight:600;">Default Schema</span>
+              <button onclick="document.getElementById('schemaFileInput').click()" style="background:#FFFFFF; border:1px solid #CBD5E1; border-radius:6px; padding:4px 10px; font-size:0.8rem; font-weight:600; cursor:pointer;">
+                📂 Tải JSON Schema Khác
+              </button>
+              <input type="file" id="schemaFileInput" accept=".json" style="display:none;" onchange="handleCustomSchemaUpload(event)">
+            </div>
+            <div id="verifiedCounter" style="font-size:0.85rem; font-weight:700; color:var(--teal-primary);">0/0 đã xác minh</div>
+          </div>
+
+          <!-- Suggested Fields Panel (2 Lớp: Rule-based & LLM) -->
+          <div id="suggestedFieldsBox" style="display:none; background:#FFFBEB; border:1px solid #FCD34D; border-radius:8px; padding:12px; margin-bottom:14px;">
+            <div style="font-size:0.8rem; font-weight:700; color:#92400E; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+              <span>💡 Gợi ý trường khám liên quan (2 Lớp: Rule-based & AI):</span>
+            </div>
+            <div id="suggestedFieldsList" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+          </div>
+
+          <div class="split-view-container">
+            <!-- Left Column: Transcript -->
+            <div class="split-column">
+              <div class="column-title">
+                <span>💬 Transcript Hội thoại</span>
+                <span style="font-size:0.75rem; color:var(--text-muted);">(Nhấp field bên phải để cuộn tới nguồn)</span>
+              </div>
+              <div class="transcript-scroll-box" id="transcriptScrollBox">
+                <div class="empty-state-canvas">Chưa có transcript phân vai.</div>
+              </div>
+            </div>
+
+            <!-- Right Column: Form Fields -->
+            <div class="split-column">
+              <div class="column-title" style="display:flex; justify-content:space-between;">
+                <span>📋 Form Bệnh án</span>
+                <button onclick="openCustomFieldModal()" style="background:var(--teal-light-bg); border:1px solid var(--teal-border); color:var(--teal-primary); font-size:0.75rem; font-weight:700; padding:2px 8px; border-radius:4px; cursor:pointer;">
+                  + Thêm trường tùy ý
+                </button>
+              </div>
+              <div class="form-fields-scroll-box" id="formFieldsScrollBox">
+                <div class="empty-state-canvas">Đang chờ hoàn thành Step 2...</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="step-confirm-bar" id="confirmBar3" style="display: none;">
+            <span>Rà soát thông tin form trước khi xuất file báo cáo chính thức.</span>
+            <button class="btn-next-step" onclick="confirmStep3AndAdvance()">
+              <span>Xác nhận Form & Tiến hành Xuất báo cáo Word &rarr;</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 4 View -->
+        <div class="canvas-tab-view" id="tabView4">
+          <div id="exportBox" style="display: none; background:var(--teal-light-bg); border:1px solid var(--teal-border); padding:28px; border-radius:12px; text-align:center;">
+            <h3 style="color:var(--teal-primary); margin-bottom:8px;">🎉 Ca khám bệnh đã hoàn tất & tự động lưu vào Hồ sơ!</h3>
+            <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:16px;">Báo cáo khám bệnh (.docx) đã sẵn sàng để tải về.</p>
+            <div id="exportedTimeTag" style="font-size:0.8rem; color:var(--text-muted); margin-bottom:20px; font-family:var(--font-code);"></div>
+            <div style="display:flex; justify-content:center; gap:16px;">
+              <button id="downloadBtn" onclick="downloadWordReport()" class="btn-next-step">
+                📄 Tải File Báo cáo Word (.docx)
+              </button>
+              <button onclick="window.location.href='/patients/' + patientId" class="btn-next-step" style="background:var(--bg-subtle); color:var(--text-main); border:1px solid var(--border-color);">
+                ⬅ Quay về Hồ sơ Bệnh nhân
+              </button>
+            </div>
+          </div>
+          <div id="exportPlaceholder" class="empty-state-canvas">Đang chờ hoàn thành Step 3...</div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Slide-over Panel -->
+  <div class="slide-over-panel" id="slideOverPanel">
+    <div class="slide-over-header">
+      <h3 style="font-size:1rem; color:var(--teal-primary);">⚙️ Tùy chỉnh Trường Form</h3>
+      <button class="btn-close-panel" onclick="toggleSlideOver()">&times;</button>
+    </div>
+    <div class="slide-over-body" id="slideOverBody">
+      <div style="font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;">Chỉnh sửa hoặc xem trước danh sách các trường sẽ được trích xuất:</div>
+      <div id="panelFieldsContainer"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-notification" id="toastBox"></div>
+
+  <!-- Custom Field Modal with Autocomplete -->
+  <div id="customFieldModal" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.5); z-index:9999; align-items:center; justify-content:center;">
+    <div style="background:#FFFFFF; border-radius:12px; width:440px; padding:20px; box-shadow:0 10px 25px rgba(0,0,0,0.15); position:relative;">
+      <h3 style="font-size:1.1rem; color:var(--teal-primary); margin-bottom:14px; display:flex; justify-content:space-between; align-items:center;">
+        <span>✏️ Thêm trường tùy ý cho Bác sĩ</span>
+        <button onclick="closeCustomFieldModal()" style="border:none; background:transparent; font-size:1.4rem; cursor:pointer;">&times;</button>
+      </h3>
+      
+      <div style="margin-bottom:12px; position:relative;">
+        <label style="font-size:0.8rem; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Tên trường (Label):</label>
+        <input type="text" id="customFieldLabelInput" placeholder="Ví dụ: Chỉ số BMI, Tiền sử gia đình..." 
+               style="width:100%; padding:8px 12px; border:1px solid #CBD5E1; border-radius:6px; font-size:0.9rem;"
+               oninput="handleCustomLabelInput(this.value)" autocomplete="off">
+        <div id="customLabelAutocompleteBox" style="display:none; position:absolute; top:100%; left:0; right:0; background:#FFFFFF; border:1px solid #CBD5E1; border-radius:6px; max-height:160px; overflow-y:auto; z-index:100; box-shadow:0 4px 12px rgba(0,0,0,0.1);"></div>
+      </div>
+
+      <div style="display:flex; gap:12px; margin-bottom:12px;">
+        <div style="flex:1;">
+          <label style="font-size:0.8rem; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Nhóm (Group):</label>
+          <select id="customFieldGroupSelect" style="width:100%; padding:8px; border:1px solid #CBD5E1; border-radius:6px; font-size:0.85rem;">
+            <option value="sinh_hieu">Sinh hiệu</option>
+            <option value="trieu_chung" selected>Triệu chứng</option>
+            <option value="kham_thuc_the">Khám thực thể</option>
+            <option value="tien_su">Tiền sử</option>
+            <option value="chan_doan">Chẩn đoán</option>
+            <option value="don_thuoc">Đơn thuốc</option>
+          </select>
+        </div>
+
+        <div style="flex:1;">
+          <label style="font-size:0.8rem; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Kiểu UI (Type):</label>
+          <select id="customFieldTypeSelect" style="width:100%; padding:8px; border:1px solid #CBD5E1; border-radius:6px; font-size:0.85rem;">
+            <option value="text" selected>Text (Văn bản)</option>
+            <option value="number">Number (Chỉ số)</option>
+            <option value="date">Date (Ngày tháng)</option>
+            <option value="select">Select (Dropdown)</option>
+            <option value="multi_select">Multi-select (Nhiều lựa chọn)</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+        <button onclick="closeCustomFieldModal()" style="padding:8px 16px; border-radius:6px; border:1px solid #CBD5E1; background:#F8FAFC; cursor:pointer;">Hủy</button>
+        <button onclick="submitAddCustomField()" style="padding:8px 18px; border-radius:6px; border:none; background:var(--teal-primary); color:#FFFFFF; font-weight:700; cursor:pointer;">+ Thêm trường</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const patientId = urlParams.get('patient_id');
+
+    if (!patientId) {
+      window.location.href = '/patients';
+    }
+
+    let pipelineState = {
+      audio: null,
+      step1: { status: 'pending', segments: [] },
+      step2: { status: 'pending', speakers: {} },
+      step3: { status: 'pending', fields: [] },
+      step4: { status: 'pending', docxPath: null, exportedAt: null },
+      isStale: false
+    };
+
+    let selectedFile = null;
+    let isRecording = false;
+    let recTimerInterval = null;
+    let recSeconds = 0;
+    let playingSegmentIdx = null;
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      box.innerText = msg;
+      box.style.display = 'block';
+      setTimeout(() => { box.style.display = 'none'; }, 3500);
+    }
+
+    // Load Patient Info
+    async function loadPatientContext() {
+      try {
+        const res = await fetch(`/api/v1/patients/${patientId}`);
+        const data = await res.json();
+        if (data.status === 'success') {
+          const p = data.patient;
+          document.getElementById('ctxName').innerText = p.name;
+          document.getElementById('ctxId').innerText = p.id;
+          document.getElementById('ctxMeta').innerText = `${p.gender}, ${p.age} tuổi • SĐT: ${p.phone}`;
+
+          const alertsContainer = document.getElementById('ctxAlerts');
+          alertsContainer.innerHTML = '';
+          if (p.allergies && p.allergies.length > 0 && !p.allergies.includes('Khong ghi nhan')) {
+            alertsContainer.innerHTML += `<span class="alert-pill">⚠️ Dị ứng: ${p.allergies.join(', ')}</span>`;
+          }
+          if (p.underlying_conditions && p.underlying_conditions.length > 0 && !p.underlying_conditions.includes('Khong ghi nhan')) {
+            alertsContainer.innerHTML += `<span class="alert-pill">⚠️ Bệnh nền: ${p.underlying_conditions.join(', ')}</span>`;
+          }
+        }
+      } catch (err) {
+        console.error('Lỗi khi tải bệnh nhân:', err);
+      }
+    }
+
+    function handleFileSelect(e) {
+      if (e.target.files && e.target.files[0]) {
+        const file = e.target.files[0];
+        const ext = file.name.split('.').pop().toLowerCase();
+        if (!['wav', 'mp3', 'm4a', 'flac'].includes(ext)) {
+          alert('Định dạng file không được hỗ trợ. Vui lòng tải file WAV, MP3, M4A hoặc FLAC.');
+          return;
+        }
+
+        if (pipelineState.step1.status === 'done') {
+          if (!confirm('Đổi nguồn âm thanh sẽ xóa toàn bộ kết quả phân tích hiện tại. Tiếp tục?')) return;
+          resetPipeline();
+        }
+
+        selectedFile = file;
+        document.getElementById('audioFileName').innerText = file.name;
+        document.getElementById('globalAudioPlayer').src = URL.createObjectURL(file);
+        document.getElementById('audioFileBox').style.display = 'flex';
+        document.getElementById('cardUpload').classList.add('active');
+        
+        const btn = document.getElementById('btnRunPipeline');
+        btn.className = 'btn-cta ready';
+      }
+    }
+
+    function removeAudioSource() {
+      selectedFile = null;
+      document.getElementById('audioFileBox').style.display = 'none';
+      document.getElementById('cardUpload').classList.remove('active');
+      const btn = document.getElementById('btnRunPipeline');
+      btn.className = 'btn-cta idle';
+    }
+
+    function toggleLiveRecord() {
+      if (!isRecording) {
+        if (pipelineState.step1.status === 'done') {
+          if (!confirm('Đổi nguồn âm thanh sẽ xóa toàn bộ kết quả phân tích hiện tại. Tiếp tục?')) return;
+          resetPipeline();
+        }
+        isRecording = true;
+        recSeconds = 0;
+        document.getElementById('micLiveBox').style.display = 'flex';
+        document.getElementById('cardRecord').classList.add('active');
+        recTimerInterval = setInterval(() => {
+          recSeconds++;
+          const mins = String(Math.floor(recSeconds / 60)).padStart(2, '0');
+          const secs = String(recSeconds % 60).padStart(2, '0');
+          document.getElementById('recTimer').innerText = `${mins}:${secs}`;
+        }, 1000);
+      }
+    }
+
+    function stopLiveRecord() {
+      if (isRecording) {
+        clearInterval(recTimerInterval);
+        isRecording = false;
+        document.getElementById('micLiveBox').style.display = 'none';
+        
+        selectedFile = new File(["dummy audio content"], "live_recorded_session.wav", { type: "audio/wav" });
+        document.getElementById('audioFileName').innerText = selectedFile.name;
+        document.getElementById('audioFileBox').style.display = 'flex';
+        const btn = document.getElementById('btnRunPipeline');
+        btn.className = 'btn-cta ready';
+      }
+    }
+
+    function resetPipeline() {
+      pipelineState = {
+        audio: null,
+        step1: { status: 'pending', segments: [] },
+        step2: { status: 'pending', speakers: {} },
+        step3: { status: 'pending', fields: [] },
+        step4: { status: 'pending', docxPath: null, exportedAt: null },
+        isStale: false
+      };
+      document.getElementById('invalidationBanner').style.display = 'none';
+      updateStepUI(1, 'pending');
+      updateStepUI(2, 'pending');
+      updateStepUI(3, 'pending');
+      updateStepUI(4, 'pending');
+      document.getElementById('line12').classList.remove('completed');
+      document.getElementById('line23').classList.remove('completed');
+      document.getElementById('line34').classList.remove('completed');
+      document.getElementById('rawTurnsContainer').innerHTML = '<div class="empty-state-canvas">Chưa có dữ liệu thoại. Vui lòng chọn nguồn âm thanh và bấm "Phân tích cuộc trò chuyện".</div>';
+      document.getElementById('speakerGroupsContainer').innerHTML = '<div class="empty-state-canvas">Chưa phân vai. Vui lòng hoàn thành Step 1.</div>';
+      document.getElementById('formFieldsScrollBox').innerHTML = '<div class="empty-state-canvas">Chưa trích xuất dữ liệu form. Vui lòng hoàn thành Step 2.</div>';
+      document.getElementById('confirmBar1').style.display = 'none';
+      document.getElementById('confirmBar2').style.display = 'none';
+      document.getElementById('confirmBar3').style.display = 'none';
+    }
+
+    const stepNames = {
+      1: "Nhận diện giọng nói & Tách thoại (ASR)",
+      2: "Phân vai Bác sĩ & Bệnh nhân (Diarization)",
+      3: "Trích xuất Thông tin Form Khám bệnh",
+      4: "Xuất File Báo cáo Word (.docx)"
+    };
+
+    function switchCanvasTab(stepNum) {
+      for (let i = 1; i <= 4; i++) {
+        document.getElementById(`tabView${i}`).classList.toggle('active', i === stepNum);
+        document.getElementById(`stepInd${i}`).classList.toggle('active', i === stepNum);
+      }
+      document.getElementById('canvasStepNum').innerText = `Step ${stepNum}`;
+      document.getElementById('canvasStepName').innerText = stepNames[stepNum];
+    }
+
+    function updateStepUI(stepNum, state) {
+      const ind = document.getElementById(`stepInd${stepNum}`);
+      if (ind) ind.className = 'rail-step ' + state;
+
+      if (stepNum >= 2 && state !== 'pending') document.getElementById('line12').classList.add('completed');
+      if (stepNum >= 3 && state !== 'pending') document.getElementById('line23').classList.add('completed');
+      if (stepNum >= 4 && state !== 'pending') document.getElementById('line34').classList.add('completed');
+
+      if (state === 'active' || state === 'completed') {
+        switchCanvasTab(stepNum);
+      }
+    }
+
+    // Step 1: Run ASR
+    async function handleCtaClick() {
+      if (!selectedFile) {
+        document.getElementById('audioInput').click();
+        return;
+      }
+      runStep1ASR();
+    }
+
+    async function runStep1ASR() {
+      resetPipeline();
+      const btn = document.getElementById('btnRunPipeline');
+      btn.disabled = true;
+      document.getElementById('btnCtaText').innerText = '⏳ Đang phân tích cuộc trò chuyện...';
+
+      updateStepUI(1, 'active');
+      
+      const container = document.getElementById('rawTurnsContainer');
+      container.innerHTML = `
+        <div class="skeleton-wrapper">
+          <div class="skeleton-line"></div>
+          <div class="skeleton-line"></div>
+          <div class="skeleton-line"></div>
+          <div class="skeleton-line"></div>
+        </div>
+      `;
+
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+
+      try {
+        const res = await fetch('/api/v1/pipeline/asr', { method: 'POST', body: formData });
+        if (!res.ok) throw new Error('Lỗi xử lý ASR từ server.');
+
+        const data = await res.json();
+        pipelineState.step1.status = 'done';
+        pipelineState.step1.segments = data.raw_turns;
+
+        if (data.audio_url) {
+          document.getElementById('globalAudioPlayer').src = data.audio_url;
+        }
+
+        updateStepUI(1, 'completed');
+        renderStep1Turns(pipelineState.step1.segments);
+        document.getElementById('confirmBar1').style.display = 'flex';
+        document.getElementById('btnCtaText').innerText = '✓ Đã phân tích xong cuộc trò chuyện';
+
+        // Auto trigger Step 2
+        runStep2RoleAssign();
+
+      } catch (err) {
+        pipelineState.step1.status = 'error';
+        updateStepUI(1, 'error');
+        document.getElementById('btnCtaText').innerText = '🎙️ Phân tích cuộc trò chuyện';
+        container.innerHTML = `
+          <div class="error-banner-box">
+            <span>🔴 Không nhận dạng được audio: ${err.message}</span>
+            <button class="btn-next-step" onclick="runStep1ASR()" style="background:#DC2626;">🔄 Thử lại</button>
+          </div>
+        `;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function togglePlaySnippet(idx, start, end) {
+      const player = document.getElementById('globalAudioPlayer');
+      const btn = document.getElementById(`btnPlay_${idx}`);
+
+      if (playingSegmentIdx === idx) {
+        player.pause();
+        playingSegmentIdx = null;
+        if (btn) btn.innerText = '▶ Nghe đoạn này';
+        return;
+      }
+
+      if (playingSegmentIdx !== null) {
+        const prevBtn = document.getElementById(`btnPlay_${playingSegmentIdx}`);
+        if (prevBtn) prevBtn.innerText = '▶ Nghe đoạn này';
+      }
+
+      if (player && player.src) {
+        player.currentTime = start;
+        player.play();
+        playingSegmentIdx = idx;
+        if (btn) btn.innerText = '⏸ Đang phát...';
+
+        const checkEnd = () => {
+          if (player.currentTime >= end || player.paused) {
+            player.pause();
+            playingSegmentIdx = null;
+            if (btn) btn.innerText = '▶ Nghe đoạn này';
+            player.removeEventListener('timeupdate', checkEnd);
+          }
+        };
+        player.addEventListener('timeupdate', checkEnd);
+      }
+    }
+
+    function editTurnText(idx, newText) {
+      pipelineState.step1.segments[idx].text = newText;
+      pipelineState.step1.segments[idx].is_edited = true;
+      renderStep1Turns(pipelineState.step1.segments);
+
+      if (pipelineState.step2.status === 'done' || pipelineState.step3.status === 'done') {
+        pipelineState.isStale = true;
+        document.getElementById('invalidationBanner').style.display = 'flex';
+      }
+    }
+
+    function mergeTurnWithAbove(idx) {
+      if (idx <= 0) return;
+      const prev = pipelineState.step1.segments[idx - 1];
+      const curr = pipelineState.step1.segments[idx];
+
+      prev.text = prev.text + " " + curr.text;
+      prev.end = curr.end;
+      prev.is_edited = true;
+
+      pipelineState.step1.segments.splice(idx, 1);
+      renderStep1Turns(pipelineState.step1.segments);
+
+      if (pipelineState.step2.status === 'done') {
+        pipelineState.isStale = true;
+        document.getElementById('invalidationBanner').style.display = 'flex';
+      }
+    }
+
+    function getSpeakerColorTheme(speakerId) {
+      const orig = (speakerId || 'Speaker A').trim();
+      const spk = orig.toLowerCase();
+      
+      // Match Speaker B / speaker_1
+      if (spk.endsWith('b') || spk.endsWith('1') || spk.includes('speaker b') || spk.includes('speaker_1')) {
+        return {
+          border: '#10B981', // Emerald border
+          bg: '#ECFDF5',     // Light Emerald bg
+          badgeBg: '#D1FAE5',
+          badgeText: '#065F46',
+          label: 'Speaker B (Giọng 2)'
+        };
+      }
+      // Match Speaker C / speaker_2
+      else if (spk.endsWith('c') || spk.endsWith('2') || spk.includes('speaker c') || spk.includes('speaker_2')) {
+        return {
+          border: '#F59E0B', // Amber border
+          bg: '#FFFBEB',     // Light Amber bg
+          badgeBg: '#FEF3C7',
+          badgeText: '#92400E',
+          label: orig || 'Speaker C (Khác)'
+        };
+      }
+      // Default Speaker A / speaker_0
+      else {
+        return {
+          border: '#6366F1', // Indigo border
+          bg: '#EEF2FF',     // Light Indigo bg
+          badgeBg: '#E0E7FF',
+          badgeText: '#3730A3',
+          label: 'Speaker A (Giọng 1)'
+        };
+      }
+    }
+
+    function renderStep1Turns(segments) {
+      const container = document.getElementById('rawTurnsContainer');
+      container.innerHTML = segments.map((seg, idx) => {
+        const theme = getSpeakerColorTheme(seg.speaker_id);
+        const canMerge = idx > 0 && pipelineState.step1.segments[idx-1].speaker_id === seg.speaker_id;
+        return `
+          <div class="turn-item-box">
+            ${canMerge ? `
+              <div class="merge-bar-control" style="margin-bottom: 4px;">
+                <button class="btn-merge-action" onclick="mergeTurnWithAbove(${idx})" style="background:#F3F4F6; border:1px solid #D1D5DB; color:#374151; padding:3px 10px; border-radius:4px; font-size:0.75rem; cursor:pointer;">
+                  🔗 Gộp với câu trên (Cùng Speaker)
+                </button>
+              </div>
+            ` : ''}
+            <div class="turn-item" id="turnItem_${idx}" style="border-left: 5px solid ${theme.border}; background: ${theme.bg};">
+              <div class="turn-header">
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <span style="font-weight:700; color:${theme.badgeText}; background:${theme.badgeBg}; padding:2px 8px; border-radius:4px; font-size:0.8rem;">
+                    ${theme.label}
+                  </span>
+                  <span style="color:var(--text-muted); font-family:var(--font-code); font-size:0.8rem;">(${seg.start}s - ${seg.end}s)</span>
+                  ${seg.is_edited ? '<span class="badge-edited">đã chỉnh sửa</span>' : ''}
+                </div>
+                <div>
+                  <button class="btn-play-snippet" id="btnPlay_${idx}" onclick="togglePlaySnippet(${idx}, ${seg.start}, ${seg.end})">▶ Nghe đoạn này</button>
+                </div>
+              </div>
+              <input type="text" style="width:100%; border:1px solid var(--border-color); border-radius:6px; padding:8px 12px; font-size:0.9rem; font-weight:500; background:#FFFFFF;" 
+                     value="${(seg.text||'').replace(/"/g, '&quot;')}" onchange="editTurnText(${idx}, this.value)">
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function confirmStep1AndAdvance() {
+      switchCanvasTab(2);
+    }
+
+    // Step 2: Role Assignment with Auto-Trigger, Speaker Cards & Role Conflict Prevention
+    async function runStep2RoleAssign() {
+      updateStepUI(2, 'active');
+      const container = document.getElementById('speakerGroupsContainer');
+      container.innerHTML = `
+        <div class="skeleton-wrapper">
+          <div class="skeleton-line"></div>
+          <div class="skeleton-line"></div>
+        </div>
+      `;
+
+      try {
+        const res = await fetch('/api/v1/pipeline/role-assign', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ raw_turns: pipelineState.step1.segments })
+        });
+        const data = await res.json();
+        pipelineState.step2.status = 'done';
+        pipelineState.step2.speakers = data.speakers;
+        pipelineState.step2.labeledTurns = data.labeled_turns;
+
+        updateStepUI(2, 'completed');
+        renderStep2SpeakerCards(data.speakers);
+        document.getElementById('confirmBar2').style.display = 'flex';
+      } catch (err) {
+        console.error('Lỗi Step 2 Role Assign:', err);
+      }
+    }
+
+    function renderStep2SpeakerCards(speakers) {
+      const container = document.getElementById('speakerGroupsContainer');
+      const turns = pipelineState.step1.segments;
+      const spkKeys = Object.keys(speakers);
+
+      container.innerHTML = Object.entries(speakers).map(([spk, info]) => {
+        const spkTurns = turns.filter(t => t.speaker_id === spk);
+        const firstTurnText = spkTurns.length > 0 ? spkTurns[0].text : '(Chưa có thoại)';
+        const remainingCount = spkTurns.length > 1 ? spkTurns.length - 1 : 0;
+        const confidence = info.confidence || 92;
+        const isHighConf = confidence >= 85;
+
+        return `
+          <div class="speaker-group-box">
+            <div class="speaker-group-header">
+              <div class="speaker-name-title">${spk}</div>
+              <div class="ai-confidence-badge ${isHighConf ? 'high' : 'medium'}">
+                🤖 AI tin cậy: ${confidence}%
+              </div>
+            </div>
+
+            <div class="speaker-preview-text">
+              "${firstTurnText}"
+              ${remainingCount > 0 ? `<span class="count-tag">(+${remainingCount} dòng khác)</span>` : ''}
+              <div>
+                <button class="btn-toggle-transcript" onclick="toggleSpeakerTranscript('${spk}')">
+                  <span>👁️ Xem full transcript</span> &darr;
+                </button>
+              </div>
+              <div class="speaker-full-transcript" id="fullTrans_${spk}">
+                ${spkTurns.map(t => `<div style="margin-bottom:6px;">• ${t.text}</div>`).join('')}
+              </div>
+            </div>
+
+            <div class="speaker-role-options">
+              <button class="role-option-btn ${info.role === 'consultant' ? 'selected' : ''}" onclick="selectSpeakerRole('${spk}', 'consultant')">
+                ${info.role === 'consultant' ? '●' : ''} Bác sĩ
+              </button>
+              <button class="role-option-btn ${info.role === 'customer' ? 'selected' : ''}" onclick="selectSpeakerRole('${spk}', 'customer')">
+                ${info.role === 'customer' ? '●' : ''} Bệnh nhân
+              </button>
+              ${spkKeys.length > 2 || info.role === 'other' ? `
+                <button class="role-option-btn ${info.role === 'other' ? 'selected' : ''}" onclick="selectSpeakerRole('${spk}', 'other')">
+                  ${info.role === 'other' ? '●' : ''} Khác / Người nhà
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleSpeakerTranscript(spk) {
+      const el = document.getElementById(`fullTrans_${spk}`);
+      if (el) {
+        el.style.display = el.style.display === 'block' ? 'none' : 'block';
+      }
+    }
+
+    // Role Conflict Prevention Algorithm
+    function selectSpeakerRole(targetSpk, chosenRole) {
+      const speakers = pipelineState.step2.speakers;
+      const currentRole = speakers[targetSpk].role;
+      if (currentRole === chosenRole) return;
+
+      // Check conflict if choosing consultant or customer
+      if (chosenRole === 'consultant' || chosenRole === 'customer') {
+        const conflictingSpk = Object.keys(speakers).find(spk => spk !== targetSpk && speakers[spk].role === chosenRole);
+        if (conflictingSpk) {
+          const oppositeRole = chosenRole === 'consultant' ? 'customer' : 'consultant';
+          speakers[conflictingSpk].role = oppositeRole;
+          const roleName = chosenRole === 'consultant' ? 'Bác sĩ' : 'Bệnh nhân';
+          const oppName = oppositeRole === 'consultant' ? 'Bác sĩ' : 'Bệnh nhân';
+          showToast(`⚠️ Không thể gán 2 người cùng vai ${roleName}. Đã tự động đổi ${conflictingSpk} thành ${oppName}.`);
+        }
+      }
+
+      speakers[targetSpk].role = chosenRole;
+      renderStep2SpeakerCards(speakers);
+
+      if (pipelineState.step3.status === 'done') {
+        pipelineState.isStale = true;
+        document.getElementById('invalidationBanner').style.display = 'flex';
+      }
+    }
+
+    function confirmStep2AndAdvance() {
+      const spkMap = pipelineState.step2.speakers;
+      pipelineState.step2.labeledTurns.forEach(t => {
+        const sInfo = spkMap[t.speaker_id];
+        if (sInfo) t.role = sInfo.role;
+      });
+
+      // Auto advance to Step 3
+      runStep3FormExtract();
+    }
+
+    // Step 3: Form Extract & Advanced Multi-Layer Form Tools
+    let customDictionaryList = [];
+
+    async function handleCustomSchemaUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const schemaJson = JSON.parse(text);
+        if (!Array.isArray(schemaJson)) {
+          throw new Error('File Schema phải là một mảng JSON các trường.');
+        }
+        pipelineState.customSchema = schemaJson;
+        document.getElementById('currentSchemaBadge').innerText = file.name;
+        document.getElementById('currentSchemaBadge').style.background = '#DCFCE7';
+        document.getElementById('currentSchemaBadge').style.color = '#166534';
+        showToast(`✅ Đã nạp Schema '${file.name}' (${schemaJson.length} trường). Đang trích xuất lại...`);
+        runStep3FormExtract();
+      } catch (err) {
+        showToast(`🔴 File Schema không hợp lệ: ${err.message}`);
+      }
+    }
+
+    async function runStep3FormExtract() {
+      updateStepUI(3, 'active');
+      try {
+        const payload = {
+          labeled_turns: pipelineState.step2.labeledTurns,
+          patient_id: patientId
+        };
+        if (pipelineState.customSchema) {
+          payload.custom_schema = pipelineState.customSchema;
+        }
+
+        const res = await fetch('/api/v1/pipeline/extract-form', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        pipelineState.step3.status = 'done';
+        pipelineState.step3.fields = data.fields || [];
+        pipelineState.step3.suggestedFields = data.suggested_fields || [];
+        pipelineState.step3.filledForm = data.filled_form || {};
+
+        updateStepUI(3, 'completed');
+        renderStep3SplitView();
+        renderSuggestedFieldsBox();
+        document.getElementById('confirmBar3').style.display = 'flex';
+      } catch (err) {
+        console.error('Lỗi Step 3 Form Extract:', err);
+      }
+    }
+
+    function renderSuggestedFieldsBox() {
+      const box = document.getElementById('suggestedFieldsBox');
+      const listContainer = document.getElementById('suggestedFieldsList');
+      const suggestions = pipelineState.step3.suggestedFields || [];
+
+      if (!suggestions || suggestions.length === 0) {
+        box.style.display = 'none';
+        return;
+      }
+
+      box.style.display = 'block';
+      listContainer.innerHTML = suggestions.map((item, idx) => {
+        const isRule = item.source === 'rule_based';
+        const badgeColor = isRule ? '#3B82F6' : '#8B5CF6';
+        const badgeBg = isRule ? '#EFF6FF' : '#F5F3FF';
+        const badgeLabel = isRule ? '📌 Gợi ý theo chuyên khoa' : '🤖 AI đề xuất';
+
+        return `
+          <div style="background:#FFFFFF; border:1px solid #FCD34D; border-radius:6px; padding:6px 10px; display:inline-flex; align-items:center; gap:8px; font-size:0.8rem;">
+            <span style="font-weight:700; color:#1E293B;">${item.label}</span>
+            <span style="font-size:0.7rem; background:${badgeBg}; color:${badgeColor}; padding:1px 6px; border-radius:4px; font-weight:600;">${badgeLabel}</span>
+            <button onclick="acceptSuggestedField(${idx})" style="background:#10B981; color:#FFFFFF; border:none; border-radius:4px; padding:2px 8px; font-size:0.75rem; font-weight:700; cursor:pointer;">
+              + Thêm vào form
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function acceptSuggestedField(idx) {
+      const item = pipelineState.step3.suggestedFields[idx];
+      if (!item) return;
+
+      // Add into main fields list
+      const newField = {
+        field_id: item.suggested_id || `sugg_${Date.now()}`,
+        label: item.label,
+        group: item.group || 'trieu_chung',
+        type: item.type || 'text',
+        field_category: 'dynamic',
+        value: item.prefilled_value || '',
+        status: item.prefilled_value ? 'auto_filled' : 'empty',
+        is_custom: true,
+        source: { type: 'transcript', snippet: item.reason }
+      };
+
+      pipelineState.step3.fields.push(newField);
+      pipelineState.step3.suggestedFields.splice(idx, 1);
+      
+      renderSuggestedFieldsBox();
+      renderRightColumnFields();
+      showToast(`✅ Đã thêm trường '${item.label}' vào Form chính.`);
+    }
+
+    function renderStep3SplitView() {
+      const tContainer = document.getElementById('transcriptScrollBox');
+      tContainer.innerHTML = pipelineState.step2.labeledTurns.map(t => {
+        const isDoc = t.role === 'consultant';
+        return `
+          <div class="transcript-segment-bubble ${isDoc ? 'doctor' : 'patient'}" id="seg_${t.id}">
+            <strong>${isDoc ? 'Bác sĩ' : 'Bệnh nhân'} (${t.speaker_id}):</strong>
+            <div>${t.text}</div>
+          </div>
+        `;
+      }).join('');
+
+      renderRightColumnFields();
+    }
+
+    const GROUP_NAMES = {
+      'sinh_hieu': '⚡ Chỉ số Sinh hiệu',
+      'trieu_chung': '🩺 Triệu chứng & Khởi phát',
+      'kham_thuc_the': '🔍 Khám Thực thể & Lâm sàng',
+      'tien_su': '📜 Tiền sử Bệnh nền & Dị ứng',
+      'chan_doan': '💡 Chẩn đoán Bệnh',
+      'don_thuoc': '💊 Đơn thuốc & Hướng điều trị'
+    };
+
+    function renderRightColumnFields() {
+      const fContainer = document.getElementById('formFieldsScrollBox');
+      const fields = pipelineState.step3.fields || [];
+
+      let verifiedCount = fields.filter(f => f.status === 'verified' || f.status === 'manually_edited').length;
+      document.getElementById('verifiedCounter').innerText = `${verifiedCount}/${fields.length} đã xác minh`;
+
+      // Group fields by 'group'
+      const groupedMap = {};
+      fields.forEach((f, idx) => {
+        const grp = f.group || 'trieu_chung';
+        if (!groupedMap[grp]) groupedMap[grp] = [];
+        groupedMap[grp].push({ field: f, realIndex: idx });
+      });
+
+      let html = '';
+      for (const [grpKey, grpItems] of Object.entries(groupedMap)) {
+        const groupTitle = GROUP_NAMES[grpKey] || `📌 ${grpKey.toUpperCase()}`;
+        html += `
+          <div style="margin-bottom:16px;">
+            <div style="font-size:0.8rem; font-weight:800; color:var(--teal-primary); text-transform:uppercase; margin-bottom:8px; border-bottom:1.5px solid #E2E8F0; padding-bottom:4px;">
+              ${groupTitle}
+            </div>
+            ${grpItems.map(item => renderFieldCard(item.field, item.realIndex)).join('')}
+          </div>
+        `;
+      }
+
+      fContainer.innerHTML = html || '<div class="empty-state-canvas">Không có trường nào trong Form.</div>';
+      renderPanelFields();
+    }
+
+    function renderFieldCard(f, idx) {
+      const isMissing = f.status === 'missing' || !f.value;
+      const historyCandidates = f.history_candidates || [];
+
+      let controlHtml = '';
+      const fType = f.type || 'text';
+
+      if (fType === 'number') {
+        const rawNum = (f.value || '').replace(/[^\d\.]/g, '');
+        controlHtml = `
+          <div style="display:flex; align-items:center; gap:6px;">
+            <input type="text" style="flex:1; border:1px solid #CBD5E1; border-radius:4px; padding:6px 10px; font-size:0.9rem; font-weight:600;"
+                   value="${(f.value||'').replace(/"/g, '&quot;')}" placeholder="(Chỉ số)" onchange="updateFieldValue(${idx}, this.value)">
+            ${f.unit ? `<span style="font-size:0.8rem; font-weight:700; color:#64748B; background:#F1F5F9; padding:6px 8px; border-radius:4px;">${f.unit}</span>` : ''}
+          </div>
+        `;
+      } else if (fType === 'date') {
+        controlHtml = `
+          <input type="date" style="width:100%; border:1px solid #CBD5E1; border-radius:4px; padding:6px 10px; font-size:0.9rem; font-weight:600;"
+                 value="${f.value}" onchange="updateFieldValue(${idx}, this.value)">
+        `;
+      } else if (fType === 'select') {
+        const opts = (f.options && f.options.length > 0) ? [...f.options] : [];
+        if (f.value && !opts.includes(f.value)) {
+          opts.unshift(f.value);
+        }
+        controlHtml = `
+          <select style="width:100%; border:1px solid #CBD5E1; border-radius:4px; padding:6px 10px; font-size:0.9rem; font-weight:600; background:#FFFFFF;"
+                  onchange="updateFieldValue(${idx}, this.value)">
+            <option value="">-- Chọn ${f.label} --</option>
+            ${opts.map(opt => `<option value="${opt}" ${f.value === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+          </select>
+        `;
+      } else if (fType === 'multi_select' && f.options && f.options.length > 0) {
+        const selectedArr = f.value ? f.value.split(',').map(s=>s.trim()) : [];
+        controlHtml = `
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:4px;">
+            ${f.options.map(opt => {
+              const isSelected = selectedArr.includes(opt);
+              return `
+                <button onclick="toggleMultiSelectOption(${idx}, '${opt}')" 
+                        style="padding:3px 10px; border-radius:12px; font-size:0.75rem; font-weight:600; cursor:pointer; 
+                               ${isSelected ? 'background:#0D9488; color:#FFFFFF; border:none;' : 'background:#F1F5F9; color:#475569; border:1px solid #CBD5E1;'}">
+                  ${isSelected ? '✓ ' : '+ '}${opt}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else {
+        controlHtml = `
+          <input type="text" style="width:100%; border:1px solid #CBD5E1; border-radius:4px; padding:6px 10px; font-size:0.9rem; font-weight:600;"
+                 value="${(f.value||'').replace(/"/g, '&quot;')}" placeholder="(Không có thông tin)" onchange="updateFieldValue(${idx}, this.value)">
+        `;
+      }
+
+      return `
+        <div class="field-card-item ${isMissing ? 'missing' : ''}" style="margin-bottom:10px; position:relative;">
+          <div class="field-card-header" onclick="highlightSource('${f.source?.segment_id}', ${idx})" style="cursor:pointer;">
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span class="field-card-label">${f.label}</span>
+              ${f.required ? '<span style="color:#EF4444; font-weight:700;">*</span>' : ''}
+              ${f.is_custom ? '<span style="font-size:0.65rem; background:#FEF3C7; color:#92400E; padding:1px 5px; border-radius:4px;">Tự tạo</span>' : ''}
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              ${f.status === 'auto_filled' ? '<span class="status-dot-blue" title="Chưa xem"></span>' : ''}
+              ${f.status === 'verified' ? '<span class="status-badge-green">✓ đã xác minh</span>' : ''}
+              ${f.status === 'manually_edited' ? '<span class="status-badge-purple">✎ đã sửa</span>' : ''}
+              ${f.is_custom ? `<button onclick="deleteCustomField(${idx})" style="border:none; background:transparent; color:#EF4444; font-size:0.85rem; cursor:pointer;" title="Xóa trường này">&times;</button>` : ''}
+            </div>
+          </div>
+
+          <div style="margin-top:6px;">
+            ${controlHtml}
+          </div>
+
+          <!-- 2-Step History Candidate Link (Collapsible Panel) -->
+          ${historyCandidates.length > 0 ? `
+            <div style="margin-top:8px;">
+              <button onclick="toggleHistoryCandidatesPanel(${idx})" style="border:none; background:transparent; color:var(--teal-primary); font-size:0.75rem; font-weight:700; cursor:pointer; padding:0;">
+                📄 Xem lịch sử liên quan (${historyCandidates.length})
+              </button>
+              <div id="historyPanel_${idx}" style="display:none; margin-top:6px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:6px; padding:8px;">
+                ${historyCandidates.map(cand => `
+                  <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.75rem; padding:4px 0; border-bottom:1px dashed #E2E8F0;">
+                    <div>
+                      <strong style="color:#1E293B;">"${cand.matched_label}":</strong> ${cand.value}
+                      <div style="color:#64748B; font-size:0.7rem;">Ngày khám: ${cand.visit_date} • <span style="color:#10B981; font-weight:700;">${cand.similarity_score}% khớp</span></div>
+                    </div>
+                    <button onclick="pullHistoryValue(${idx}, '${(cand.value||'').replace(/'/g, "\\'")}')" style="background:var(--teal-primary); color:#FFFFFF; border:none; padding:2px 8px; border-radius:4px; font-weight:700; cursor:pointer;">
+                      [ Kéo vào form ]
+                    </button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function toggleMultiSelectOption(fieldIdx, optionValue) {
+      const field = pipelineState.step3.fields[fieldIdx];
+      let selectedArr = field.value ? field.value.split(',').map(s=>s.trim()).filter(Boolean) : [];
+      
+      if (selectedArr.includes(optionValue)) {
+        selectedArr = selectedArr.filter(s => s !== optionValue);
+      } else {
+        selectedArr.push(optionValue);
+      }
+
+      field.value = selectedArr.join(', ');
+      field.status = 'manually_edited';
+      pipelineState.step3.filledForm[field.label] = field.value;
+      renderRightColumnFields();
+    }
+
+    function toggleHistoryCandidatesPanel(idx) {
+      const panel = document.getElementById(`historyPanel_${idx}`);
+      if (panel) {
+        panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+      }
+    }
+
+    function pullHistoryValue(fieldIdx, val) {
+      pipelineState.step3.fields[fieldIdx].value = val;
+      pipelineState.step3.fields[fieldIdx].status = 'manually_edited';
+      pipelineState.step3.fields[fieldIdx].source = { type: 'history', snippet: 'Kéo từ lịch sử khám cũ' };
+      pipelineState.step3.filledForm[pipelineState.step3.fields[fieldIdx].label] = val;
+      renderRightColumnFields();
+      showToast(`✅ Đã kéo giá trị lịch sử "${val}" vào trường.`);
+    }
+
+    function deleteCustomField(idx) {
+      const f = pipelineState.step3.fields[idx];
+      delete pipelineState.step3.filledForm[f.label];
+      pipelineState.step3.fields.splice(idx, 1);
+      renderRightColumnFields();
+      showToast(`🗑️ Đã xóa trường '${f.label}'.`);
+    }
+
+    // Custom Field Modal & Autocomplete logic
+    async function openCustomFieldModal() {
+      document.getElementById('customFieldModal').style.display = 'flex';
+      document.getElementById('customFieldLabelInput').value = '';
+      
+      // Fetch custom dict vocabulary
+      try {
+        const res = await fetch('/api/v1/pipeline/custom-fields/dict');
+        const data = await res.json();
+        customDictionaryList = data.dictionary || [];
+      } catch (err) {
+        customDictionaryList = [];
+      }
+    }
+
+    function closeCustomFieldModal() {
+      document.getElementById('customFieldModal').style.display = 'none';
+      document.getElementById('customLabelAutocompleteBox').style.display = 'none';
+    }
+
+    function handleCustomLabelInput(val) {
+      const box = document.getElementById('customLabelAutocompleteBox');
+      if (!val || !val.trim()) {
+        box.style.display = 'none';
+        return;
+      }
+
+      const q = val.trim().toLowerCase();
+      const matches = customDictionaryList.filter(item => item.label.toLowerCase().includes(q));
+
+      if (matches.length === 0) {
+        box.style.display = 'none';
+        return;
+      }
+
+      box.style.display = 'block';
+      box.innerHTML = matches.map(item => `
+        <div onclick="selectAutocompleteLabel('${(item.label||'').replace(/'/g, "\\'")}', '${item.group}', '${item.type}')"
+             style="padding:8px 12px; cursor:pointer; font-size:0.85rem; border-bottom:1px solid #F1F5F9;"
+             onmouseover="this.style.background='#F8FAFC'" onmouseout="this.style.background='#FFFFFF'">
+          <strong style="color:#1E293B;">${item.label}</strong>
+          <span style="font-size:0.75rem; color:#64748B; margin-left:6px;">(${item.group})</span>
+        </div>
+      `).join('');
+    }
+
+    function selectAutocompleteLabel(lbl, group, type) {
+      document.getElementById('customFieldLabelInput').value = lbl;
+      if (group) document.getElementById('customFieldGroupSelect').value = group;
+      if (type) document.getElementById('customFieldTypeSelect').value = type;
+      document.getElementById('customLabelAutocompleteBox').style.display = 'none';
+    }
+
+    async function submitAddCustomField() {
+      const lbl = document.getElementById('customFieldLabelInput').value.trim();
+      const group = document.getElementById('customFieldGroupSelect').value;
+      const fType = document.getElementById('customFieldTypeSelect').value;
+
+      if (!lbl) {
+        showToast('⚠️ Vui lòng nhập tên trường.');
+        return;
+      }
+
+      const newField = {
+        field_id: `custom_${Date.now()}`,
+        label: lbl,
+        group: group,
+        type: fType,
+        field_category: 'dynamic',
+        value: '',
+        status: 'empty',
+        is_custom: true
+      };
+
+      pipelineState.step3.fields.push(newField);
+      pipelineState.step3.filledForm[lbl] = '';
+
+      // Save to dictionary asynchronously
+      fetch('/api/v1/pipeline/custom-fields/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ label: lbl, group: group, type: fType })
+      }).catch(()=>{});
+
+      closeCustomFieldModal();
+      renderRightColumnFields();
+      showToast(`✅ Đã thêm trường tùy ý '${lbl}'.`);
+    }
+
+    function highlightSource(segId, fieldIdx) {
+      if (segId) {
+        const el = document.getElementById(`seg_${segId}`);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          el.classList.add('highlighted');
+          setTimeout(() => el.classList.remove('highlighted'), 2000);
+        }
+      }
+      if (pipelineState.step3.fields[fieldIdx] && pipelineState.step3.fields[fieldIdx].status === 'auto_filled') {
+        pipelineState.step3.fields[fieldIdx].status = 'verified';
+        renderRightColumnFields();
+      }
+    }
+
+    function updateFieldValue(idx, newVal) {
+      pipelineState.step3.fields[idx].value = newVal;
+      pipelineState.step3.fields[idx].status = 'manually_edited';
+      pipelineState.step3.filledForm[pipelineState.step3.fields[idx].label] = newVal;
+      renderRightColumnFields();
+    }
+
+    function confirmStep3AndAdvance() {
+      runStep4ExportWord();
+    }
+
+    // Step 4: Export Word & Auto Sync Patient History
+    async function runStep4ExportWord() {
+      updateStepUI(4, 'active');
+      try {
+        const res = await fetch('/api/v1/pipeline/export-word', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            patient_id: patientId,
+            filled_form: pipelineState.step3.filledForm,
+            raw_turns: pipelineState.step1.segments,
+            doctor: 'BS. Trực ca'
+          })
+        });
+        const data = await res.json();
+        pipelineState.step4.status = 'done';
+        pipelineState.step4.docxPath = data.docx_path;
+        pipelineState.step4.downloadUrl = data.download_url;
+        pipelineState.step4.exportedAt = new Date().toLocaleTimeString('vi-VN');
+
+        updateStepUI(4, 'completed');
+        document.getElementById('exportPlaceholder').style.display = 'none';
+        document.getElementById('exportBox').style.display = 'block';
+        document.getElementById('exportedTimeTag').innerText = `Đã xuất file báo cáo lúc ${pipelineState.step4.exportedAt}`;
+
+      } catch (err) {
+        console.error('Lỗi Step 4 Export Word:', err);
+      }
+    }
+
+    function downloadWordReport() {
+      if (pipelineState.step4.docxPath) {
+        const encodedPath = encodeURIComponent(pipelineState.step4.docxPath);
+        window.open(`/conversation/download?path=${encodedPath}`, '_blank');
+      }
+    }
+
+    function rerunFromStep2() {
+      document.getElementById('invalidationBanner').style.display = 'none';
+      pipelineState.isStale = false;
+      runStep2RoleAssign();
+    }
+
+    // Slide-over Panel
+    function toggleSlideOver() {
+      document.getElementById('slideOverPanel').classList.toggle('open');
+      renderPanelFields();
+    }
+
+    function renderPanelFields() {
+      const container = document.getElementById('panelFieldsContainer');
+      const fields = pipelineState.step3.fields;
+      if (!fields || fields.length === 0) {
+        container.innerHTML = '<div style="color:var(--text-muted); text-align:center;">Chưa có danh sách trường form.</div>';
+        return;
+      }
+      container.innerHTML = fields.map(f => `
+        <div style="margin-bottom:10px; background:var(--bg-subtle); padding:10px; border-radius:6px;">
+          <div style="font-size:0.75rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">${f.label}</div>
+          <div style="font-size:0.9rem; font-weight:600; color:var(--text-main); margin-top:2px;">${f.value || '(Trống)'}</div>
+        </div>
+      `).join('');
+    }
+
+    loadPatientContext();
+  </script>
+</body>
+</html>

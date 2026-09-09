@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Trung Tâm Quản Trị — MediAI Assist</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary": "#004ac6",
+            "primary-container": "#2563eb",
+            "primary-fixed": "#dbe1ff",
+            "on-primary": "#ffffff",
+            "on-primary-container": "#eeefff",
+            "surface": "#f8f9ff",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-low": "#eff4ff",
+            "surface-container": "#e5eeff",
+            "surface-container-high": "#dce9ff",
+            "on-surface": "#0b1c30",
+            "on-surface-variant": "#434655",
+            "secondary": "#565e74",
+            "secondary-container": "#dae2fd",
+            "on-secondary-container": "#5c647a",
+            "outline": "#737686",
+            "outline-variant": "#c3c6d7",
+            "error": "#ba1a1a",
+            "error-container": "#ffdad6"
+          },
+          "fontFamily": {
+            "body-md": ["Roboto", "sans-serif"]
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    .ai-glow { box-shadow: 0 0 12px rgba(37, 99, 235, 0.2); border-color: #2563eb !important; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #c3c6d7; border-radius: 4px; }
+    .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+    .toast-item { background: #0b1c30; color: #ffffff; padding: 10px 18px; border-radius: 9999px; font-size: 13px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2); display: flex; align-items: center; gap: 8px; animation: slideUp 0.3s ease forwards; }
+    @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  </style>
+</head>
+
+<body class="bg-surface text-on-surface font-body-md overflow-hidden h-screen flex">
+
+  <!-- SideNavBar -->
+  <nav class="bg-surface border-r border-outline-variant h-screen w-64 fixed left-0 top-0 flex flex-col py-6 px-4 z-50 transition-all duration-300 shadow-sm" id="sidebar">
+    <div class="flex items-center justify-between mb-6">
+      <div class="flex items-center gap-3 overflow-hidden">
+        <span class="material-symbols-outlined text-primary text-3xl shrink-0" data-icon="admin_panel_settings">admin_panel_settings</span>
+        <div class="text-lg font-bold text-primary whitespace-nowrap overflow-hidden" id="sidebar-title">MediAI Assist</div>
+      </div>
+      <button class="text-on-surface-variant hover:text-primary p-1 rounded-md hover:bg-surface-container" id="toggle-sidebar">
+        <span class="material-symbols-outlined text-xl" data-icon="menu_open">menu_open</span>
+      </button>
+    </div>
+
+    <div class="text-xs font-semibold text-on-surface-variant mb-3 px-2 uppercase tracking-wider whitespace-nowrap overflow-hidden" id="sidebar-subtext">Manager Portal</div>
+
+    <!-- Manager Profile Card -->
+    <div class="bg-surface-container-low border border-outline-variant rounded-xl p-3 mb-4 flex items-center gap-3 overflow-hidden">
+      <div class="w-9 h-9 rounded-lg bg-primary text-on-primary flex items-center justify-center font-bold text-sm shrink-0">QL</div>
+      <div class="overflow-hidden sidebar-text">
+        <div class="text-xs font-bold text-on-surface truncate">BS. Thành Long</div>
+        <div class="text-[11px] text-primary truncate">Giám Đốc Chuyên Môn</div>
+      </div>
+    </div>
+
+    <!-- Navigation -->
+    <ul class="flex flex-col gap-1.5 flex-1 overflow-y-auto pr-1">
+      <li>
+        <button onclick="switchView('dashboard')" id="nav_dash" class="nav-item-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg bg-secondary-container text-on-secondary-container font-semibold transition-all">
+          <span class="material-symbols-outlined text-xl" data-icon="insights">insights</span>
+          <span class="text-xs sidebar-text whitespace-nowrap">Tổng quan & KPI</span>
+        </button>
+      </li>
+      <li>
+        <button onclick="switchView('forms')" id="nav_forms" class="nav-item-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-all">
+          <span class="material-symbols-outlined text-xl" data-icon="dynamic_form">dynamic_form</span>
+          <span class="text-xs sidebar-text whitespace-nowrap">Mẫu Biểu Mẫu EMR</span>
+        </button>
+      </li>
+      <li>
+        <button onclick="switchView('dictionary')" id="nav_dict" class="nav-item-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-all">
+          <span class="material-symbols-outlined text-xl" data-icon="menu_book">menu_book</span>
+          <span class="text-xs sidebar-text whitespace-nowrap">Từ Điển & Session Hints</span>
+        </button>
+      </li>
+      <li class="mt-4 pt-3 border-t border-outline-variant">
+        <div class="text-[10px] font-bold text-outline uppercase px-2 mb-1 sidebar-text">Chuyển Phân Hệ</div>
+        <a href="/doctor" class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-all text-xs">
+          <span class="material-symbols-outlined text-lg" data-icon="medical_services">medical_services</span>
+          <span class="sidebar-text whitespace-nowrap">Bác sĩ khám</span>
+        </a>
+        <a href="/assistant" class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-all text-xs">
+          <span class="material-symbols-outlined text-lg" data-icon="support_agent">support_agent</span>
+          <span class="sidebar-text whitespace-nowrap">Trợ lý / Scribe</span>
+        </a>
+      </li>
+      <li class="mt-auto">
+        <a href="/login" class="flex items-center gap-3 px-3 py-2 rounded-lg text-error hover:bg-error-container transition-all text-xs font-semibold">
+          <span class="material-symbols-outlined text-lg" data-icon="logout">logout</span>
+          <span class="sidebar-text whitespace-nowrap">Đăng xuất</span>
+        </a>
+      </li>
+    </ul>
+  </nav>
+
+  <!-- Main Content Wrapper -->
+  <div class="flex-1 flex flex-col ml-64 transition-all duration-300 bg-surface h-screen overflow-hidden" id="main-content">
+    
+    <!-- TopAppBar -->
+    <header class="bg-surface-container-lowest border-b border-outline-variant shadow-sm top-0 sticky z-40 flex justify-between items-center h-16 px-6 shrink-0">
+      <div>
+        <h1 class="text-sm font-bold text-on-surface" id="viewHeading">Báo Cáo Hiệu Suất Lâm Sàng & Trí Tuệ Nhân Tạo</h1>
+        <div class="text-[11px] text-on-surface-variant">Phòng Khám Đa Khoa MediAI Assist • Cập nhật trực tuyến</div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button onclick="showToast('📊 Đang xuất báo cáo thống kê định dạng Excel...')" class="flex items-center gap-1.5 bg-primary hover:bg-primary-container text-on-primary px-4 py-2 rounded-full text-xs font-bold transition-all shadow-sm">
+          <span class="material-symbols-outlined text-sm" data-icon="download">download</span>
+          Xuất Báo Cáo
+        </button>
+      </div>
+    </header>
+
+    <!-- Canvas -->
+    <main class="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
+      
+      <!-- VIEW 1: DASHBOARD & METRICS -->
+      <div id="view_dashboard" class="flex flex-col gap-4">
+        <!-- KPI Cards Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+          <div class="bg-surface-container-lowest border border-outline-variant p-4 rounded-xl shadow-sm flex flex-col gap-1">
+            <span class="text-[11px] font-bold text-on-surface-variant uppercase">Thời Gian Tiết Kiệm TB</span>
+            <div class="text-2xl font-bold text-primary mt-1">8.4 <span class="text-xs font-normal text-on-surface-variant">phút / ca</span></div>
+            <span class="text-[11px] text-primary font-medium flex items-center gap-1">
+              <span class="material-symbols-outlined text-sm" data-icon="trending_up">trending_up</span>
+              Giảm 68% thời gian gõ thủ công
+            </span>
+          </div>
+
+          <div class="bg-surface-container-lowest border border-outline-variant p-4 rounded-xl shadow-sm flex flex-col gap-1">
+            <span class="text-[11px] font-bold text-on-surface-variant uppercase">Tỷ Lệ Chấp Nhận AI</span>
+            <div class="text-2xl font-bold text-primary-container mt-1">96.2%</div>
+            <span class="text-[11px] text-on-surface-variant">Chỉ 3.8% trường cần chỉnh sửa</span>
+          </div>
+
+          <div class="bg-surface-container-lowest border border-outline-variant p-4 rounded-xl shadow-sm flex flex-col gap-1">
+            <span class="text-[11px] font-bold text-on-surface-variant uppercase">Tổng Số Hồ Sơ Đã Khám</span>
+            <div class="text-2xl font-bold text-on-surface mt-1">1,428</div>
+            <span class="text-[11px] text-on-surface-variant">Trong 30 ngày qua</span>
+          </div>
+
+          <div class="bg-surface-container-lowest border border-outline-variant p-4 rounded-xl shadow-sm flex flex-col gap-1">
+            <span class="text-[11px] font-bold text-on-surface-variant uppercase">Ký Duyệt Đúng Hạn</span>
+            <div class="text-2xl font-bold text-primary mt-1">99.4%</div>
+            <span class="text-[11px] text-on-surface-variant">Luồng Trợ lý → Bác sĩ</span>
+          </div>
+        </div>
+
+        <!-- Section Table -->
+        <div class="bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden shadow-sm">
+          <div class="bg-surface-container-low px-5 py-3 border-b border-outline-variant flex justify-between items-center">
+            <h3 class="text-xs font-bold text-on-surface flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-primary text-base" data-icon="history_edu">history_edu</span>
+              Hồ Sơ Đã Ký Duyệt & Đồng Bộ Gần Đây
+            </h3>
+            <span class="text-[11px] text-outline">Tất cả khoa phòng</span>
+          </div>
+
+          <table class="w-full text-xs text-left">
+            <thead class="bg-surface-container-low text-on-surface-variant uppercase font-bold text-[11px] border-b border-outline-variant">
+              <tr>
+                <th class="px-5 py-3">Mã Hồ Sơ</th>
+                <th class="px-5 py-3">Bệnh Nhân</th>
+                <th class="px-5 py-3">Khoa Khám</th>
+                <th class="px-5 py-3">Bác Sĩ Phụ Trách</th>
+                <th class="px-5 py-3">Trợ Lý Soạn Thảo</th>
+                <th class="px-5 py-3 text-right">Trạng Thái</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant">
+              <tr class="hover:bg-surface-container-low transition-colors">
+                <td class="px-5 py-3 font-mono font-bold text-primary">BN-2026-088</td>
+                <td class="px-5 py-3 font-bold text-on-surface">Lê Thị Thảo</td>
+                <td class="px-5 py-3 text-on-surface-variant">Nội Hô Hấp</td>
+                <td class="px-5 py-3 font-medium">BS. Nguyễn Minh Tuấn</td>
+                <td class="px-5 py-3 text-on-surface-variant">ĐD. Lê Thị Mai</td>
+                <td class="px-5 py-3 text-right">
+                  <span class="bg-surface-container text-primary text-[11px] font-bold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                    <span class="material-symbols-outlined text-xs" data-icon="verified">verified</span>
+                    Đã Khóa Bệnh Án
+                  </span>
+                </td>
+              </tr>
+              <tr class="hover:bg-surface-container-low transition-colors">
+                <td class="px-5 py-3 font-mono font-bold text-primary">BN-2026-087</td>
+                <td class="px-5 py-3 font-bold text-on-surface">Phạm Hoàng Quân</td>
+                <td class="px-5 py-3 text-on-surface-variant">Tai Mũi Họng</td>
+                <td class="px-5 py-3 font-medium">BS. CKI Trần Quang Minh</td>
+                <td class="px-5 py-3 text-on-surface-variant">ĐD. Vũ Ngọc Anh</td>
+                <td class="px-5 py-3 text-right">
+                  <span class="bg-surface-container text-primary text-[11px] font-bold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                    <span class="material-symbols-outlined text-xs" data-icon="verified">verified</span>
+                    Đã Khóa Bệnh Án
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- VIEW 2: FORM TEMPLATES BUILDER -->
+      <div id="view_forms" style="display: none;" class="flex flex-col gap-4">
+        <div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-4 shadow-sm flex justify-between items-center">
+          <div>
+            <h2 class="text-sm font-bold text-on-surface">Quản Lý & Thiết Kế Mẫu Biểu Mẫu (Dynamic Form Templates)</h2>
+            <div class="text-xs text-on-surface-variant">Cấu hình các trường dữ liệu và AI Extraction Prompt cho từng chuyên khoa</div>
+          </div>
+          <button onclick="showToast('➕ Mở trình tạo mẫu biểu mẫu mới')" class="bg-primary hover:bg-primary-container text-on-primary text-xs font-bold px-3.5 py-2 rounded-lg flex items-center gap-1.5 shadow-sm">
+            <span class="material-symbols-outlined text-sm" data-icon="add_circle">add_circle</span>
+            Tạo Mẫu Biểu Mẫu Mới
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-surface-container-lowest p-4 rounded-xl border border-outline-variant shadow-sm flex flex-col justify-between gap-3">
+            <div>
+              <div class="text-sm font-bold text-primary flex items-center gap-2">
+                <span class="material-symbols-outlined" data-icon="cardiology">cardiology</span>
+                Khám Nội Tim Mạch Chuẩn
+              </div>
+              <div class="text-xs text-on-surface-variant mt-2 leading-relaxed">
+                Chuyên sâu triệu chứng tim, huyết áp, điện tâm đồ ECG, men tim, phân độ NYHA.
+              </div>
+              <div class="text-[11px] font-mono text-outline mt-2">Prompt: prompt_cardio_v2.yaml</div>
+            </div>
+            <div class="flex gap-2 pt-2 border-t border-outline-variant">
+              <button onclick="showToast('Sửa cấu trúc trường')" class="flex-1 py-1.5 rounded-lg bg-surface-container text-on-surface text-xs font-bold hover:bg-surface-container-high">Sửa Trường</button>
+              <button onclick="showToast('Cấu hình AI prompt')" class="flex-1 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-container">AI Prompt</button>
+            </div>
+          </div>
+
+          <div class="bg-surface-container-lowest p-4 rounded-xl border border-outline-variant shadow-sm flex flex-col justify-between gap-3">
+            <div>
+              <div class="text-sm font-bold text-primary flex items-center gap-2">
+                <span class="material-symbols-outlined" data-icon="hearing">hearing</span>
+                Khám Tai Mũi Họng
+              </div>
+              <div class="text-xs text-on-surface-variant mt-2 leading-relaxed">
+                Nội soi tai mũi họng, màng nhĩ, niêm mạc họng, kháng sinh đồ và kê đơn.
+              </div>
+              <div class="text-[11px] font-mono text-outline mt-2">Prompt: prompt_ent_v1.yaml</div>
+            </div>
+            <div class="flex gap-2 pt-2 border-t border-outline-variant">
+              <button onclick="showToast('Sửa cấu trúc trường')" class="flex-1 py-1.5 rounded-lg bg-surface-container text-on-surface text-xs font-bold hover:bg-surface-container-high">Sửa Trường</button>
+              <button onclick="showToast('Cấu hình AI prompt')" class="flex-1 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-container">AI Prompt</button>
+            </div>
+          </div>
+
+          <div class="bg-surface-container-lowest p-4 rounded-xl border border-outline-variant shadow-sm flex flex-col justify-between gap-3">
+            <div>
+              <div class="text-sm font-bold text-primary flex items-center gap-2">
+                <span class="material-symbols-outlined" data-icon="child_care">child_care</span>
+                Khám Nhi Khoa Lâm Sàng
+              </div>
+              <div class="text-xs text-on-surface-variant mt-2 leading-relaxed">
+                Cân nặng theo tuổi, tiêm chủng, sốt phát ban, tính liều mg/kg cân nặng.
+              </div>
+              <div class="text-[11px] font-mono text-outline mt-2">Prompt: prompt_peds_v1.yaml</div>
+            </div>
+            <div class="flex gap-2 pt-2 border-t border-outline-variant">
+              <button onclick="showToast('Sửa cấu trúc trường')" class="flex-1 py-1.5 rounded-lg bg-surface-container text-on-surface text-xs font-bold hover:bg-surface-container-high">Sửa Trường</button>
+              <button onclick="showToast('Cấu hình AI prompt')" class="flex-1 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-container">AI Prompt</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 3: DICTIONARY & SESSION HINTS -->
+      <div id="view_dictionary" style="display: none;" class="flex flex-col gap-4">
+        <div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-4 shadow-sm flex justify-between items-center">
+          <div>
+            <h2 class="text-sm font-bold text-on-surface">Từ Điển Viết Tắt Y Khoa & Session Hints Cho ASR</h2>
+            <div class="text-xs text-on-surface-variant">Chuẩn hóa thuật ngữ nói nhanh của Bác sĩ và tối ưu độ chính xác nhận diện giọng nói</div>
+          </div>
+          <button onclick="showToast('➕ Mở form thêm thuật ngữ mới')" class="bg-primary hover:bg-primary-container text-on-primary text-xs font-bold px-3.5 py-2 rounded-lg flex items-center gap-1.5 shadow-sm">
+            <span class="material-symbols-outlined text-sm" data-icon="add">add</span>
+            Thêm Thuật Ngữ Mới
+          </button>
+        </div>
+
+        <div class="bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden shadow-sm">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-surface-container-low text-on-surface-variant uppercase font-bold text-[11px] border-b border-outline-variant">
+              <tr>
+                <th class="px-5 py-3">Từ Viết Tắt / Nói Nhanh</th>
+                <th class="px-5 py-3">Chuẩn Hóa Tiếng Việt</th>
+                <th class="px-5 py-3">Phân Loại</th>
+                <th class="px-5 py-3">Session Hint (ASR Context)</th>
+                <th class="px-5 py-3 text-right">Thao Tác</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant">
+              <tr class="hover:bg-surface-container-low transition-colors">
+                <td class="px-5 py-3 font-mono font-bold text-primary">THA</td>
+                <td class="px-5 py-3 font-bold text-on-surface">Tăng huyết áp</td>
+                <td class="px-5 py-3 text-on-surface-variant">Bệnh lý</td>
+                <td class="px-5 py-3 font-mono text-[11px] text-outline">tang huyet ap, amlodipine, huyet ap cao</td>
+                <td class="px-5 py-3 text-right">
+                  <button class="text-primary hover:underline font-bold">Sửa</button>
+                </td>
+              </tr>
+              <tr class="hover:bg-surface-container-low transition-colors">
+                <td class="px-5 py-3 font-mono font-bold text-primary">ĐTĐ típ 2</td>
+                <td class="px-5 py-3 font-bold text-on-surface">Đái tháo đường type 2</td>
+                <td class="px-5 py-3 text-on-surface-variant">Bệnh lý</td>
+                <td class="px-5 py-3 font-mono text-[11px] text-outline">dai thao duong, metformin, duong huyet</td>
+                <td class="px-5 py-3 text-right">
+                  <button class="text-primary hover:underline font-bold">Sửa</button>
+                </td>
+              </tr>
+              <tr class="hover:bg-surface-container-low transition-colors">
+                <td class="px-5 py-3 font-mono font-bold text-primary">Para 500</td>
+                <td class="px-5 py-3 font-bold text-on-surface">Paracetamol 500mg</td>
+                <td class="px-5 py-3 text-on-surface-variant">Dược phẩm</td>
+                <td class="px-5 py-3 font-mono text-[11px] text-outline">paracetamol, ha sot, giam dau</td>
+                <td class="px-5 py-3 text-right">
+                  <button class="text-primary hover:underline font-bold">Sửa</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- Status Bar -->
+    <footer class="h-8 border-t border-outline-variant flex items-center justify-between px-6 bg-surface-container-lowest text-xs text-on-surface-variant shrink-0">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+        <span>Hệ thống Quản Trị MediAI Assist: Hoạt động bình thường</span>
+      </div>
+      <div class="flex items-center gap-1 text-primary font-medium">
+        <span class="material-symbols-outlined text-xs" data-icon="lock">lock</span>
+        <span>Bảo mật dữ liệu chuẩn y tế</span>
+      </div>
+    </footer>
+  </div>
+
+  <div id="toastBox" class="toast-container"></div>
+
+  <script>
+    const toggleBtn = document.getElementById('toggle-sidebar');
+    const sidebar = document.getElementById('sidebar');
+    const mainContent = document.getElementById('main-content');
+    const sidebarTexts = document.querySelectorAll('.sidebar-text');
+    let isCollapsed = false;
+
+    toggleBtn.addEventListener('click', () => {
+      isCollapsed = !isCollapsed;
+      if (isCollapsed) {
+        sidebar.classList.remove('w-64');
+        sidebar.classList.add('w-20');
+        mainContent.classList.remove('ml-64');
+        mainContent.classList.add('ml-20');
+        sidebarTexts.forEach(el => el.classList.add('hidden'));
+        document.getElementById('sidebar-title').classList.add('hidden');
+        document.getElementById('sidebar-subtext').classList.add('hidden');
+      } else {
+        sidebar.classList.remove('w-20');
+        sidebar.classList.add('w-64');
+        mainContent.classList.remove('ml-20');
+        mainContent.classList.add('ml-64');
+        sidebarTexts.forEach(el => el.classList.remove('hidden'));
+        document.getElementById('sidebar-title').classList.remove('hidden');
+        document.getElementById('sidebar-subtext').classList.remove('hidden');
+      }
+    });
+
+    function switchView(viewKey) {
+      document.querySelectorAll('.nav-item-btn').forEach(btn => {
+        btn.classList.remove('bg-secondary-container', 'text-on-secondary-container', 'font-semibold');
+        btn.classList.add('text-on-surface-variant');
+      });
+
+      if (viewKey === 'dashboard') document.getElementById('nav_dash').classList.add('bg-secondary-container', 'text-on-secondary-container', 'font-semibold');
+      if (viewKey === 'forms') document.getElementById('nav_forms').classList.add('bg-secondary-container', 'text-on-secondary-container', 'font-semibold');
+      if (viewKey === 'dictionary') document.getElementById('nav_dict').classList.add('bg-secondary-container', 'text-on-secondary-container', 'font-semibold');
+
+      document.getElementById('view_dashboard').style.display = viewKey === 'dashboard' ? 'flex' : 'none';
+      document.getElementById('view_forms').style.display = viewKey === 'forms' ? 'flex' : 'none';
+      document.getElementById('view_dictionary').style.display = viewKey === 'dictionary' ? 'flex' : 'none';
+
+      if (viewKey === 'dashboard') {
+        document.getElementById('viewHeading').textContent = 'Báo Cáo Hiệu Suất Lâm Sàng & Trí Tuệ Nhân Tạo';
+      } else if (viewKey === 'forms') {
+        document.getElementById('viewHeading').textContent = 'Quản Lý & Thiết Kế Mẫu Biểu Mẫu Chuyên Khoa';
+      } else if (viewKey === 'dictionary') {
+        document.getElementById('viewHeading').textContent = 'Từ Điển Thuật Ngữ Y Khoa & Session Hints Cho ASR';
+      }
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      const toast = document.createElement('div');
+      toast.className = 'toast-item';
+      toast.innerHTML = `<span class="material-symbols-outlined text-sm">info</span> <span>${msg}</span>`;
+      box.appendChild(toast);
+      setTimeout(() => toast.remove(), 3500);
+    }
+  </script>
+</body>
+</html>

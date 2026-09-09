@@ -1,0 +1,171 @@
+<div id="view_patients" style="display: none;" class="h-full flex flex-col gap-3 overflow-y-auto">
+        
+        <!-- Header Toolbar -->
+        <div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-3.5 shadow-xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 shrink-0">
+          <div>
+            <h2 class="text-sm font-bold text-on-surface flex items-center gap-2">
+              <span class="material-symbols-outlined text-primary text-base" data-icon="groups">groups</span>
+              Danh Mục Quản Lý Bệnh Nhân
+            </h2>
+            <div class="text-xs text-on-surface-variant">Hồ sơ thông tin bệnh nhân, tiền sử bệnh lý và lịch sử khám bệnh số hóa EMR</div>
+          </div>
+          <button onclick="openComprehensiveIntakeModal('patients')" class="bg-primary hover:bg-primary-container text-on-primary text-xs font-bold px-3.5 py-2 rounded-lg flex items-center gap-1.5 shadow-xs shrink-0 transition-all">
+            <span class="material-symbols-outlined text-sm" data-icon="person_add">person_add</span>
+            Khám Bệnh Nhân Mới
+          </button>
+        </div>
+
+        <div class="bg-surface-container-lowest rounded-xl border border-outline-variant flex-1 overflow-hidden shadow-xs flex flex-col">
+          
+          <!-- Filters Row for Patients: Search on LEFT, Wider Filters on RIGHT -->
+          <div class="p-3 border-b border-outline-variant bg-surface-container-low flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 text-xs shrink-0">
+            <!-- Search Input on LEFT (Flexible & Wide) -->
+            <div class="relative flex-1 min-w-[240px]">
+              <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm" data-icon="search">search</span>
+              <input id="patientFilterInput" oninput="applyPatientFilters()" class="pl-9 pr-3 py-1.5 bg-surface-container-lowest text-xs rounded-lg border border-outline-variant focus:ring-1 focus:ring-primary w-full placeholder:text-outline" placeholder="Tìm kiếm theo họ tên, số điện thoại, mã hồ sơ BN, CCCD..." type="text"/>
+            </div>
+
+            <!-- Filters Group on RIGHT -->
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <div class="flex items-center gap-1 text-[11px] text-on-surface-variant font-semibold shrink-0">
+                <span class="material-symbols-outlined text-sm text-primary" data-icon="filter_list">filter_list</span>
+                Bộ lọc:
+              </div>
+
+              <!-- Allergy Filter -->
+              <select id="patFilterAllergy" onchange="applyPatientFilters()" class="bg-surface-container-lowest text-xs py-1.5 pl-3 pr-8 rounded-lg border border-outline-variant text-on-surface focus:ring-1 focus:ring-primary min-w-[170px] shrink-0">
+                <option value="all">Tất cả bệnh nhân</option>
+                <option value="allergy">Có tiền sử dị ứng</option>
+                <option value="no_allergy">Không có dị ứng</option>
+              </select>
+
+              <!-- Gender Filter -->
+              <select id="patFilterGender" onchange="applyPatientFilters()" class="bg-surface-container-lowest text-xs py-1.5 pl-3 pr-8 rounded-lg border border-outline-variant text-on-surface focus:ring-1 focus:ring-primary min-w-[130px] shrink-0">
+                <option value="all">Tất cả giới tính</option>
+                <option value="Nam">Nam</option>
+                <option value="Nữ">Nữ</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Patients Table -->
+          <div class="flex-1 overflow-y-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-surface-container-low text-on-surface-variant uppercase font-bold text-[11px] border-b border-outline-variant sticky top-0 z-10">
+                <tr>
+                  <th class="px-4 py-3 w-28">Mã BN</th>
+                  <th class="px-4 py-3">Họ và Tên</th>
+                  <th class="px-4 py-3 w-32">Tuổi & Giới tính</th>
+                  <th class="px-4 py-3 w-36">Số Điện Thoại</th>
+                  <th class="px-4 py-3 w-36">Tiền Sử Dị Ứng</th>
+                  <th class="px-4 py-3 w-40 text-center">Lịch Sử Khám</th>
+                  <th class="px-4 py-3 text-right w-44">Thao Tác</th>
+                </tr>
+              </thead>
+              <tbody id="patientsViewTableBody" class="divide-y divide-outline-variant">
+                <!-- Patient 1 -->
+                <tr class="hover:bg-surface-container-low transition-colors" data-gender="Nam" data-allergy="yes">
+                  <td class="px-4 py-3 font-mono font-bold text-primary">BN-2026-089</td>
+                  <td class="px-4 py-3">
+                    <div class="font-bold text-on-surface text-sm">Lê Văn A</div>
+                    <div class="text-[10px] text-on-surface-variant font-mono">CCCD: 001086012345</div>
+                  </td>
+                  <td class="px-4 py-3 text-on-surface-variant font-medium">48 tuổi • Nam</td>
+                  <td class="px-4 py-3 text-on-surface-variant font-mono font-medium">0912.345.678</td>
+                  <td class="px-4 py-3">
+                    <span class="inline-flex items-center gap-1 text-[11px] font-bold text-error bg-error-container/30 px-2 py-0.5 rounded-md">
+                      <span class="material-symbols-outlined text-xs">warning</span>
+                      Penicillin
+                    </span>
+                  </td>
+                  <td class="px-4 py-3 text-center">
+                    <button onclick="openPatientExamHistory('BN-2026-089')" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary-fixed/60 hover:bg-primary text-primary hover:text-on-primary rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer group" title="Bấm để xem lịch sử khám, form bệnh án 19 trang, file ghi âm...">
+                      <span class="material-symbols-outlined text-sm group-hover:scale-110 transition-transform">history_edu</span>
+                      <span>2 lần khám</span>
+                      <span class="material-symbols-outlined text-xs">arrow_forward</span>
+                    </button>
+                  </td>
+                  <td class="px-4 py-3 text-right">
+                    <div class="flex items-center justify-end gap-1.5">
+                      <button onclick="openPatientFullProfile('BN-2026-089')" class="text-on-surface-variant hover:text-primary p-1.5 rounded-lg hover:bg-surface-container transition-colors" title="Xem hồ sơ toàn diện">
+                        <span class="material-symbols-outlined text-base">visibility</span>
+                      </button>
+                      <button onclick="quickAddPatientToQueue('BN-2026-089')" class="bg-surface-container hover:bg-primary hover:text-on-primary text-primary px-2.5 py-1 rounded-lg text-xs font-bold transition-colors flex items-center gap-1 shadow-2xs" title="Đưa vào hàng đợi khám hôm nay">
+                        <span class="material-symbols-outlined text-xs">add</span>
+                        <span>+ Khám</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Patient 2 -->
+                <tr class="hover:bg-surface-container-low transition-colors" data-gender="Nữ" data-allergy="no">
+                  <td class="px-4 py-3 font-mono font-bold text-primary">BN-2026-090</td>
+                  <td class="px-4 py-3">
+                    <div class="font-bold text-on-surface text-sm">Trần Thị Mai</div>
+                    <div class="text-[10px] text-on-surface-variant font-mono">BHYT: DN4010123456789</div>
+                  </td>
+                  <td class="px-4 py-3 text-on-surface-variant font-medium">36 tuổi • Nữ</td>
+                  <td class="px-4 py-3 text-on-surface-variant font-mono font-medium">0988.112.233</td>
+                  <td class="px-4 py-3">
+                    <span class="text-[11px] text-on-surface-variant">Không có</span>
+                  </td>
+                  <td class="px-4 py-3 text-center">
+                    <button onclick="openPatientExamHistory('BN-2026-090')" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary-fixed/60 hover:bg-primary text-primary hover:text-on-primary rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer group" title="Bấm để xem lịch sử khám, form bệnh án 19 trang, file ghi âm...">
+                      <span class="material-symbols-outlined text-sm group-hover:scale-110 transition-transform">history_edu</span>
+                      <span>1 lần khám</span>
+                      <span class="material-symbols-outlined text-xs">arrow_forward</span>
+                    </button>
+                  </td>
+                  <td class="px-4 py-3 text-right">
+                    <div class="flex items-center justify-end gap-1.5">
+                      <button onclick="openPatientFullProfile('BN-2026-090')" class="text-on-surface-variant hover:text-primary p-1.5 rounded-lg hover:bg-surface-container transition-colors" title="Xem hồ sơ toàn diện">
+                        <span class="material-symbols-outlined text-base">visibility</span>
+                      </button>
+                      <button onclick="quickAddPatientToQueue('BN-2026-090')" class="bg-surface-container hover:bg-primary hover:text-on-primary text-primary px-2.5 py-1 rounded-lg text-xs font-bold transition-colors flex items-center gap-1 shadow-2xs" title="Đưa vào hàng đợi khám hôm nay">
+                        <span class="material-symbols-outlined text-xs">add</span>
+                        <span>+ Khám</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Patient 3 -->
+                <tr class="hover:bg-surface-container-low transition-colors" data-gender="Nam" data-allergy="yes">
+                  <td class="px-4 py-3 font-mono font-bold text-primary">BN-2026-091</td>
+                  <td class="px-4 py-3">
+                    <div class="font-bold text-on-surface text-sm">Nguyễn Hoàng Long</div>
+                    <div class="text-[10px] text-on-surface-variant font-mono">CCCD: 079074098765</div>
+                  </td>
+                  <td class="px-4 py-3 text-on-surface-variant font-medium">52 tuổi • Nam</td>
+                  <td class="px-4 py-3 text-on-surface-variant font-mono font-medium">0903.998.877</td>
+                  <td class="px-4 py-3">
+                    <span class="inline-flex items-center gap-1 text-[11px] font-bold text-error bg-error-container/30 px-2 py-0.5 rounded-md">
+                      <span class="material-symbols-outlined text-xs">warning</span>
+                      Aspirin
+                    </span>
+                  </td>
+                  <td class="px-4 py-3 text-center">
+                    <button onclick="openPatientExamHistory('BN-2026-091')" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary-fixed/60 hover:bg-primary text-primary hover:text-on-primary rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer group" title="Bấm để xem lịch sử khám, form bệnh án 19 trang, file ghi âm...">
+                      <span class="material-symbols-outlined text-sm group-hover:scale-110 transition-transform">history_edu</span>
+                      <span>3 lần khám</span>
+                      <span class="material-symbols-outlined text-xs">arrow_forward</span>
+                    </button>
+                  </td>
+                  <td class="px-4 py-3 text-right">
+                    <div class="flex items-center justify-end gap-1.5">
+                      <button onclick="openPatientFullProfile('BN-2026-091')" class="text-on-surface-variant hover:text-primary p-1.5 rounded-lg hover:bg-surface-container transition-colors" title="Xem hồ sơ toàn diện">
+                        <span class="material-symbols-outlined text-base">visibility</span>
+                      </button>
+                      <button onclick="quickAddPatientToQueue('BN-2026-091')" class="bg-surface-container hover:bg-primary hover:text-on-primary text-primary px-2.5 py-1 rounded-lg text-xs font-bold transition-colors flex items-center gap-1 shadow-2xs" title="Đưa vào hàng đợi khám hôm nay">
+                        <span class="material-symbols-outlined text-xs">add</span>
+                        <span>+ Khám</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>

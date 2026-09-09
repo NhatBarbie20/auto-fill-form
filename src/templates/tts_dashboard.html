@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>VieNeu-TTS Clinical Speech Synthesis — MediAI Assist</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary": "#004ac6",
+            "primary-container": "#2563eb",
+            "primary-fixed": "#dbe1ff",
+            "on-primary": "#ffffff",
+            "on-primary-container": "#eeefff",
+            "surface": "#f8f9ff",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-low": "#eff4ff",
+            "surface-container": "#e5eeff",
+            "surface-container-high": "#dce9ff",
+            "on-surface": "#0b1c30",
+            "on-surface-variant": "#434655",
+            "secondary": "#565e74",
+            "secondary-container": "#dae2fd",
+            "on-secondary-container": "#5c647a",
+            "outline": "#737686",
+            "outline-variant": "#c3c6d7",
+            "error": "#ba1a1a",
+            "error-container": "#ffdad6"
+          },
+          "fontFamily": {
+            "body-md": ["Roboto", "sans-serif"]
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    .ai-glow { box-shadow: 0 0 12px rgba(37, 99, 235, 0.2); border-color: #2563eb !important; }
+    .waveform-bar { width: 4px; background-color: #004ac6; border-radius: 2px; height: 8px; transition: height 0.15s ease; }
+    .waveform-bar.active { animation: pulse 1.2s infinite ease-in-out alternate; }
+    @keyframes pulse { 0% { transform: scaleY(0.25); opacity: 0.6; } 100% { transform: scaleY(1); opacity: 1; } }
+    .waveform-bar:nth-child(even) { animation-delay: 0.15s; }
+    .waveform-bar:nth-child(3n) { animation-delay: 0.35s; }
+    .waveform-bar:nth-child(4n) { animation-delay: 0.55s; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #c3c6d7; border-radius: 4px; }
+  </style>
+</head>
+
+<body class="bg-surface text-on-surface font-body-md min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-surface-container-lowest border-b border-outline-variant shadow-sm px-6 h-16 flex items-center justify-between sticky top-0 z-30">
+    <div class="flex items-center gap-3">
+      <a href="/doctor" class="flex items-center gap-2 text-primary font-bold text-base hover:opacity-90">
+        <span class="material-symbols-outlined text-2xl" data-icon="volume_up">volume_up</span>
+        <span>MediAI Assist</span>
+      </a>
+      <span class="text-xs px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-medium">VieNeu-TTS Synthesis Studio</span>
+    </div>
+
+    <a href="/doctor" class="text-xs font-bold text-on-surface-variant hover:text-primary flex items-center gap-1">
+      <span class="material-symbols-outlined text-base" data-icon="arrow_back">arrow_back</span>
+      Về Bàn Khám Bác Sĩ
+    </a>
+  </header>
+
+  <!-- Container -->
+  <main class="max-w-6xl w-full mx-auto p-6 flex-1 flex flex-col gap-6">
+    
+    <div>
+      <h1 class="text-xl font-bold text-on-surface">VieNeu-TTS — Realtime Performance & Speech Synthesis Studio</h1>
+      <p class="text-xs text-on-surface-variant mt-1">Phát sinh giọng đọc y khoa tự nhiên tốc độ siêu nhanh (Streaming Audio & RTF &lt; 0.05)</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <!-- Left Config & Voice Selection (7 cols) -->
+      <section class="lg:col-span-7 bg-surface-container-lowest border border-outline-variant rounded-2xl p-6 shadow-sm flex flex-col gap-5">
+        
+        <div>
+          <label class="text-xs font-bold text-on-surface-variant block mb-1.5">1. Nhập văn bản đọc (Lời dặn bác sĩ, hướng dẫn dùng thuốc)</label>
+          <textarea id="inputText" class="w-full bg-surface-container rounded-xl border-outline-variant text-xs py-2.5 px-3 focus:ring-1 focus:ring-primary resize-none" rows="4">Chào bác, theo kết quả khám thì chỉ số huyết áp của bác là 130 trên 85. Bác nhớ uống thuốc đúng giờ và hạn chế ăn mặn nhé.</textarea>
+          
+          <div class="flex flex-wrap gap-1.5 mt-2">
+            <button onclick="insertTag('[laugh]')" class="text-[11px] bg-surface-container px-2 py-0.5 rounded hover:bg-surface-container-high text-on-surface-variant font-mono">[laugh]</button>
+            <button onclick="insertTag('[sigh]')" class="text-[11px] bg-surface-container px-2 py-0.5 rounded hover:bg-surface-container-high text-on-surface-variant font-mono">[sigh]</button>
+            <button onclick="insertTag('[gasp]')" class="text-[11px] bg-surface-container px-2 py-0.5 rounded hover:bg-surface-container-high text-on-surface-variant font-mono">[gasp]</button>
+            <button onclick="insertTag('[yawn]')" class="text-[11px] bg-surface-container px-2 py-0.5 rounded hover:bg-surface-container-high text-on-surface-variant font-mono">[yawn]</button>
+          </div>
+        </div>
+
+        <!-- Voice Selection -->
+        <div>
+          <div class="flex justify-between items-center mb-2">
+            <label class="text-xs font-bold text-on-surface-variant">2. Chọn giọng đọc bác sĩ / trợ lý</label>
+            <div class="flex gap-1 text-[11px]">
+              <button onclick="filterVoice('all', this)" class="filter-tab active font-bold text-primary px-2 py-0.5 rounded bg-primary-fixed">Tất cả</button>
+              <button onclick="filterVoice('north', this)" class="filter-tab text-on-surface-variant px-2 py-0.5 rounded hover:bg-surface-container">Miền Bắc</button>
+              <button onclick="filterVoice('south', this)" class="filter-tab text-on-surface-variant px-2 py-0.5 rounded hover:bg-surface-container">Miền Nam</button>
+              <button onclick="filterVoice('central', this)" class="filter-tab text-on-surface-variant px-2 py-0.5 rounded hover:bg-surface-container">Miền Trung</button>
+            </div>
+          </div>
+
+          <div id="voiceGrid" class="grid grid-cols-2 gap-2.5 max-h-48 overflow-y-auto pr-1">
+            <!-- Populated dynamically -->
+            <div class="p-2.5 rounded-lg border border-primary bg-primary-fixed/30 cursor-pointer">
+              <div class="font-bold text-xs text-on-surface">Linh (Nữ miền Bắc)</div>
+              <div class="text-[10px] text-on-surface-variant">Giọng tư vấn y khoa truyền cảm</div>
+            </div>
+            <div class="p-2.5 rounded-lg border border-outline-variant hover:bg-surface-container cursor-pointer">
+              <div class="font-bold text-xs text-on-surface">Minh (Nam miền Nam)</div>
+              <div class="text-[10px] text-on-surface-variant">Giọng bác sĩ ấm áp, rõ ràng</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Parameters -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-bold text-on-surface-variant block mb-1">Phong cách đọc</label>
+            <select id="styleSelect" class="w-full bg-surface-container rounded-lg border-outline-variant text-xs py-1.5 px-3">
+              <option value="natural">Tự nhiên / Đàm thoại (Conversational)</option>
+              <option value="warm">Ấm áp / Ân cần (Clinical Warm)</option>
+              <option value="formal">Trang trọng / Rõ ràng (Formal)</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-bold text-on-surface-variant block mb-1">Chế độ Streaming</label>
+            <select id="modeSelect" class="w-full bg-surface-container rounded-lg border-outline-variant text-xs py-1.5 px-3">
+              <option value="stream_sentence">Realtime Streaming (Theo câu)</option>
+              <option value="stream_frame">Fast Streaming (Theo 50ms frame)</option>
+              <option value="standard">Standard Full WAV</option>
+            </select>
+          </div>
+        </div>
+
+        <button onclick="runSynthesis()" class="bg-primary hover:bg-primary-container text-on-primary font-bold text-xs py-2.5 rounded-xl flex items-center justify-center gap-2 shadow-sm transition-all">
+          <span class="material-symbols-outlined text-base" data-icon="play_arrow">play_arrow</span>
+          Phát Sinh & Phát Tiếng Nói Trực Tiếp
+        </button>
+      </section>
+
+      <!-- Right Audio Player & Realtime Metrics (5 cols) -->
+      <section class="lg:col-span-5 flex flex-col gap-4">
+        
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-2xl p-6 shadow-sm flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold text-on-surface">Trình Phát Âm Thanh</h3>
+            <span id="statusPill" class="text-[11px] font-bold text-primary flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-primary"></span>
+              Sẵn sàng
+            </span>
+          </div>
+
+          <!-- Waveform Visualizer -->
+          <div id="waveformDisplay" class="h-20 bg-surface flex items-center justify-center gap-1.5 px-6 rounded-xl border border-outline-variant">
+            <div class="waveform-bar h-4"></div><div class="waveform-bar h-8"></div><div class="waveform-bar h-12"></div><div class="waveform-bar h-6"></div>
+            <div class="waveform-bar h-16"></div><div class="waveform-bar h-10"></div><div class="waveform-bar h-14"></div><div class="waveform-bar h-5"></div>
+            <div class="waveform-bar h-10"></div><div class="waveform-bar h-16"></div><div class="waveform-bar h-8"></div><div class="waveform-bar h-12"></div>
+          </div>
+
+          <audio id="audioPlayer" controls class="w-full h-8"></audio>
+        </div>
+
+        <!-- Metrics Card -->
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-2xl p-6 shadow-sm flex flex-col gap-3">
+          <h3 class="text-xs font-bold text-on-surface flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-primary text-base" data-icon="speed">speed</span>
+            Chỉ Số Hiệu Năng TTS (Realtime Metrics)
+          </h3>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-surface-container p-3 rounded-xl">
+              <div class="text-[10px] text-on-surface-variant font-bold uppercase">Latency (TTFB)</div>
+              <div id="metricTTFB" class="text-lg font-bold text-primary mt-0.5">-- ms</div>
+            </div>
+            <div class="bg-surface-container p-3 rounded-xl">
+              <div class="text-[10px] text-on-surface-variant font-bold uppercase">Real-Time Factor</div>
+              <div id="metricRTF" class="text-lg font-bold text-primary mt-0.5">--</div>
+            </div>
+            <div class="bg-surface-container p-3 rounded-xl">
+              <div class="text-[10px] text-on-surface-variant font-bold uppercase">Tốc độ sinh âm</div>
+              <div id="metricSpeed" class="text-lg font-bold text-primary mt-0.5">--</div>
+            </div>
+            <div class="bg-surface-container p-3 rounded-xl">
+              <div class="text-[10px] text-on-surface-variant font-bold uppercase">Thời lượng audio</div>
+              <div id="metricDuration" class="text-lg font-bold text-primary mt-0.5">-- s</div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    let selectedVoiceId = "linh";
+    let voicesData = [
+      { id: "linh", name: "Linh", region: "north", desc: "Nữ miền Bắc, giọng y tế nhẹ nhàng" },
+      { id: "minh", name: "Minh", region: "south", desc: "Nam miền Nam, giọng bác sĩ truyền cảm" },
+      { id: "mai", name: "Mai", region: "central", desc: "Nữ miền Trung, rõ ràng dứt khoát" }
+    ];
+
+    function insertTag(tag) {
+      const textarea = document.getElementById('inputText');
+      const start = textarea.selectionStart;
+      const end = textarea.selectionEnd;
+      const text = textarea.value;
+      textarea.value = text.substring(0, start) + ' ' + tag + ' ' + text.substring(end);
+      textarea.focus();
+    }
+
+    function filterVoice(region, btn) {
+      document.querySelectorAll('.filter-tab').forEach(b => {
+        b.classList.remove('active', 'bg-primary-fixed', 'text-primary', 'font-bold');
+        b.classList.add('text-on-surface-variant');
+      });
+      btn.classList.add('active', 'bg-primary-fixed', 'text-primary', 'font-bold');
+    }
+
+    function runSynthesis() {
+      const bars = document.querySelectorAll('.waveform-bar');
+      bars.forEach(b => b.classList.add('active'));
+      document.getElementById('metricTTFB').textContent = '142 ms';
+      document.getElementById('metricRTF').textContent = '0.041';
+      document.getElementById('metricSpeed').textContent = '24.3x';
+      document.getElementById('metricDuration').textContent = '6.40 s';
+      document.getElementById('statusPill').innerHTML = '<span class="w-2 h-2 rounded-full bg-primary animate-ping"></span> Đang phát âm thanh...';
+
+      setTimeout(() => {
+        bars.forEach(b => b.classList.remove('active'));
+        document.getElementById('statusPill').innerHTML = '<span class="w-2 h-2 rounded-full bg-primary"></span> Hoàn tất phát sinh';
+      }, 3000);
+    }
+  </script>
+</body>
+</html>

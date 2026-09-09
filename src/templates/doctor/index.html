@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Bàn Khám Bác Sĩ — MediAI Assist</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary": "#004ac6",
+            "primary-container": "#2563eb",
+            "primary-fixed": "#dbe1ff",
+            "primary-fixed-dim": "#b4c5ff",
+            "on-primary": "#ffffff",
+            "on-primary-container": "#eeefff",
+            "surface": "#f8f9ff",
+            "surface-dim": "#d2dbf0",
+            "surface-bright": "#f8f9ff",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-low": "#edf1ff",
+            "surface-container": "#e3ebff",
+            "surface-container-high": "#dbe4fc",
+            "surface-container-highest": "#d3ddf8",
+            "on-surface": "#0f1b2d",
+            "on-surface-variant": "#414754",
+            "outline": "#727786",
+            "outline-variant": "#c2c7d7",
+            "secondary": "#495d88",
+            "secondary-container": "#c9dbff",
+            "on-secondary": "#ffffff",
+            "on-secondary-container": "#31456f",
+            "tertiary": "#006874",
+            "tertiary-container": "#9eeffd",
+            "on-tertiary": "#ffffff",
+            "on-tertiary-container": "#004f58",
+            "error": "#ba1a1a",
+            "error-container": "#ffdad6",
+            "on-error": "#ffffff",
+            "on-error-container": "#93000a",
+            "inverse-surface": "#213145",
+            "inverse-on-surface": "#eaf1ff",
+            "inverse-primary": "#b4c5ff"
+          },
+          "fontFamily": {
+            "body-md": ["Roboto", "sans-serif"],
+            "headline-md": ["Roboto", "sans-serif"],
+            "headline-lg": ["Roboto", "sans-serif"],
+            "label-bold": ["Roboto", "sans-serif"],
+            "label-sm": ["Roboto", "sans-serif"]
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Modular Doctor Portal CSS Stylesheet -->
+  <link rel="stylesheet" href="/static/css/doctor_dashboard.css?v=6.0"/>
+</head>
+
+<body class="bg-surface text-on-surface font-body-md overflow-hidden h-screen flex">
+
+  <!-- Side Navigation Bar Component -->
+  {% include 'doctor/components/sidebar.html' %}
+
+  <!-- Main Content Wrapper -->
+  <div class="flex-1 flex flex-col ml-64 transition-all duration-300 bg-surface h-screen overflow-hidden p-3.5" id="main-content">
+    
+    <!-- Main Canvas Views -->
+    <main class="flex-1 overflow-hidden relative flex flex-col">
+      
+      <!-- VIEW 1: QUEUE & ACTIVE EXAM STUDIO -->
+      {% include 'doctor/views/queue_exam_view.html' %}
+
+      <!-- VIEW 2: PATIENTS DIRECTORY -->
+      {% include 'doctor/views/patients_view.html' %}
+
+      <!-- VIEW 3: CLINIC SCHEDULE / APPOINTMENTS -->
+      {% include 'doctor/views/schedule_view.html' %}
+
+      <!-- VIEW 4: CONSULTATION HISTORY -->
+      {% include 'doctor/views/history_view.html' %}
+
+    </main>
+  </div>
+
+  <!-- ================= MODALS & DRAWERS ================= -->
+  {% include 'doctor/modals/modal_comprehensive_intake.html' %}
+  {% include 'doctor/modals/modal_common.html' %}
+  {% include 'doctor/modals/modal_add_encounter.html' %}
+  {% include 'doctor/modals/modal_patient_profile.html' %}
+  {% include 'doctor/modals/modal_exam_history.html' %}
+  {% include 'doctor/modals/modal_historical_form.html' %}
+  {% include 'doctor/modals/modal_appointment.html' %}
+  {% include 'doctor/modals/modal_export_preview.html' %}
+
+  <!-- Toast Notification Container -->
+  <div id="toastBox" class="toast-container"></div>
+
+  <!-- ================= MODULAR JAVASCRIPT CONTROLLERS ================= -->
+  <script src="/static/js/doctor/doctor_state.js?v=8.0"></script>
+  <script src="/static/js/doctor/doctor_modals.js?v=9.0"></script>
+  <script src="/static/js/doctor/doctor_audio.js?v=9.1"></script>
+  <script src="/static/js/doctor/doctor_exam.js?v=9.0"></script>
+  <script src="/static/js/doctor/doctor_queue.js?v=7.0"></script>
+  <script src="/static/js/doctor/doctor_patients.js?v=7.0"></script>
+  <script src="/static/js/doctor/doctor_schedule.js?v=5.0"></script>
+  <script src="/static/js/doctor/doctor_history.js?v=5.0"></script>
+  <script src="/static/js/doctor/doctor_main.js?v=9.0"></script>
+  <script src="/static/js/pain_record_renderer.js?v=9.0"></script>
+</body>
+</html>

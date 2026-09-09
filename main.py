@@ -1,0 +1,123 @@
+import os
+from pathlib import Path
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.cors import CORSMiddleware
+from dotenv import load_dotenv
+import uvicorn
+
+import sys
+try:
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    if hasattr(sys.stderr, 'reconfigure'):
+        sys.stderr.reconfigure(encoding='utf-8', errors='replace')
+except Exception:
+    pass
+
+# Load Environment Configuration
+load_dotenv()
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup: Preload all AI models into memory
+    print("\n" + "="*70)
+    print("[STARTUP] Dang nap truoc cac mo hinh AI...")
+    print("="*70)
+    
+    # 1. Preload Diarization Model (NeMo Sortformer)
+    try:
+        from src.services.diarization_service import preload_diar_model
+        preload_diar_model()
+    except Exception as e:
+        print(f"[Startup] Diarization preload notice: {e}")
+
+    # 2. Preload ASR Model (Sherpa Zipformer-30M)
+    try:
+        from src.services.asr_service import preload_asr_model
+        preload_asr_model()
+    except Exception as e:
+        print(f"[Startup] ASR preload notice: {e}")
+
+    print("="*70)
+    print("[STARTUP] Toan bo Mo hinh AI da san sang phuc vu!")
+    print("="*70 + "\n")
+    yield
+
+# App Initialization
+app = FastAPI(
+    title="MediAI Auto-Fill Form & Doctor Portal",
+    description="Hệ thống Bàn Khám Bác Sĩ & Tự Động Điền Bệnh Án Đau 19 Trang Vinmec (Standalone Project)",
+    version="1.0.0",
+    lifespan=lifespan
+)
+
+# CORS Middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Base Directories
+BASE_DIR = Path(__file__).resolve().parent
+STATIC_DIR = BASE_DIR / "src" / "static"
+OUTPUTS_DIR = BASE_DIR / "outputs"
+
+# Ensure output directories exist
+(OUTPUTS_DIR / "docx").mkdir(parents=True, exist_ok=True)
+(OUTPUTS_DIR / "json").mkdir(parents=True, exist_ok=True)
+
+# Mount Static Files & Output Downloads
+if STATIC_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+if OUTPUTS_DIR.exists():
+    app.mount("/outputs", StaticFiles(directory=str(OUTPUTS_DIR)), name="outputs")
+
+# Include Routers
+from src.routers.web_router import router as web_router
+from src.routers.pain_record_router import router as pain_record_router
+from src.routers.pipeline_router import router as pipeline_router
+from src.routers.patients_router import router as patients_router
+from src.routers.doctor_stream_router import router as doctor_stream_router
+from src.routers.settings_router import router as settings_router
+
+app.include_router(web_router)
+app.include_router(pain_record_router)
+app.include_router(pipeline_router)
+app.include_router(patients_router)
+app.include_router(doctor_stream_router)
+app.include_router(settings_router)
+
+from fastapi import HTTPException
+from fastapi.responses import FileResponse
+@app.get("/api/image/{image_name}", summary="Phục vụ ảnh y khoa trực tiếp")
+async def get_root_medical_image(image_name: str):
+    for candidate in [
+        STATIC_DIR / "assets" / "medical_images" / f"{image_name}.png.png",
+        STATIC_DIR / "assets" / "medical_images" / f"{image_name}.png",
+        STATIC_DIR / "assets" / "medical_images" / f"{image_name}",
+        BASE_DIR / "test_pdf_preview" / "assets" / f"{image_name}.png.png",
+        BASE_DIR / "test_pdf_preview" / "assets" / f"{image_name}.png",
+        BASE_DIR / "test_pdf_preview" / "assets" / f"{image_name}",
+    ]:
+        if candidate.exists():
+            return FileResponse(path=str(candidate), media_type="image/png")
+    raise HTTPException(status_code=404, detail=f"Không tìm thấy ảnh: {image_name}")
+
+
+if __name__ == "__main__":
+    host = os.getenv("HOST", "0.0.0.0")
+    port = int(os.getenv("PORT", "8005"))
+    print("\n" + "="*70)
+    print(f"[STARTING] MediAI Auto-Fill Form Server on port {port}...")
+    print(f"Doctor Portal URL    : http://localhost:{port}/")
+    print(f"Swagger API Docs     : http://localhost:{port}/docs")
+    print("="*70 + "\n")
+    uvicorn.run("main:app", host=host, port=port, reload=True)
+
+

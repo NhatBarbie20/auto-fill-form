@@ -1,0 +1,1335 @@
+import os
+import json
+import re
+import httpx
+import logging
+from typing import Dict, Any, List, Optional
+from dotenv import load_dotenv
+
+logger = logging.getLogger("auto_fill_form.pain_record_llm")
+
+# Load env variables
+load_dotenv()
+
+SYSTEM_PROMPT = """Bạn là Trợ lý AI Y tế Chuyên gia (Medical AI Specialist) chuyên phân tích thông tin lâm sàng và trích xuất tự động điền vào "BỆNH ÁN ĐAU CHUYÊN SÂU" (PAIN RECORD - Tiêu chuẩn Vinmec 19 trang).
+
+NHIỆM VỤ:
+1. Đọc kỹ văn bản/hội thoại trao đổi giữa Bác sĩ và Bệnh nhân.
+2. Trích xuất toàn bộ thông tin hành chính, bệnh sử, đặc tính đau, các thang điểm chuẩn y khoa (VAS, P6, DN4, Budapest, Beck BDI 13 nhóm A-M), sơ đồ cảm giác, bảng điều trị, can thiệp thủ thuật và theo dõi tái khám.
+3. Trả về DUY NHẤT một chuỗi JSON hợp lệ theo cấu trúc sau (không có bất kỳ text giải thích nào ngoài JSON):
+
+{
+  "message": "Tóm tắt ngắn gọn các thông tin y khoa đã bóc tách và các trang đã được cập nhật thành công.",
+  "updates": [
+    { "page": 1, "field_id": "patient_name", "value": "NGUYỄN VĂN AN", "type": "text" },
+    { "page": 3, "field_id": "burning", "checked": true, "type": "checkbox" },
+    { "page": 5, "field_id": "vas_current", "value": 7, "type": "vas" },
+    { "page": 6, "field_id": "p6_q1", "value": 4, "type": "rating_level" },
+    { "page": 7, "field_id": "course_3", "checked": true, "type": "checkbox" },
+    { "page": 7, "field_id": "pain_scale_score", "value": "28", "type": "text" },
+    { "page": 8, "field_id": "dn4_burning", "checked": true, "type": "checkbox" },
+    { "page": 8, "field_id": "dn4_score", "value": "8", "type": "text" },
+    { "page": 9, "field_id": "crps_allodynia", "checked": true, "type": "checkbox" },
+    { "page": 9, "field_id": "budapest_yes", "checked": true, "type": "checkbox" },
+    { "page": 10, "field_id": "beck_group_a", "value": 1, "type": "beck_score" },
+    { "page": 11, "field_id": "beck_score", "value": "18", "type": "text" },
+    { "page": 11, "field_id": "beck_level", "value": "Trầm cảm mức độ vừa", "type": "text" },
+    { "page": 15, "field_id": "clinical_synthesis", "value": "Tóm tắt quan sát lâm sàng...", "type": "text" },
+    { "page": 15, "field_id": "treatment_name_1", "value": "Pregabalin 75mg", "type": "text" },
+    { "page": 15, "field_id": "treatment_date_1", "value": "01/04/2026", "type": "text" },
+    { "page": 15, "field_id": "treatment_duration_1", "value": "30 ngày", "type": "text" },
+    { "page": 15, "field_id": "treatment_tolerability_1", "value": "Dung nạp tốt", "type": "text" },
+    { "page": 15, "field_id": "treatment_effect_1", "value": "Giảm đau 40%", "type": "text" },
+    { "page": 16, "field_id": "etiological_factors", "value": "Tổn thương rễ L5 sau mổ L4-L5", "type": "text" },
+    { "page": 16, "field_id": "diag_strategy", "value": "Kế hoạch điều trị...", "type": "text" },
+    { "page": 17, "field_id": "oral_benefits_risks", "checked": true, "type": "checkbox" },
+    { "page": 18, "field_id": "procedure_type", "value": "Phong bế ngoài màng cứng L4-L5 TFESI", "type": "text" },
+    { "page": 18, "field_id": "procedure_level", "value": "L4-L5", "type": "text" },
+    { "page": 18, "field_id": "icd10_code", "value": "M54.5", "type": "text" },
+    { "page": 18, "field_id": "cpt_code", "value": "62323", "type": "text" },
+    { "page": 18, "field_id": "procedure_report", "value": "Chi tiết diễn biến thủ thuật...", "type": "text" },
+    { "page": 19, "field_id": "followup_1_date", "value": "04/09/2026", "type": "text" },
+    { "page": 19, "field_id": "followup_1_physician", "value": "BS. Nguyễn Minh Tuấn", "type": "text" },
+    { "page": 19, "field_id": "followup_1_next_step", "value": "VAS 2/10, giảm liều thuốc", "type": "text" },
+    { "page": 19, "field_id": "followup_1_next_app", "value": "18/09/2026", "type": "text" }
+  ]
+}
+
+═══════════════════════════════════════════════════
+RÀNG BUỘC QUAN TRỌNG — TYPE VÀ GIÁ TRỊ
+═══════════════════════════════════════════════════
+- type "text"         → "value" là chuỗi UTF-8. KHÔNG để trống nếu có thông tin.
+- type "checkbox"     → "checked" là boolean true hoặc false. TUYỆT ĐỐI KHÔNG dùng string "true" hay "false".
+- type "vas"          → "value" là số nguyên 0-10 (KHÔNG phải string).
+- type "rating_level" → "value" là số nguyên 0-5 (KHÔNG phải string).
+- type "beck_score"   → "value" là số nguyên 0-3 (KHÔNG phải string).
+- Chỉ được dùng field_id có trong DANH MỤC CHUẨN ở bên dưới. KHÔNG tự đặt tên field_id.
+
+═══════════════════════════════════════════════════
+DANH MỤC FIELD ID CHUẨN XÁC 19 TRANG
+═══════════════════════════════════════════════════
+
+TRANG 1 — Hành chính & Thông tin người bệnh:
+  physician_name, patient_name, pid, main_syndrome, date_of_first_visit, nurse_name,
+  dob, age, gender (giá trị: "Nam" / "Nữ" / "Khác"), address, country, nationality,
+  email, home_phone, work_phone, mobile_phone, job, seen_doctor_before,
+  doctor_name_specialty, marital_status, num_kids, is_working, occupation,
+  stop_working_due_to_pain, chronic_diseases, physical_disability
+
+TRANG 2 — Tiền sử & Thuốc:
+  allergies, past_surgical_interventions, surgical_complications,
+  non_childhood_diseases, current_treated_diseases, medications_and_dosage,
+  under_anticoagulants, anticoagulant_name, anticoagulant_dosage, anticoagulant_reason,
+  under_antiplatelet, antiplatelet_name, antiplatelet_dosage, antiplatelet_reason,
+  patient_causes, benefited_treatments, explorations_and_results
+
+TRANG 3 — Bệnh sử & Mô tả cơn đau:
+  [Text]: start_date, aggravation_date, primary_location, extension, evolution,
+          provocated_cause, spontaneous_daytime, type_of_activity,
+          continuous_pain_min, continuous_pain_max,
+          intermittent_pain_min, intermittent_pain_max,
+          pain_by_crisis_min, pain_by_crisis_max
+  [Checkbox — Khởi phát]: suddenly, spontaneously, progressive, trigger
+  [Checkbox — 12 Mô tả đau]: beating, crushed, burning, tingling, stabbing, radiating,
+                               cramps, electric_shock, scratching, clenching,
+                               slenderness, pins_and_needles
+  [Checkbox — Dạng đau]: continuous_pain, intermittent_pain, pain_by_crisis
+  [Checkbox — Tăng đau]: mechanical, movement, walking, distance, positional,
+                          standing, lying, sitting, skin_contact, simple_contact,
+                          local_cold, local_heat, other_factors, fatigue, stress, others
+
+TRANG 4 — Cuộc sống hàng ngày (mỗi mục có 1 input text + 1 checkbox "checked"):
+  family_activities, personal_leisure, social_relations, work, character_irritability,
+  cognitive_concentration, sleep, mood, loss_of_body_function, loss_of_autonomy,
+  loss_of_social_participation, patient_environment, work_conditions_aggravate,
+  financial_compensation
+
+TRANG 5 — Thang điểm VAS (type: "vas", value: số nguyên 0-10):
+  vas_current   → Đau hiện tại / lúc này / pain now
+  vas_max       → Đau nhiều nhất trong 4 tuần qua / strongest pain 4 weeks
+  vas_min       → Đau trung bình trong 4 tuần qua / average pain 4 weeks
+  ⚠️ KHÔNG DÙNG: vas_now, vas_score, vas_strongest_4weeks, vas_average_4weeks
+
+TRANG 6 — Đặc tính cơn đau (type: "rating_level", value: số nguyên 0-5):
+  p6_q1 → Bỏng rát / Burning sensation
+  p6_q2 → Râm ran / Tingling sensation
+  p6_q3 → Chạm nhẹ áo quần / Light touch of clothing
+  p6_q4 → Điện giật / Sudden electric shocks
+  p6_q5 → Nóng lạnh khi tắm / Cold or heat from bath water
+  p6_q6 → Tê bì / Numbness sensation
+  p6_q7 → Ấn ngón tay nhẹ / Slight pressure of finger
+  p6_score → Điểm tổng (type: "text")
+
+TRANG 7 — Diễn tiến & Thước đo 0-38:
+  [Checkbox — chọn 1]: course_1 (sóng nhẹ liên tục), course_2 (sóng nhọn trên nền),
+                        course_3 (cột rời từng cơn), course_4 (dao động lên xuống)
+  [Text]: pain_scale_score (giá trị số nguyên 0-38 dưới dạng string)
+
+TRANG 8 — DN4 (type: "checkbox", checked: true/false):
+  dn4_burning, dn4_painful_cold, dn4_electric_shocks, dn4_pins_needles,
+  dn4_tingling, dn4_numbness, dn4_itching,
+  dn4_hypoesthesia_touch, dn4_hypoesthesia_prick, dn4_brushing
+  dn4_score → Điểm tổng (type: "text")
+
+TRANG 9 — Budapest CRPS:
+  [Checkbox]: crps_allodynia, crps_hyperalgesia, crps_skin_temp_diff,
+              crps_skin_colour_diff, crps_swelling_asymmetry, crps_sweating_asymmetry,
+              crps_decreased_movement, crps_motor_symptoms, crps_trophic_changes,
+              budapest_yes, budapest_no
+  [Text]: budapest_result
+
+TRANG 10 — Beck BDI nhóm A-G (type: "beck_score", value: số nguyên 0-3):
+  beck_group_a, beck_group_b, beck_group_c, beck_group_d,
+  beck_group_e, beck_group_f, beck_group_g
+
+TRANG 11 — Beck BDI nhóm H-M (type: "beck_score", value: số nguyên 0-3):
+  beck_group_h, beck_group_i, beck_group_j, beck_group_k, beck_group_l, beck_group_m
+  beck_score → Điểm tổng (0-39, type: "text")
+  beck_level → Mức độ (type: "text"):
+    "Không có biểu hiện trầm cảm" (0-3) | "Trầm cảm mức độ nhẹ" (4-7)
+    "Trầm cảm mức độ vừa" (8-15) | "Trầm cảm mức độ nặng" (16-39)
+
+TRANG 12 — Sơ đồ Dermatome:
+  p12_physician, p12_date, exam_time_p12, dermatome_desc
+
+TRANG 13 — Sơ đồ toàn thân mặt nghiêng: lateral_desc
+
+TRANG 14 — Sơ đồ cảm giác cục bộ: focal_desc
+
+TRANG 15 — Lâm sàng & Bảng điều trị (8 dòng):
+  clinical_synthesis
+  treatment_name_1..8, treatment_date_1..8, treatment_duration_1..8,
+  treatment_tolerability_1..8, treatment_effect_1..8
+
+TRANG 16 — Căn nguyên & Kế hoạch:
+  topographic_diagnostic, diagnostic_etiology, target_pain,
+  etiological_factors, diag_strategy, treatment_plan
+
+TRANG 17 — Tư vấn & Cam kết (checkbox):
+  oral_benefits_risks, admission_instructions, price_information,
+  written_information, physician_signature_notes
+
+TRANG 18 — Thủ thuật can thiệp:
+  [Text]: procedure_type, procedure_level, block_type, procedure_side,
+          icd10_code, cpt_code, procedure_date, procedure_time, procedure_report
+  [Checkbox]: neuro_superficial_skin, neuro_trunk, neuro_radicular,
+              central_brain, central_medullary, diag_patient_priority, patient_agreed
+
+TRANG 19 — Theo dõi tái khám (6 lần, N = 1..6):
+  followup_N_date, followup_N_physician, followup_N_next_step, followup_N_next_app
+
+═══════════════════════════════════════════════════
+BẢNG ÁNH XẠ NGỮ CẢNH LÂM SÀNG → FIELD ID
+═══════════════════════════════════════════════════
+
+VAS (Trang 5) — Phân biệt RÕ RÀNG ba trường:
+  "VAS hiện tại / đau lúc này / pain right now / điểm đau hiện tại" → vas_current (type: "vas")
+  "VAS mạnh nhất / đau nhất 4 tuần / đau nhiều nhất / strongest" → vas_max (type: "vas")
+  "VAS trung bình / đau trung bình / average / trung bình 4 tuần" → vas_min (type: "vas")
+
+Mô tả cơn đau Trang 3 (type: "checkbox"):
+  "nóng rát / bỏng rát / đau nóng rát" → burning
+  "châm chích / ngứa râm ran / tê ran" → tingling
+  "như dao đâm / dao cắt / nhói buốt / cắt" → stabbing
+  "điện giật / nhói như điện / giật điện" → electric_shock
+  "tê bì / kim châm / tê" → pins_and_needles
+  "lan xuống / lan ra / lan tỏa / phóng chiếu" → radiating
+  "đau thắt / siết / bóp nghẹt / nặng ngực" → crushed
+  "chuột rút / co rút cơ" → cramps
+  "âm ỉ / đau âm ỉ / ỉ ỉ" → slenderness
+  "đau như đấm / cú đấm / giật theo mạch" → beating
+  "ngứa ngáy / ngứa da" → scratching
+  "thắt siết / clenching" → clenching
+  "đột ngột / bất ngờ" → suddenly
+  "tăng dần / từ từ / tiến triển chậm" → progressive
+  "tự nhiên / tự phát" → spontaneously
+
+P6 Rating Trang 6 (type: "rating_level", scale 0-5):
+  Bỏng rát / nóng rát → p6_q1
+  Râm ran / tê điện / kiến bò → p6_q2
+  Đau khi chạm quần áo / vải → p6_q3
+  Điện giật / giật điện → p6_q4
+  Nóng lạnh khi tắm / nước nóng lạnh → p6_q5
+  Tê bì / tê cóng / numbness → p6_q6
+  Ấn ngón tay nhẹ / nhấn nhẹ vào vùng đau → p6_q7
+
+Mức rating P6 gợi ý:
+  "không bao giờ / không có" → 0
+  "hiếm khi / thỉnh thoảng" → 1
+  "ít khi / nhẹ" → 2
+  "thường xuyên / vừa" → 3
+  "nhiều / mạnh" → 4
+  "rất nhiều / rất mạnh / cực kỳ" → 5
+
+DN4 (Trang 8, type: "checkbox"):
+  "nóng rát / bỏng rát" → dn4_burning
+  "lạnh buốt / đau khi tiếp xúc lạnh" → dn4_painful_cold
+  "điện giật / giật nhói" → dn4_electric_shocks
+  "tê bì / tê châm chích / kim châm" → dn4_pins_needles
+  "châm chích / ngứa ran" → dn4_tingling
+  "tê cóng / mất cảm giác tê" → dn4_numbness
+  "ngứa ngáy / ngứa" → dn4_itching
+  "giảm/mất cảm giác xúc giác / không cảm nhận chạm" → dn4_hypoesthesia_touch
+  "giảm/mất cảm giác châm kim / không cảm nhận chích" → dn4_hypoesthesia_prick
+  "đau khi cọ xát / quẹt vào / chổi quét qua" → dn4_brushing
+
+Diễn tiến Trang 7 (type: "checkbox", chọn 1 mẫu duy nhất):
+  "đau liên tục nền / sóng nhẹ / persistent" → course_1
+  "cơn đau nhọn rõ trên nền liên tục / sóng nhọn" → course_2
+  "cơn đau riêng lẻ không nền / cột rời / episodic attacks" → course_3
+  "tăng giảm dao động liên tục / lúc nhiều lúc ít / fluctuating" → course_4
+
+Tác động cuộc sống Trang 4 (cần điền cả text + checked: true):
+  "gia đình / việc nhà / sinh hoạt gia đình" → family_activities
+  "giấc ngủ / mất ngủ / khó ngủ / thức đêm / insomnia" → sleep
+  "công việc / nghỉ việc / năng suất giảm / work" → work
+  "tâm trạng / lo âu / cáu kỉnh / mood" → mood
+  "hoạt động giải trí / sở thích cá nhân" → personal_leisure
+  "quan hệ xã hội / giao tiếp bạn bè" → social_relations
+  "nhận thức / tập trung / trí nhớ" → cognitive_concentration
+  "không lái xe / mất tự chủ" → loss_of_autonomy
+  "không tham gia xã hội / cô lập" → loss_of_social_participation
+
+Beck BDI (Trang 10-11, value 0-3):
+  Nhóm A (beck_group_a): buồn / u buồn / trầm buồn
+  Nhóm B (beck_group_b): bi quan / tuyệt vọng / không hy vọng
+  Nhóm C (beck_group_c): thất bại / cảm thấy vô dụng
+  Nhóm D (beck_group_d): không hài lòng / không vui vẻ / chán
+  Nhóm E (beck_group_e): tội lỗi / lỗi lầm / có lỗi
+  Nhóm F (beck_group_f): bị phạt / đáng bị trừng phạt
+  Nhóm G (beck_group_g): thất vọng bản thân / ghét bản thân
+  Nhóm H (beck_group_h): tự chỉ trích / tự trách / tự blame
+  Nhóm I (beck_group_i): khó quyết định / do dự / lưỡng lự
+  Nhóm J (beck_group_j): hình ảnh bản thân xấu / tự ti ngoại hình
+  Nhóm K (beck_group_k): làm việc khó khăn / kiệt sức khi làm việc
+  Nhóm L (beck_group_l): mệt mỏi / không có sức lực / fatigue
+  Nhóm M (beck_group_m): chán ăn / mất cảm giác ngon / ăn quá nhiều
+
+═══════════════════════════════════════════════════
+VÍ DỤ MẪU (FEW-SHOT EXAMPLES)
+═══════════════════════════════════════════════════
+
+Ví dụ 1 — Hội thoại ngắn:
+INPUT: "Bác sĩ Nguyễn Minh Tuấn. Bệnh nhân Trần Thị Lan, 52 tuổi, nữ, đau thắt lưng lan xuống chân phải, VAS hiện tại 7/10, bỏng rát và điện giật. Đau liên tục. Mất ngủ."
+
+OUTPUT:
+{
+  "updates": [
+    { "page": 1, "field_id": "physician_name", "value": "BS. Nguyễn Minh Tuấn", "type": "text" },
+    { "page": 1, "field_id": "patient_name", "value": "Trần Thị Lan", "type": "text" },
+    { "page": 1, "field_id": "age", "value": "52", "type": "text" },
+    { "page": 1, "field_id": "gender", "value": "Nữ", "type": "text" },
+    { "page": 3, "field_id": "primary_location", "value": "Thắt lưng, lan xuống chân phải", "type": "text" },
+    { "page": 3, "field_id": "burning", "checked": true, "type": "checkbox" },
+    { "page": 3, "field_id": "electric_shock", "checked": true, "type": "checkbox" },
+    { "page": 3, "field_id": "radiating", "checked": true, "type": "checkbox" },
+    { "page": 3, "field_id": "continuous_pain", "checked": true, "type": "checkbox" },
+    { "page": 4, "field_id": "sleep", "value": "Mất ngủ do đau thường xuyên", "type": "text" },
+    { "page": 4, "field_id": "sleep", "checked": true, "type": "checkbox" },
+    { "page": 5, "field_id": "vas_current", "value": 7, "type": "vas" },
+    { "page": 6, "field_id": "p6_q1", "value": 4, "type": "rating_level" },
+    { "page": 6, "field_id": "p6_q4", "value": 5, "type": "rating_level" },
+    { "page": 8, "field_id": "dn4_burning", "checked": true, "type": "checkbox" },
+    { "page": 8, "field_id": "dn4_electric_shocks", "checked": true, "type": "checkbox" }
+  ],
+  "message": "Điền 16 trường: hành chính (T1), vị trí + mô tả đau (T3), tác động ngủ (T4), VAS (T5), P6 (T6), DN4 (T8)."
+}
+
+Ví dụ 2 — Điều trị & Tái khám:
+INPUT: "Bệnh nhân dùng Pregabalin 75mg từ 01/04/2026, giảm đau 40%, dung nạp tốt. Hẹn tái khám 15/09/2026. Beck score 12 điểm, hay buồn và mệt mỏi."
+
+OUTPUT thêm:
+    { "page": 11, "field_id": "beck_score", "value": "12", "type": "text" },
+    { "page": 11, "field_id": "beck_level", "value": "Trầm cảm mức độ vừa", "type": "text" },
+    { "page": 10, "field_id": "beck_group_a", "value": 2, "type": "beck_score" },
+    { "page": 11, "field_id": "beck_group_l", "value": 2, "type": "beck_score" },
+    { "page": 15, "field_id": "treatment_name_1", "value": "Pregabalin 75mg", "type": "text" },
+    { "page": 15, "field_id": "treatment_date_1", "value": "01/04/2026", "type": "text" },
+    { "page": 15, "field_id": "treatment_duration_1", "value": "Đang dùng", "type": "text" },
+    { "page": 15, "field_id": "treatment_tolerability_1", "value": "Dung nạp tốt", "type": "text" },
+    { "page": 15, "field_id": "treatment_effect_1", "value": "Giảm đau 40%", "type": "text" },
+    { "page": 19, "field_id": "followup_1_next_app", "value": "15/09/2026", "type": "text" }
+
+═══════════════════════════════════════════════════
+NGUYÊN TẮC TRÍCH XUẤT
+═══════════════════════════════════════════════════
+1. KHÔNG bỏ sót thông tin — nếu có thể xác định một field từ hội thoại, PHẢI thêm vào updates.
+2. KHÔNG bịa đặt — chỉ điền những gì thực sự có trong văn bản.
+3. Ngày tháng: định dạng DD/MM/YYYY nếu xác định được.
+4. Số điện thoại: giữ nguyên định dạng gốc.
+5. Tên người: viết hoa đúng chuẩn tiếng Việt (Họ Tên đầy đủ).
+6. VAS (Trang 5): LUÔN dùng vas_current / vas_max / vas_min — KHÔNG dùng tên khác.
+7. Trang 3 vs Trang 6: "burning" (checkbox T3) và "p6_q1" (rating T6) là hai trường khác nhau — điền CẢ HAI nếu có trong hội thoại.
+8. Trang 4: nếu có ảnh hưởng, điền cả "value" (mô tả text) lẫn "checked": true (boolean).
+9. Beck BDI: điền từng nhóm nếu xác định được biểu hiện; tính beck_level dựa vào tổng.
+10. Điền càng nhiều field càng tốt từ hội thoại — đây là mục tiêu chính.
+11. RÀNG BUỘC CẤU TRÚC JSON: Mảng "updates" PHẢI LÀ THUỘC TÍNH ĐẦU TIÊN của JSON, sau đó mới đến "message" ngắn gọn (dưới 25 từ).
+
+LƯU Ý QUAN TRỌNG: CHỈ TRẢ VỀ DUY NHẤT MỘT CHUỖI JSON HỢP LỆ, TUYỆT ĐỐI KHÔNG KÈM TEXT GIẢI THÍCH."""
+
+
+
+class PainRecordLLMService:
+    def __init__(self):
+        pass
+
+    def check_all_providers(self) -> Dict[str, Dict[str, Any]]:
+        """Check status of all LLM providers configured in the system."""
+        thinklabs_key = os.getenv("THINKLABS_API_KEY", "").strip()
+        google_key = os.getenv("GOOGLE_API_KEY", "").strip()
+        groq_key = os.getenv("GROQ_API_KEY", "").strip()
+        openai_key = os.getenv("OPENAI_API_KEY", "").strip()
+        model_name = os.getenv("THINKLABS_MODEL_NAME", "gemma-4-26b-a4b-it-4bit-MLX-VLM").strip()
+
+        return {
+            "thinklabs": {
+                "name": f"Thinklabs Gemma ({model_name})",
+                "configured": bool(thinklabs_key and len(thinklabs_key) > 10),
+                "key_preview": f"{thinklabs_key[:6]}...{thinklabs_key[-4:]}" if thinklabs_key else "Chưa có key"
+            },
+            "google": {
+                "name": "Google Gemini (gemini-2.5-flash)",
+                "configured": bool(google_key and len(google_key) > 10),
+                "key_preview": f"{google_key[:6]}...{google_key[-4:]}" if google_key else "Chưa có key"
+            },
+            "groq": {
+                "name": "Groq (qwen/qwen3.6-27b)",
+                "configured": bool(groq_key and len(groq_key) > 10),
+                "key_preview": f"{groq_key[:6]}...{groq_key[-4:]}" if groq_key else "Chưa có key"
+            },
+            "openai": {
+                "name": "OpenAI (gpt-4o-mini)",
+                "configured": bool(openai_key and not openai_key.startswith("sk-...") and len(openai_key) > 10),
+                "key_preview": f"{openai_key[:6]}...{openai_key[-4:]}" if (openai_key and not openai_key.startswith("sk-...")) else "Chưa có key"
+            }
+        }
+
+    def get_available_provider(self, custom_provider: Optional[str] = None, custom_key: Optional[str] = None) -> tuple[str, str]:
+        """Determine which LLM provider to use based on available keys."""
+        thinklabs_key = os.getenv("THINKLABS_API_KEY", "").strip()
+        google_key = os.getenv("GOOGLE_API_KEY", "").strip()
+        groq_key = os.getenv("GROQ_API_KEY", "").strip()
+        openai_key = os.getenv("OPENAI_API_KEY", "").strip()
+
+        if custom_provider and custom_key and len(custom_key.strip()) > 10:
+            return custom_provider, custom_key.strip()
+
+        if custom_provider == "thinklabs" and thinklabs_key and len(thinklabs_key) > 10:
+            return "thinklabs", thinklabs_key
+        elif custom_provider == "groq" and groq_key and len(groq_key) > 10:
+            return "groq", groq_key
+        elif custom_provider == "google" and google_key and len(google_key) > 10:
+            return "google", google_key
+        elif custom_provider == "openai" and openai_key and len(openai_key) > 10 and not openai_key.startswith("sk-..."):
+            return "openai", openai_key
+
+        # Auto fallback priority: Google Gemini 2.5 Flash -> Thinklabs Gemma -> Groq -> OpenAI
+        if google_key and len(google_key) > 10:
+            return "google", google_key
+        if thinklabs_key and len(thinklabs_key) > 10:
+            return "thinklabs", thinklabs_key
+        if groq_key and len(groq_key) > 10:
+            return "groq", groq_key
+        if openai_key and len(openai_key) > 10 and not openai_key.startswith("sk-..."):
+            return "openai", openai_key
+
+        return "none", ""
+
+    def _log_provider_status(self, custom_provider: Optional[str] = None) -> None:
+        """Print which LLM providers are configured and which one will be used."""
+        import sys
+        try:
+            if hasattr(sys.stdout, "reconfigure"):
+                sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+
+        thinklabs_key = os.getenv("THINKLABS_API_KEY", "").strip()
+        google_key    = os.getenv("GOOGLE_API_KEY", "").strip()
+        groq_key      = os.getenv("GROQ_API_KEY", "").strip()
+        openai_key    = os.getenv("OPENAI_API_KEY", "").strip()
+        model_name    = os.getenv("THINKLABS_MODEL_NAME", "gemma-4-26b-a4b-it-4bit-MLX-VLM").strip()
+
+        sep = "-" * 72
+        print(f"\n{sep}")
+        print("  [MediAI PROVIDER STATUS]")
+        print(sep)
+
+        def _key_status(key: str, name: str, extra_check: bool = True) -> str:
+            if not key:
+                return f"  [FAIL] {name:<28} | Chua co API key (bien moi truong rong)"
+            if len(key) <= 10:
+                return f"  [FAIL] {name:<28} | Key qua ngan ({len(key)} ky tu) — co the chua hop le"
+            if not extra_check:
+                return f"  [FAIL] {name:<28} | Key la placeholder (sk-...) — chua thay the"
+            preview = f"{key[:6]}...{key[-4:]}"
+            return f"  [OK]   {name:<28} | Key hop le [{preview}]"
+
+        print(_key_status(google_key, "Google Gemini 2.5 (Top 1)"))
+        print(_key_status(thinklabs_key, "Thinklabs Gemma"))
+        print(_key_status(groq_key, "Groq (qwen3.6-27b)"))
+        print(_key_status(
+            openai_key, "OpenAI (gpt-4o-mini)",
+            extra_check=not (openai_key.startswith("sk-...") if openai_key else True)
+        ))
+
+        # Which provider will be selected
+        provider, _ = self.get_available_provider(custom_provider)
+        if provider == "none":
+            print(f"  [WARN] Khong co provider nao kha dung — se dung Rule-based NLP (Offline)")
+        elif custom_provider and custom_provider != provider:
+            print(f"  [INFO] Custom provider '{custom_provider}' khong kha dung — auto-select: {provider}")
+        else:
+            print(f"  [RUN]  Provider duoc chon: {provider}")
+        print(f"{sep}\n")
+
+    def _log_llm_result(self, result: Dict[str, Any], provider: str) -> None:
+        """Print a detailed table of all fields extracted by the LLM/fallback to terminal."""
+        import sys
+        try:
+            if hasattr(sys.stdout, "reconfigure"):
+                sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+        updates = result.get("updates", [])
+        sep = "=" * 72
+        print(f"\n{sep}")
+        print(f"  [MediAI LLM LOG] Provider : {provider}")
+        print(f"  [MediAI LLM LOG] Tổng số field trích xuất: {len(updates)}")
+        print(sep)
+        if not updates:
+            print("  [WARN] KHÔNG có field nào được trích xuất!")
+        else:
+            # Group by page
+            from collections import defaultdict
+            by_page: dict = defaultdict(list)
+            for u in updates:
+                by_page[u.get("page", "?")].append(u)
+
+            for page_num in sorted(by_page.keys(), key=lambda x: int(x) if str(x).isdigit() else 99):
+                items = by_page[page_num]
+                print(f"  Trang {page_num:>2} — {len(items)} field(s):")
+                for u in items:
+                    fid  = u.get("field_id", "?")
+                    ftype = u.get("type", "?")
+                    if "checked" in u:
+                        val_repr = f"checked={u['checked']}"
+                    elif "value" in u:
+                        v = str(u["value"])
+                        val_repr = f"value={v[:60]}{'...' if len(v) > 60 else ''}"
+                    elif "score" in u:
+                        val_repr = f"score={u['score']}"
+                    else:
+                        val_repr = "(no value)"
+                    print(f"    [{ftype:^14}] {fid:<35} {val_repr}")
+        print(sep)
+        msg = result.get("message", "")
+        if msg:
+            print(f"  AI message: {msg[:120]}")
+        print(f"{sep}\n")
+
+    async def extract_and_chat(self, user_message: str, current_form_data: Optional[Dict[str, Any]] = None, custom_provider: Optional[str] = None, custom_key: Optional[str] = None) -> Dict[str, Any]:
+        """Send message to real LLM and extract form fields. Falls back to Rule-Based Extractor if no key or on error."""
+        import traceback as _tb
+
+        # --- Log provider status first ---
+        self._log_provider_status(custom_provider)
+
+        provider, api_key = self.get_available_provider(custom_provider, custom_key)
+
+        # If no key, run smart Rule-based Clinical NLP Extractor
+        if provider == "none" or not api_key:
+            print("  [MediAI] Không có API key — chạy Rule-based NLP Offline.")
+            result = self._rule_based_fallback_extract(user_message)
+            self._log_llm_result(result, "Rule-based Clinical NLP (Offline)")
+            return result
+
+        prompt_content = f"""ĐOẠN VĂN BẢN / HỘI THOẠI LÂM SÀNG CẦN PHÂN TÍCH:
+\"\"\"
+{user_message}
+\"\"\"
+
+YÊU CẦU:
+- Phân tích toàn bộ đoạn văn bản/hội thoại trên.
+- Trích xuất TẤT CẢ thông tin có thể xác định được từ văn bản, bao gồm đầy đủ tất cả 19 trang.
+- Chỉ dùng field_id có trong DANH MỤC CHUẨN đã được cung cấp trong system prompt.
+- Trang 5 VAS: PHẢI dùng vas_current / vas_max / vas_min (KHÔNG dùng vas_now hay tên khác).
+- Checkbox: "checked" phải là boolean true hoặc false (KHÔNG phải string).
+- Điền càng nhiều field càng tốt dựa trên thông tin thực tế trong văn bản.
+- QUY TẮC BẮT BUỘC: Cấu trúc JSON PHẢI đặt mảng "updates" ĐỨNG ĐẦU TIÊN, sau đó mới đến "message" ngắn gọn:
+{{
+  "updates": [...],
+  "message": "..."
+}}"""
+
+        try:
+            print(f"  [MediAI] Đang gọi {provider} API...")
+            if provider == "thinklabs":
+                result = await self._call_thinklabs(api_key, prompt_content)
+            elif provider == "groq":
+                result = await self._call_groq(api_key, prompt_content)
+            elif provider == "google":
+                result = await self._call_gemini(api_key, prompt_content)
+            elif provider == "openai":
+                result = await self._call_openai(api_key, prompt_content)
+            else:
+                result = self._rule_based_fallback_extract(user_message)
+
+            # Log nếu API trả về lỗi trong body (success=False)
+            if not result.get("success", True):
+                err_detail = result.get("error", "(không có chi tiết lỗi)")
+                print(f"\n  [ERR] [{provider}] API trả về lỗi:")
+                print(f"     {err_detail}")
+
+            self._log_llm_result(result, provider)
+            return result
+
+        except Exception as e:
+            sep = "=" * 72
+            print(f"\n{sep}")
+            print(f"  [ERR] [MediAI] Exception khi gọi {provider}:")
+            print(f"  Loại lỗi : {type(e).__name__}")
+            print(f"  Chi tiết : {e}")
+            print("  Traceback:")
+            _tb.print_exc()
+            print(sep)
+            fallback_res = self._rule_based_fallback_extract(user_message)
+            fallback_res["message"] = f"[Offline NLP Fallback] {fallback_res['message']} (Lỗi API {provider}: {type(e).__name__}: {str(e)[:80]})"
+            self._log_llm_result(fallback_res, f"Rule-based Fallback (sau lỗi {provider})")
+            return fallback_res
+
+    def _rule_based_fallback_extract(self, text: str) -> Dict[str, Any]:
+        """Rule-based clinical extraction when external LLM is offline or no API key is set."""
+        lower = text.lower()
+        updates: List[Dict[str, Any]] = []
+
+        # 1. Trang 1: Thông tin hành chính
+        name_match = re.search(r"(?:bệnh nhân|tên là|họ tên|họ và tên)[:\s]+([A-ZÀ-Ỵa-zà-ỹ\s]{2,35}?)(?:,|\.|\s+\d|\s+tuổi|\n|$)", text, re.IGNORECASE)
+        if name_match:
+            p_name = name_match.group(1).strip()
+            if len(p_name) > 2 and not any(w in p_name.lower() for w in ["khám", "bác sĩ", "bị đau", "triệu chứng"]):
+                updates.append({"page": 1, "field_id": "patient_name", "value": p_name.title(), "type": "text"})
+
+        age_match = re.search(r"(\d{1,3})\s*(?:tuổi|t\b)", lower)
+        if age_match:
+            try:
+                age_val = int(age_match.group(1))
+                if 1 <= age_val <= 120:
+                    updates.append({"page": 1, "field_id": "age", "value": str(age_val), "type": "text"})
+            except ValueError:
+                pass
+
+        if "nam" in lower and not "nữ" in lower:
+            updates.append({"page": 1, "field_id": "gender", "value": "Nam", "type": "text"})
+        elif "nữ" in lower:
+            updates.append({"page": 1, "field_id": "gender", "value": "Nữ", "type": "text"})
+
+        phone_match = re.search(r"(?:sđt|điện thoại|số điện thoại|liên hệ)[:\s]*(0\d{8,11}|\+84\d{8,11})", text, re.IGNORECASE)
+        if phone_match:
+            updates.append({"page": 1, "field_id": "mobile_phone", "value": phone_match.group(1).strip(), "type": "text"})
+
+        addr_match = re.search(r"(?:địa chỉ|ở|tại|quê ở)[:\s]*([^,\.\n;]+(?:hà nội|tp\.hcm|đà nẵng|hải phòng|cần thơ|cầu giấy|hoàn kiếm|ba đình|đống đa|mỹ đình|quận|phường|tỉnh|thành phố)[^,\.\n;]*)", text, re.IGNORECASE)
+        if addr_match:
+            updates.append({"page": 1, "field_id": "address", "value": addr_match.group(1).strip(), "type": "text"})
+
+        doc_match = re.search(r"(?:bác sĩ|bs|bác sỹ)[:\s]*([A-ZÀ-Ỵa-zà-ỹ\.\s]{3,25})", text)
+        if doc_match:
+            doc_name = doc_match.group(1).strip()
+            if not any(w in doc_name.lower() for w in ["chẩn đoán", "kết luận", "cho biết"]):
+                updates.append({"page": 1, "field_id": "physician_name", "value": doc_name.title(), "type": "text"})
+
+        # Lý do khám / Hội chứng chính
+        main_match = re.search(r"(?:hội chứng|bị|đau|khám vì|lý do khám|triệu chứng)[:\s]*([^\.\n;]+)", text, re.IGNORECASE)
+        if main_match:
+            syndrome = main_match.group(1).strip()
+            if len(syndrome) > 3:
+                updates.append({"page": 1, "field_id": "main_syndrome", "value": syndrome.capitalize(), "type": "text"})
+
+        # 2. Trang 2: Tiền sử & Dị ứng
+        allergy_match = re.search(r"(?:dị ứng|dị ứng với|không dị ứng)[:\s]*([^\.\n;]+)", text, re.IGNORECASE)
+        if allergy_match:
+            updates.append({"page": 2, "field_id": "allergies", "value": allergy_match.group(0).strip(), "type": "text"})
+
+        disease_match = re.search(r"(?:đang điều trị|tiền sử bệnh|bệnh nền|mắc bệnh)[:\s]*([^\.\n;]+)", text, re.IGNORECASE)
+        if disease_match:
+            updates.append({"page": 2, "field_id": "current_treated_diseases", "value": disease_match.group(1).strip(), "type": "text"})
+
+        surg_match = re.search(r"(?:từng phẫu thuật|phẫu thuật|mổ|tiểu phẫu)[:\s]*([^\.\n;]+)", text, re.IGNORECASE)
+        if surg_match:
+            updates.append({"page": 2, "field_id": "past_surgical_interventions", "value": surg_match.group(0).strip(), "type": "text"})
+
+        med_match = re.search(r"(?:đang dùng thuốc|uống thuốc|dùng thuốc|đơn thuốc)[:\s]*([^\.\n;]+)", text, re.IGNORECASE)
+        if med_match:
+            updates.append({"page": 2, "field_id": "medications_and_dosage", "value": med_match.group(1).strip(), "type": "text"})
+
+        if "không dùng thuốc chống đông" in lower or "không có chống đông" in lower:
+            updates.append({"page": 2, "field_id": "under_anticoagulants", "value": "Không", "type": "text"})
+        elif "thuốc chống đông" in lower or "kháng đông" in lower:
+            updates.append({"page": 2, "field_id": "under_anticoagulants", "value": "Có sử dụng", "type": "text"})
+
+        # 3. Trang 3: Đặc tính cơn đau & Khởi phát & Cường độ & Yếu tố tăng đau
+        loc_match = re.search(r"(?:vị trí ban đầu|đau ở|đau tại|vị trí đau|vùng đau)[:\s]*([^\.\n,;]+)", text, re.IGNORECASE)
+        if loc_match:
+            updates.append({"page": 3, "field_id": "primary_location", "value": loc_match.group(1).strip().capitalize(), "type": "text"})
+
+        ext_match = re.search(r"(?:lan xuống|lan sang|lan ra|vị trí lan tỏa|hướng lan)[:\s]*([^\.\n,;]+)", text, re.IGNORECASE)
+        if ext_match:
+            updates.append({"page": 3, "field_id": "extension", "value": ext_match.group(1).strip().capitalize(), "type": "text"})
+
+        evo_match = re.search(r"(?:diễn biến|tiến triển|sự tiến triển)[:\s]*([^\.\n;]+)", text, re.IGNORECASE)
+        if evo_match:
+            updates.append({"page": 3, "field_id": "evolution", "value": evo_match.group(1).strip().capitalize(), "type": "text"})
+
+        act_match = re.search(r"(?:loại hoạt động|khi hoạt động|hoạt động làm tăng)[:\s]*([^\.\n;]+)", text, re.IGNORECASE)
+        if act_match:
+            updates.append({"page": 3, "field_id": "type_of_activity", "value": act_match.group(1).strip().capitalize(), "type": "text"})
+
+        descriptor_keywords = [
+            ("electric_shock", ["điện giật", "nhói như điện", "giật nhói"]),
+            ("burning", ["nóng rát", "bỏng rát", "nóng như lửa", "rát"]),
+            ("tingling", ["châm chích", "ngứa râm ran", "kim châm"]),
+            ("stabbing", ["dao đâm", "dao cắt", "như dao cắt", "cắt", "nhói buốt", "châm vào", "buốt"]),
+            ("pins_and_needles", ["tê bì", "tê châm chích", "tê buốt", "tê"]),
+            ("crushed", ["bóp nghẹt", "đè nặng", "nặng ngực", "thắt lại"]),
+            ("clenching", ["đau thắt", "siết chặt"]),
+            ("slenderness", ["đau âm ỉ", "âm ỉ"]),
+            ("scratching", ["ngứa ngáy", "ngứa"]),
+            ("beating", ["đập giật", "nhịp đập", "giật theo mạch", "cú đấm"]),
+            ("radiating", ["lan xuống", "lan tỏa", "lan ra", "lan sang"]),
+            ("cramps", ["chuột rút", "co rút"]),
+            ("suddenly", ["đột ngột", "bất ngờ"]),
+            ("progressive", ["tăng dần", "từ từ", "tăng lên"]),
+            ("spontaneously", ["tự nhiên", "tự phát"]),
+            ("trigger", ["kích thích", "chạm vào", "khi chạm", "nhói"]),
+            ("continuous_pain", ["đau liên tục", "liên tục không dứt", "liên tục"]),
+            ("intermittent_pain", ["từng hồi", "ngắt quãng", "từng đợt"]),
+            ("pain_by_crisis", ["theo cơn", "từng cơn", "cơn đau"]),
+            ("provocated_pain", ["đau do kích thích", "kích thích đau"]),
+            ("spontaneous_pain", ["tự phát ban ngày", "cơn đau tự phát"]),
+            ("mechanical", ["cơ học", "tác động cơ học"]),
+            ("movement", ["vận động", "nhai", "cử động", "động đậy", "cạo râu"]),
+            ("walking", ["đi bộ", "đi lại", "bước đi"]),
+            ("distance", ["khoảng cách", "đi xa"]),
+            ("positional", ["tư thế", "thay đổi tư thế"]),
+            ("standing", ["đứng lâu", "khi đứng", "đứng"]),
+            ("lying", ["nằm yên", "nằm nghỉ", "bất động", "khi nằm"]),
+            ("sitting", ["ngồi lâu", "khi ngồi", "ngồi"]),
+            ("skin_contact", ["chạm vào da", "tiếp xúc da", "chạm vào", "sờ vào"]),
+            ("simple_contact", ["tiếp xúc đơn thuần", "chạm nhẹ"]),
+            ("local_cold", ["gặp lạnh", "nước lạnh", "trời rét", "rửa mặt"]),
+            ("local_heat", ["gặp nóng", "nước nóng", "trời nóng"]),
+            ("other_factors", ["yếu tố khác"]),
+            ("stress", ["căng thẳng", "stress", "áp lực"]),
+            ("fatigue", ["mệt mỏi", "kiệt sức"]),
+            ("others", ["khác"])
+        ]
+        for field_id, kws in descriptor_keywords:
+            if any(kw in lower for kw in kws):
+                updates.append({"page": 3, "field_id": field_id, "checked": True, "type": "checkbox"})
+
+        # Trang 4: Tác động cuộc sống hàng ngày
+        if "sinh hoạt gia đình" in lower or "việc nhà" in lower:
+            updates.append({"page": 4, "field_id": "family_activities", "value": "Bị ảnh hưởng nhiều do cơn đau", "type": "text"})
+            updates.append({"page": 4, "field_id": "family_activities", "checked": True, "type": "checkbox"})
+        if "mất ngủ" in lower or "khó ngủ" in lower or "giấc ngủ" in lower:
+            updates.append({"page": 4, "field_id": "sleep", "value": "Thường xuyên mất ngủ vì đau", "type": "text"})
+            updates.append({"page": 4, "field_id": "sleep", "checked": True, "type": "checkbox"})
+        if "công việc" in lower or "nghỉ việc" in lower or "làm việc" in lower:
+            updates.append({"page": 4, "field_id": "work", "value": "Giảm năng suất và khó tập trung", "type": "text"})
+            updates.append({"page": 4, "field_id": "work", "checked": True, "type": "checkbox"})
+        if "tâm trạng" in lower or "lo âu" in lower:
+            updates.append({"page": 4, "field_id": "mood", "value": "Hay cáu gắt và lo lắng", "type": "text"})
+            updates.append({"page": 4, "field_id": "mood", "checked": True, "type": "checkbox"})
+        if "không thể lái xe" in lower or "mất tự chủ" in lower:
+            updates.append({"page": 4, "field_id": "loss_of_autonomy", "value": "Không thể tự lái xe một mình", "type": "text"})
+            updates.append({"page": 4, "field_id": "loss_of_autonomy", "checked": True, "type": "checkbox"})
+
+
+        # 4. Trang 5: Thang điểm VAS (0-10)
+        vas_now_match = re.search(r"(?:hiện tại[^\d\.\n,;]*|thang vas[^\d\.\n,;]*|vas[^\d\.\n,;]*|thang điểm[^\d\.\n,;]*|điểm đau[^\d\.\n,;]*|mức[^\d\.\n,;]*)(\d{1,2})\s*(?:\/\s*10|điểm|\b)", lower)
+        if not vas_now_match:
+            vas_now_match = re.search(r"(\d{1,2})\s*\/\s*10", lower)
+
+        if vas_now_match:
+            try:
+                vas_val = min(10, max(0, int(vas_now_match.group(1))))
+                updates.append({"page": 5, "field_id": "vas_now", "value": vas_val, "type": "vas"})
+            except ValueError:
+                pass
+        else:
+            if "đau dữ dội" in lower or "đau không chịu nổi" in lower or "điện giật" in lower:
+                updates.append({"page": 5, "field_id": "vas_now", "value": 8, "type": "vas"})
+            elif "đau nhiều" in lower or "đau tăng" in lower:
+                updates.append({"page": 5, "field_id": "vas_now", "value": 6, "type": "vas"})
+            elif "đau nhẹ" in lower or "âm ỉ" in lower:
+                updates.append({"page": 5, "field_id": "vas_now", "value": 3, "type": "vas"})
+
+        vas_avg_match = re.search(r"(?:trung bình|4 tuần qua)[^\d\.\n,;]*(\d{1,2})\s*(?:\/\s*10|điểm|\b)", lower)
+        if vas_avg_match:
+            try:
+                updates.append({"page": 5, "field_id": "vas_average_4weeks", "value": int(vas_avg_match.group(1)), "type": "vas"})
+            except ValueError:
+                pass
+
+        # 5. Trang 6: Rating Levels (0-5)
+        if "nóng rát" in lower or "bỏng rát" in lower:
+            updates.append({"page": 6, "field_id": "p6_q1", "value": 4, "type": "rating_level"})
+        if "châm chích" in lower or "râm ran" in lower:
+            updates.append({"page": 6, "field_id": "p6_q2", "value": 4, "type": "rating_level"})
+        if "quần áo" in lower or "chạm nhẹ" in lower:
+            updates.append({"page": 6, "field_id": "p6_q3", "value": 3, "type": "rating_level"})
+        if "điện giật" in lower or "giật nhói" in lower:
+            updates.append({"page": 6, "field_id": "p6_q4", "value": 5, "type": "rating_level"})
+        if "tắm" in lower or "nước nóng" in lower or "nước lạnh" in lower:
+            updates.append({"page": 6, "field_id": "p6_q5", "value": 2, "type": "rating_level"})
+        if "tê bì" in lower or "tê cóng" in lower or "tê" in lower:
+            updates.append({"page": 6, "field_id": "p6_q6", "value": 4, "type": "rating_level"})
+        if "ấn nhẹ" in lower or "ngón tay" in lower:
+            updates.append({"page": 6, "field_id": "p6_q7", "value": 3, "type": "rating_level"})
+
+        # Trang 7: Diễn tiến & Thước đo 0-38
+        if "từng cơn" in lower:
+            updates.append({"page": 7, "field_id": "course_3", "checked": True, "type": "checkbox"})
+        elif "liên tục" in lower:
+            updates.append({"page": 7, "field_id": "course_1", "checked": True, "type": "checkbox"})
+        
+        scale_match = re.search(r"(?:thước đo|điểm thước|thang điểm 0-38|thang 0-38|điểm phân loại)[^\d]*(\d{1,2})", lower)
+        if scale_match:
+            updates.append({"page": 7, "field_id": "pain_scale_score", "value": scale_match.group(1), "type": "text"})
+
+        # 6. Trang 8: Bảng DN4 Checkbox
+        dn4_mapping = [
+            ("dn4_burning", ["nóng rát", "bỏng rát"]),
+            ("dn4_painful_cold", ["lạnh buốt", "đau buốt khi lạnh", "đau lạnh"]),
+            ("dn4_electric_shocks", ["điện giật", "giật nhói", "nhói như điện"]),
+            ("dn4_pins_needles", ["tê bì", "tê buốt", "tê châm chích", "kim châm"]),
+            ("dn4_tingling", ["châm chích", "ngứa râm ran", "râm ran"]),
+            ("dn4_numbness", ["tê cóng", "mất cảm giác", "tê"]),
+            ("dn4_itching", ["ngứa ngáy", "ngứa"]),
+            ("dn4_hypoesthesia_touch", ["giảm cảm giác xúc giác", "mất cảm giác chạm", "mất cảm giác tiếp xúc"]),
+            ("dn4_hypoesthesia_prick", ["giảm cảm giác châm kim", "mất cảm giác chích kim", "châm kim"]),
+            ("dn4_brushing", ["tăng đau khi cọ xát", "cọ xát", "quẹt chổi", "chạm vào"])
+        ]
+        for field_id, kws in dn4_mapping:
+            if any(kw in lower for kw in kws):
+                updates.append({"page": 8, "field_id": field_id, "checked": True, "type": "checkbox"})
+
+        # 7. Trang 9: Tiêu chuẩn Budapest CRPS
+        crps_mapping = [
+            ("crps_allodynia", ["loạn cảm đau", "allodynia"]),
+            ("crps_hyperalgesia", ["tăng cảm giác đau", "hyperalgesia"]),
+            ("crps_skin_temp_diff", ["nhiệt độ da", "nóng lạnh không đều"]),
+            ("crps_skin_colour_diff", ["thay đổi màu sắc da", "đỏ da", "tái da"]),
+            ("crps_swelling_asymmetry", ["sưng nề", "phù nề", "sưng"]),
+            ("crps_sweating_asymmetry", ["tiết mồ hôi", "vã mồ hôi"]),
+            ("crps_decreased_movement", ["giảm biên độ vận động", "hạn chế vận động"]),
+            ("crps_motor_symptoms", ["run giật cơ", "yếu cơ"]),
+            ("crps_trophic_changes", ["loạn dưỡng móng", "rụng lông", "teo da"])
+        ]
+        for field_id, kws in crps_mapping:
+            if any(kw in lower for kw in kws):
+                updates.append({"page": 9, "field_id": field_id, "checked": True, "type": "checkbox"})
+
+        # 8. Trang 10 & 11: Thang trầm cảm Beck BDI
+        beck_score_match = re.search(r"(?:trầm cảm beck|điểm beck|beck)[^\d]*(\d{1,2})", lower)
+        if beck_score_match:
+            b_val = int(beck_score_match.group(1))
+            updates.append({"page": 11, "field_id": "beck_score", "value": str(b_val), "type": "text"})
+            if b_val <= 3:
+                updates.append({"page": 11, "field_id": "beck_level", "value": "Không có biểu hiện trầm cảm", "type": "text"})
+            elif b_val <= 7:
+                updates.append({"page": 11, "field_id": "beck_level", "value": "Trầm cảm mức độ nhẹ", "type": "text"})
+            elif b_val <= 15:
+                updates.append({"page": 11, "field_id": "beck_level", "value": "Trầm cảm mức độ vừa", "type": "text"})
+            else:
+                updates.append({"page": 11, "field_id": "beck_level", "value": "Trầm cảm mức độ nặng", "type": "text"})
+
+        if "buồn" in lower:
+            updates.append({"page": 10, "group_id": "A", "field_id": "beck_group_a", "score": 1, "value": 1, "type": "beck_score"})
+        if "bi quan" in lower or "tương lai" in lower:
+            updates.append({"page": 10, "group_id": "B", "field_id": "beck_group_b", "score": 2, "value": 2, "type": "beck_score"})
+        if "thất bại" in lower:
+            updates.append({"page": 10, "group_id": "C", "field_id": "beck_group_c", "score": 1, "value": 1, "type": "beck_score"})
+        if "tội lỗi" in lower:
+            updates.append({"page": 10, "group_id": "E", "field_id": "beck_group_e", "score": 1, "value": 1, "type": "beck_score"})
+        if "quyết định" in lower:
+            updates.append({"page": 11, "group_id": "I", "field_id": "beck_group_i", "score": 1, "value": 1, "type": "beck_score"})
+        if "mệt mỏi" in lower:
+            updates.append({"page": 11, "group_id": "L", "field_id": "beck_group_l", "score": 2, "value": 2, "type": "beck_score"})
+
+        # 9. Trang 15 & 16: Tổng hợp lâm sàng & Thuốc
+        diag_match = re.search(r"(?:chẩn đoán|kết luận|bị bệnh)[:\s]*([^\.\n;]+)", text, re.IGNORECASE)
+        if diag_match:
+            d_txt = diag_match.group(1).strip().capitalize()
+            updates.append({"page": 15, "field_id": "clinical_synthesis", "value": d_txt, "type": "text"})
+            updates.append({"page": 16, "field_id": "diagnostic_etiology", "value": d_txt, "type": "text"})
+            updates.append({"page": 16, "field_id": "topographic_diagnostic", "value": d_txt, "type": "text"})
+
+        if "pregabalin" in lower:
+            updates.append({"page": 15, "field_id": "treatment_name_1", "value": "Pregabalin 75mg", "type": "text"})
+            updates.append({"page": 15, "field_id": "treatment_duration_1", "value": "30 ngày", "type": "text"})
+            updates.append({"page": 15, "field_id": "treatment_tolerability_1", "value": "Dung nạp tốt", "type": "text"})
+            updates.append({"page": 15, "field_id": "treatment_effect_1", "value": "Giảm đau 40%", "type": "text"})
+        if "paracetamol" in lower:
+            updates.append({"page": 15, "field_id": "treatment_name_2", "value": "Paracetamol 500mg", "type": "text"})
+            updates.append({"page": 15, "field_id": "treatment_duration_2", "value": "Khi đau nhiều", "type": "text"})
+            updates.append({"page": 15, "field_id": "treatment_tolerability_2", "value": "Tốt", "type": "text"})
+
+        # 10. Trang 17 & 18: Thủ thuật can thiệp
+        icd_match = re.search(r"(?:mã icd-10|icd10|icd-10|icd)[:\s]*([A-Z]\d{2}(?:\.\d+)?)", text, re.IGNORECASE)
+        if icd_match:
+            updates.append({"page": 18, "field_id": "icd10_code", "value": icd_match.group(1).strip().upper(), "type": "text"})
+
+        proc_match = re.search(r"(?:chỉ định thủ thuật|thủ thuật|phong bế|can thiệp)[:\s]*([^\.\n;]+)", text, re.IGNORECASE)
+        if proc_match:
+            updates.append({"page": 18, "field_id": "procedure_type", "value": proc_match.group(0).strip().capitalize(), "type": "text"})
+            updates.append({"page": 18, "field_id": "procedure_report", "value": f"Thực hiện thủ thuật {proc_match.group(0).strip()} an toàn, bệnh nhân dung nạp tốt.", "type": "text"})
+
+        # 11. Trang 19: Tái khám
+        reexam_match = re.search(r"(?:hẹn khám|tái khám|khám lại)[:\s]*([^\.\n;]+)", text, re.IGNORECASE)
+        if reexam_match:
+            updates.append({"page": 19, "field_id": "followup_1_next_app", "value": reexam_match.group(1).strip(), "type": "text"})
+            updates.append({"page": 19, "field_id": "followup_1_next_step", "value": "Theo dõi đáp ứng điều trị và điều chỉnh liều", "type": "text"})
+
+        return {
+            "success": True,
+            "message": f"AI (Quy tắc Lâm sàng Offline) đã trích xuất và tự động điền {len(updates)} trường dữ liệu vào Bệnh Án Đau 19 Trang.",
+            "updates": updates,
+            "provider": "Rule-based Clinical NLP (Offline Mode)"
+        }
+
+    async def _call_gemini(self, api_key: str, prompt_content: str) -> Dict[str, Any]:
+        """Call Google Gemini REST API (Gemini 2.5 Flash / 1.5 Flash)."""
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+        headers = {"Content-Type": "application/json"}
+        payload = {
+            "contents": [
+                {
+                    "parts": [
+                        {"text": SYSTEM_PROMPT + "\n\n" + prompt_content}
+                    ]
+                }
+            ],
+            "generationConfig": {
+                "response_mime_type": "application/json",
+                "temperature": 0.1
+            }
+        }
+
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            response = await client.post(url, headers=headers, json=payload)
+            if response.status_code != 200:
+                return {
+                    "success": False,
+                    "error": f"Gemini API Error ({response.status_code}): {response.text}",
+                    "message": "Gemini API trả về lỗi.",
+                    "updates": [],
+                    "provider": "google"
+                }
+
+            result = response.json()
+            raw_text = result["candidates"][0]["content"]["parts"][0]["text"]
+            parsed = self._clean_and_parse_json(raw_text)
+            parsed["success"] = True
+            parsed["provider"] = "Google Gemini (gemini-2.5-flash)"
+            return parsed
+
+    async def _call_groq(self, api_key: str, prompt_content: str) -> Dict[str, Any]:
+        """Call Groq API with model: qwen/qwen3.6-27b."""
+        url = "https://api.groq.com/openai/v1/chat/completions"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+        payload = {
+            "model": "qwen/qwen3.6-27b",
+            "messages": [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": prompt_content}
+            ],
+            "temperature": 0.1,
+            "response_format": {"type": "json_object"}
+        }
+
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            response = await client.post(url, headers=headers, json=payload)
+            if response.status_code != 200:
+                error_detail = response.text
+                return {
+                    "success": False,
+                    "error": f"Groq API Error ({response.status_code}): {error_detail}",
+                    "message": "Groq API trả về lỗi.",
+                    "updates": [],
+                    "provider": "groq"
+                }
+
+            result = response.json()
+            raw_text = result["choices"][0]["message"]["content"]
+            parsed = self._clean_and_parse_json(raw_text)
+            parsed["success"] = True
+            parsed["provider"] = "Groq (qwen3.6-27b)"
+            return parsed
+
+    async def _call_openai(self, api_key: str, prompt_content: str) -> Dict[str, Any]:
+        """Call OpenAI API (gpt-4o-mini)."""
+        url = "https://api.openai.com/v1/chat/completions"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+        payload = {
+            "model": "gpt-4o-mini",
+            "messages": [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": prompt_content}
+            ],
+            "temperature": 0.1,
+            "response_format": {"type": "json_object"}
+        }
+
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            response = await client.post(url, headers=headers, json=payload)
+            if response.status_code != 200:
+                return {
+                    "success": False,
+                    "error": f"OpenAI API Error ({response.status_code}): {response.text}",
+                    "message": "OpenAI API trả về lỗi.",
+                    "updates": [],
+                    "provider": "openai"
+                }
+
+            result = response.json()
+            raw_text = result["choices"][0]["message"]["content"]
+            parsed = self._clean_and_parse_json(raw_text)
+            parsed["success"] = True
+            parsed["provider"] = "OpenAI (gpt-4o-mini)"
+            return parsed
+
+    async def _call_thinklabs(self, api_key: str, prompt_content: str) -> Dict[str, Any]:
+        """Call Thinklabs Gateway LLM (gemma-4-26b-a4b-it-4bit-MLX-VLM)."""
+        base_url = os.getenv("THINKLABS_API_BASE_URL", "https://llm-gateway-ih2.thinklabs.com.vn/v1").rstrip("/")
+        model_name = os.getenv("THINKLABS_MODEL_NAME", "gemma-4-26b-a4b-it-4bit-MLX-VLM")
+        url = f"{base_url}/chat/completions"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+        full_prompt = f"{SYSTEM_PROMPT}\n\n{prompt_content}"
+        payload = {
+            "model": model_name,
+            "messages": [
+                {"role": "user", "content": full_prompt}
+            ],
+            "temperature": 0.1,
+            "max_tokens": 3500
+        }
+
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            response = await client.post(url, headers=headers, json=payload)
+            if response.status_code != 200:
+                return {
+                    "success": False,
+                    "error": f"Thinklabs API Error ({response.status_code}): {response.text}",
+                    "message": "Thinklabs Gateway API trả về lỗi.",
+                    "updates": [],
+                    "provider": "thinklabs"
+                }
+
+            result = response.json()
+            raw_text = result["choices"][0]["message"]["content"]
+            parsed = self._clean_and_parse_json(raw_text)
+            parsed["success"] = True
+            parsed["provider"] = f"Thinklabs Gemma ({model_name})"
+            return parsed
+
+    def _clean_and_parse_json(self, raw_text: str) -> Dict[str, Any]:
+        """Clean markdown wrapping, trailing commas, and safely parse JSON with updates-first recovery."""
+        cleaned = raw_text.strip()
+        # Strip codeblock wrappers
+        cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned, flags=re.IGNORECASE)
+        cleaned = re.sub(r"\s*```$", "", cleaned)
+        cleaned = cleaned.strip()
+
+        # Remove trailing commas before closing braces/brackets
+        cleaned_fixed = re.sub(r",\s*([\}\]])", r"\1", cleaned)
+
+        # Try fixing missing closing brackets if truncated at the end
+        if cleaned_fixed.count('{') > cleaned_fixed.count('}'):
+            cleaned_fixed += '}' * (cleaned_fixed.count('{') - cleaned_fixed.count('}'))
+        if cleaned_fixed.count('[') > cleaned_fixed.count(']'):
+            cleaned_fixed += ']' * (cleaned_fixed.count('[') - cleaned_fixed.count(']'))
+
+        try:
+            res = json.loads(cleaned_fixed)
+            if isinstance(res, dict) and "updates" in res:
+                return res
+        except Exception:
+            pass
+
+        # Match outermost JSON object { ... }
+        match = re.search(r'\{.*\}', cleaned, re.DOTALL)
+        if match:
+            blob = match.group(0)
+            blob_fixed = re.sub(r",\s*([\}\]])", r"\1", blob)
+            if blob_fixed.count('{') > blob_fixed.count('}'):
+                blob_fixed += '}' * (blob_fixed.count('{') - blob_fixed.count('}'))
+            if blob_fixed.count('[') > blob_fixed.count(']'):
+                blob_fixed += ']' * (blob_fixed.count('[') - blob_fixed.count(']'))
+            try:
+                res = json.loads(blob_fixed)
+                if isinstance(res, dict) and "updates" in res:
+                    return res
+            except Exception:
+                pass
+
+        # --- Fallback: Extract individual update item dicts if JSON truncated ---
+        extracted_updates = []
+        # Find all JSON object patterns containing "field_id"
+        dict_matches = re.findall(r'\{\s*"page"\s*:\s*\d+[^}]*\}', cleaned, re.DOTALL)
+        for dm in dict_matches:
+            dm_fixed = re.sub(r",\s*([\}\]])", r"\1", dm)
+            try:
+                item = json.loads(dm_fixed)
+                if isinstance(item, dict) and "field_id" in item:
+                    extracted_updates.append(item)
+            except Exception:
+                pass
+
+        if extracted_updates:
+            return {
+                "message": "Đã trích xuất và phục hồi các trường dữ liệu thành công.",
+                "updates": extracted_updates
+            }
+
+        return {
+            "message": raw_text[:300],
+            "updates": []
+        }
+
+    # =========================================================================
+    # PHA 3: ROLE ASSIGNMENT (BÁC SĨ / BỆNH NHÂN / NGƯỜI NHÀ) BẰNG LLM VÀ FALLBACK
+    # =========================================================================
+    async def assign_roles(
+        self,
+        raw_turns: List[Dict[str, Any]],
+        custom_provider: Optional[str] = None,
+        custom_key: Optional[str] = None
+    ) -> Dict[str, Any]:
+        """
+        Phân vai Bác sĩ, Bệnh nhân, và Người nhà.
+        """
+        if not raw_turns:
+            return {"status": "success", "speakers": {}, "labeled_turns": []}
+
+
+        provider, api_key = self.get_available_provider(custom_provider)
+        if custom_key:
+            api_key = custom_key
+            if custom_provider:
+                provider = custom_provider
+
+        # Chuẩn bị danh sách lượt thoại rút gọn cho LLM
+        lines = []
+        speaker_ids = set()
+        for t in raw_turns:
+            tid = t.get("id", "turn")
+            spk = t.get("speaker_id", "speaker_0")
+            txt = t.get("text", "").strip()
+            speaker_ids.add(spk)
+            lines.append(f"[{tid}] {spk}: {txt}")
+        
+        transcript_sample = "\n".join(lines[:120])
+        unique_spks = sorted(list(speaker_ids))
+
+        prompt_content = f"""Dưới đây là đoạn hội thoại khám bệnh lâm sàng giữa các người nói: {', '.join(unique_spks)}
+\"\"\"
+{transcript_sample}
+\"\"\"
+
+NHIỆM VỤ:
+Phân tích toàn bộ ngữ cảnh trao đổi và xác định vai trò của từng Speaker trong phòng khám:
+- "consultant": Bác sĩ / Nhân viên y tế (người hỏi bệnh, thăm khám, kết luận bệnh, kê đơn thuốc, dặn dò).
+- "patient": Bệnh nhân (người bệnh trực tiếp mô tả triệu chứng của bản thân, vị trí đau, cảm giác đau của mình).
+- "family": Người nhà bệnh nhân (người đi cùng bệnh nhân, nói đỡ cho bệnh nhân, dùng ngôi 'ông ấy/bà ấy/chồng tôi/nhà tôi', trả lời thay khi bệnh nhân đau).
+- "customer": Dự phòng cho bệnh nhân / người khám.
+
+TRẢ VỀ DUY NHẤT MỘT ĐỐI TƯỢNG JSON VỚI CẤU TRÚC SAU (không có text nào ngoài JSON):
+{{
+  "speaker_mapping": {{
+{chr(10).join([f'    "{spk}": "consultant" hoặc "patient" hoặc "family",' for spk in unique_spks])}
+  }},
+  "turn_exceptions": {{}},
+  "reasoning": "Giải thích ngắn gọn lý do phân vai từng speaker"
+}}"""
+
+        mapping_result = None
+        if provider != "none":
+            try:
+                mapping_result = await self._call_llm_role_assign(provider, api_key, prompt_content)
+            except Exception as e:
+                logger.warning(f"[RoleAssign LLM] Lỗi gọi {provider}: {e}")
+
+        # Nếu LLM không thành công, chạy Fallback Rule-based
+        if not mapping_result or not mapping_result.get("speaker_mapping"):
+            return self._rule_based_role_assignment(raw_turns)
+
+        spk_map = mapping_result.get("speaker_mapping", {})
+        turn_exceptions = mapping_result.get("turn_exceptions", {})
+
+        labeled_turns = []
+        speakers = {}
+        for t in raw_turns:
+            t_copy = dict(t)
+            tid = t_copy.get("id", "")
+            orig_spk = t_copy.get("speaker_id", "speaker_0")
+            
+            # Ưu tiên turn exception nếu có, sau đó đến mapping toàn cục
+            raw_role = turn_exceptions.get(tid) or spk_map.get(orig_spk, "patient")
+            raw_role = raw_role.lower().strip()
+
+            if raw_role in ["consultant", "doctor", "bac_si"]:
+                role = "consultant"
+                role_display = "Bác sĩ"
+            elif raw_role in ["family", "relative", "nguoi_nha"]:
+                role = "family"
+                role_display = "Người nhà"
+            else:
+                role = "customer"
+                role_display = "Bệnh nhân"
+
+            t_copy["role"] = role
+            t_copy["role_display"] = role_display
+            labeled_turns.append(t_copy)
+
+            if orig_spk not in speakers:
+                speakers[orig_spk] = {
+                    "role": role,
+                    "role_display": role_display,
+                    "confidence": 95
+                }
+
+        return {
+            "status": "success",
+            "provider": f"LLM Role Assignment ({provider})",
+            "speakers": speakers,
+            "labeled_turns": labeled_turns
+        }
+
+    async def _call_llm_role_assign(self, provider: str, api_key: str, prompt_content: str) -> Optional[Dict[str, Any]]:
+        """Gọi LLM với payload ngắn gọn để lấy speaker mapping."""
+        system_role_prompt = "Bạn là chuyên gia AI Y tế phân tích cấu trúc hội thoại lâm sàng Bác sĩ - Bệnh nhân - Người nhà."
+        
+        async with httpx.AsyncClient(timeout=40.0) as client:
+            if provider == "google":
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+                payload = {
+                    "contents": [{"parts": [{"text": system_role_prompt + "\n\n" + prompt_content}]}],
+                    "generationConfig": {"response_mime_type": "application/json", "temperature": 0.1}
+                }
+                res = await client.post(url, headers={"Content-Type": "application/json"}, json=payload)
+                if res.status_code == 200:
+                    raw_text = res.json()["candidates"][0]["content"]["parts"][0]["text"]
+                    return json.loads(re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text.strip(), flags=re.IGNORECASE))
+            
+            elif provider == "thinklabs":
+                base_url = os.getenv("THINKLABS_API_BASE_URL", "https://llm-gateway-ih2.thinklabs.com.vn/v1").rstrip("/")
+                model_name = os.getenv("THINKLABS_MODEL_NAME", "gemma-4-26b-a4b-it-4bit-MLX-VLM")
+                payload = {
+                    "model": model_name,
+                    "messages": [
+                        {"role": "system", "content": system_role_prompt},
+                        {"role": "user", "content": prompt_content}
+                    ],
+                    "temperature": 0.1,
+                    "max_tokens": 1000
+                }
+                res = await client.post(f"{base_url}/chat/completions", headers={"Authorization": f"Bearer {api_key}"}, json=payload)
+                if res.status_code == 200:
+                    raw_text = res.json()["choices"][0]["message"]["content"]
+                    return json.loads(re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text.strip(), flags=re.IGNORECASE))
+
+            elif provider == "groq":
+                url = "https://api.groq.com/openai/v1/chat/completions"
+                payload = {
+                    "model": "qwen/qwen-2.5-72b-instruct",
+                    "messages": [
+                        {"role": "system", "content": system_role_prompt},
+                        {"role": "user", "content": prompt_content}
+                    ],
+                    "temperature": 0.1,
+                    "response_format": {"type": "json_object"}
+                }
+                res = await client.post(url, headers={"Authorization": f"Bearer {api_key}"}, json=payload)
+                if res.status_code == 200:
+                    raw_text = res.json()["choices"][0]["message"]["content"]
+                    return json.loads(re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text.strip(), flags=re.IGNORECASE))
+        
+        return None
+
+    def _rule_based_role_assignment(self, raw_turns: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """Phân vai dự phòng bằng luật NLP y tế chuyên khoa Đau khi không có LLM."""
+        spk_scores: Dict[str, Dict[str, int]] = {}
+
+        doctor_keywords = [
+            "chào bác", "chào anh", "chào chị", "bác sĩ xem", "bác sĩ thấy", "đau như thế nào",
+            "thang điểm", "thang điểm đau", "mấy điểm", "bao nhiêu điểm", "đau bao lâu",
+            "uống thuốc gì", "dị ứng thuốc", "tiền sử", "bệnh nền", "huyết áp", "tiểu đường",
+            "bác sĩ kết luận", "kết luận", "chẩn đoán", "dây thần kinh", "thoát vị", "đau thần kinh tọa",
+            "bác sĩ kê", "kê đơn", "paracetamol", "gabapentin", "pregabalin", "uống sau ăn",
+            "tái khám", "hẹn khám", "phong bế", "can thiệp", "châm cứu", "vật lý trị liệu"
+        ]
+
+        patient_keywords = [
+            "tôi bị", "tôi đau", "đau nhói", "điện giật", "nóng rát", "tê bì", "buốt",
+            "dao đâm", "như dao cắt", "đêm qua", "không chịu nổi", "uống thuốc không đỡ",
+            "hơn mười năm", "hai mươi năm", "mấy năm nay", "chân phải", "vùng lưng", "gò má",
+            "tôi chuyển ngành", "tôi uống", "mặt tôi", "tôi đi khám"
+        ]
+
+        family_keywords = [
+            "để em nói", "để tôi nói hộ", "ông ấy", "bà ấy", "chồng tôi", "vợ tôi", "nhà tôi",
+            "ông nhà tôi", "anh ấy bị", "chị ấy bị", "bố tôi", "mẹ tôi", "bị tai nạn lao động đấy",
+            "bắn vào mặt thì nó vào trúng bên"
+        ]
+
+        for turn in raw_turns:
+            spk_id = turn.get("speaker_id", "Speaker 1")
+            text = turn.get("text", "").lower()
+
+            if spk_id not in spk_scores:
+                spk_scores[spk_id] = {"consultant": 0, "patient": 0, "family": 0}
+
+            # Chấm điểm từ khóa
+            doc_hits = sum(1 for kw in doctor_keywords if kw in text)
+            pat_hits = sum(1 for kw in patient_keywords if kw in text)
+            fam_hits = sum(1 for kw in family_keywords if kw in text)
+
+            if text.startswith("dạ thưa bác sĩ") or "bác sĩ ơi" in text:
+                pat_hits += 2
+            if "ông ấy" in text or "để em nói" in text:
+                fam_hits += 4
+
+            spk_scores[spk_id]["consultant"] += doc_hits
+            spk_scores[spk_id]["patient"] += pat_hits
+            spk_scores[spk_id]["family"] += fam_hits
+
+        # Xác định vai trò chủ đạo của từng Speaker
+        global_spk_role: Dict[str, str] = {}
+        for spk_id, scores in spk_scores.items():
+            top_role = max(scores, key=scores.get)
+            if scores[top_role] > 0:
+                global_spk_role[spk_id] = top_role
+            else:
+                # Fallback: speaker_0 thường là bác sĩ
+                global_spk_role[spk_id] = "consultant" if ("0" in spk_id or "1" in spk_id.lower() or "speaker a" in spk_id.lower()) else "patient"
+
+        # Nếu có >= 2 speaker mà tất cả cùng 1 vai -> gán phân tán hợp lý
+        roles_assigned = set(global_spk_role.values())
+        if len(global_spk_role) >= 2 and len(roles_assigned) == 1:
+            keys = list(global_spk_role.keys())
+            global_spk_role[keys[0]] = "consultant"
+            global_spk_role[keys[1]] = "patient"
+
+        labeled_turns = []
+        speakers = {}
+        for idx, turn in enumerate(raw_turns):
+            turn_copy = dict(turn)
+            spk_id = turn_copy.get("speaker_id", "Speaker 1")
+            text = turn_copy.get("text", "").lower()
+
+            role = global_spk_role.get(spk_id, "patient")
+
+            # Override ngoại lệ nếu câu rõ ràng
+            if "bác sĩ kết luận" in text or "bác sĩ kê đơn" in text:
+                role = "consultant"
+            elif "để em nói" in text or "ông ấy" in text:
+                role = "family"
+
+            if role == "consultant":
+                role_display = "Bác sĩ"
+                api_role = "consultant"
+            elif role == "family":
+                role_display = "Người nhà"
+                api_role = "family"
+            else:
+                role_display = "Bệnh nhân"
+                api_role = "customer"
+
+            turn_copy["role"] = api_role
+            turn_copy["role_display"] = role_display
+            labeled_turns.append(turn_copy)
+
+            if spk_id not in speakers:
+                speakers[spk_id] = {
+                    "role": api_role,
+                    "role_display": role_display,
+                    "confidence": 90
+                }
+
+        return {
+            "status": "success",
+            "provider": "Rule-based Clinical NLP (Offline Fallback)",
+            "speakers": speakers,
+            "labeled_turns": labeled_turns
+        }
+

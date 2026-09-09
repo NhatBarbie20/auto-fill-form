@@ -1,0 +1,154 @@
+<div id="view_history" style="display: none;" class="h-full flex flex-col gap-3 overflow-y-auto">
+        
+        <!-- Header Toolbar -->
+        <div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-3.5 shadow-xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 shrink-0">
+          <div>
+            <h2 class="text-sm font-bold text-on-surface flex items-center gap-2">
+              <span class="material-symbols-outlined text-primary text-base" data-icon="history_edu">history_edu</span>
+              Lịch Sử Ca Khám & Hồ Sơ Bệnh Án Điện Tử (EMR)
+            </h2>
+            <div class="text-xs text-on-surface-variant">Tổng hợp hồ sơ ca khám đã hoàn tất, ký số số hóa chuẩn HL7/FHIR và đồng bộ EHR</div>
+          </div>
+          <div class="flex items-center gap-2 text-xs font-medium text-primary bg-primary-fixed/40 px-3 py-1.5 rounded-lg shrink-0">
+            <span class="material-symbols-outlined text-sm">verified_user</span>
+            <span>100% Đã Ký Số Hợp Lệ</span>
+          </div>
+        </div>
+
+        <div class="bg-surface-container-lowest rounded-xl border border-outline-variant flex-1 overflow-hidden shadow-xs flex flex-col">
+          
+          <!-- History Filters Toolbar: Search on LEFT, Filters on RIGHT -->
+          <div class="p-3 border-b border-outline-variant bg-surface-container-low flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 text-xs shrink-0">
+            <!-- Search Input on LEFT -->
+            <div class="relative flex-1 min-w-[240px]">
+              <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm" data-icon="search">search</span>
+              <input id="historyFilterSearch" oninput="applyHistoryFilters()" class="pl-9 pr-3 py-1.5 bg-surface-container-lowest text-xs rounded-lg border border-outline-variant focus:ring-1 focus:ring-primary w-full placeholder:text-outline" placeholder="Tìm theo tên BN, mã BN, mã ICD-10, bác sĩ điều trị..." type="text"/>
+            </div>
+
+            <!-- Filters Group on RIGHT -->
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <div class="flex items-center gap-1 text-[11px] text-on-surface-variant font-semibold shrink-0">
+                <span class="material-symbols-outlined text-sm text-primary" data-icon="filter_list">filter_list</span>
+                Bộ lọc:
+              </div>
+
+              <!-- ICD / Group Filter -->
+              <select id="histFilterICD" onchange="applyHistoryFilters()" class="bg-surface-container-lowest text-xs py-1.5 pl-3 pr-8 rounded-lg border border-outline-variant text-on-surface focus:ring-1 focus:ring-primary min-w-[180px] shrink-0">
+                <option value="all">Tất cả nhóm bệnh</option>
+                <option value="respiratory">Hô hấp (J00-J99)</option>
+                <option value="cardio">Tim mạch (I00-I99)</option>
+                <option value="endocrine">Nội tiết (E00-E90)</option>
+              </select>
+
+              <!-- Status Filter -->
+              <select id="histFilterStatus" onchange="applyHistoryFilters()" class="bg-surface-container-lowest text-xs py-1.5 pl-3 pr-8 rounded-lg border border-outline-variant text-on-surface focus:ring-1 focus:ring-primary min-w-[150px] shrink-0">
+                <option value="all">Tất cả trạng thái</option>
+                <option value="signed">Đã Ký Số EMR</option>
+                <option value="draft">Bản nháp</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- History Table -->
+          <div class="flex-1 overflow-y-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-surface-container-low text-on-surface-variant uppercase font-bold text-[11px] border-b border-outline-variant sticky top-0 z-10">
+                <tr>
+                  <th class="px-4 py-3 w-28">Mã Ca Khám</th>
+                  <th class="px-4 py-3 w-36">Thời Gian</th>
+                  <th class="px-4 py-3">Bệnh Nhân</th>
+                  <th class="px-4 py-3">Chẩn Đoán (ICD-10)</th>
+                  <th class="px-4 py-3 w-32">Chi Phí</th>
+                  <th class="px-4 py-3 w-40">Bác Sĩ Khám</th>
+                  <th class="px-4 py-3 w-36">Trạng Thái</th>
+                  <th class="px-4 py-3 text-right w-28">Bệnh Án</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody" class="divide-y divide-outline-variant">
+                <!-- History Row 1 -->
+                <tr class="hover:bg-surface-container-low transition-colors" data-icd="respiratory" data-status="signed">
+                  <td class="px-4 py-3 font-mono font-bold text-primary">EMR-2026-085</td>
+                  <td class="px-4 py-3 font-mono text-on-surface-variant">21/08/2026 08:30</td>
+                  <td class="px-4 py-3">
+                    <div class="font-bold text-on-surface">Phạm Quốc Huy</div>
+                    <div class="text-[10px] text-on-surface-variant font-mono">BN-2026-085 • 42T • Nam</div>
+                  </td>
+                  <td class="px-4 py-3">
+                    <div class="font-semibold text-on-surface">Viêm mũi họng cấp tính</div>
+                    <span class="inline-block font-mono text-[10px] bg-primary-fixed text-primary px-1.5 py-0.5 rounded font-bold">ICD-10: J00</span>
+                  </td>
+                  <td class="px-4 py-3 font-bold text-primary font-mono">150.000 ₫</td>
+                  <td class="px-4 py-3 text-on-surface font-medium">BS. Nguyễn Minh Tuấn</td>
+                  <td class="px-4 py-3">
+                    <span class="bg-primary-fixed/60 text-primary text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                      <span class="material-symbols-outlined text-xs" data-icon="verified">verified</span>
+                      Đã Ký Số
+                    </span>
+                  </td>
+                  <td class="px-4 py-3 text-right">
+                    <button onclick="showToast('📄 Đang mở bệnh án điện tử EMR-2026-085 đã ký số...')" class="bg-surface-container hover:bg-primary hover:text-on-primary text-primary px-2.5 py-1 rounded-md text-xs font-bold transition-all shadow-2xs">
+                      Mở PDF
+                    </button>
+                  </td>
+                </tr>
+
+                <!-- History Row 2 -->
+                <tr class="hover:bg-surface-container-low transition-colors" data-icd="cardio" data-status="signed">
+                  <td class="px-4 py-3 font-mono font-bold text-primary">EMR-2026-081</td>
+                  <td class="px-4 py-3 font-mono text-on-surface-variant">20/08/2026 15:45</td>
+                  <td class="px-4 py-3">
+                    <div class="font-bold text-on-surface">Đỗ Văn Minh</div>
+                    <div class="text-[10px] text-on-surface-variant font-mono">BN-2026-081 • 58T • Nam</div>
+                  </td>
+                  <td class="px-4 py-3">
+                    <div class="font-semibold text-on-surface">Tăng huyết áp vô căn (Nguyên phát)</div>
+                    <span class="inline-block font-mono text-[10px] bg-primary-fixed text-primary px-1.5 py-0.5 rounded font-bold">ICD-10: I10</span>
+                  </td>
+                  <td class="px-4 py-3 font-bold text-primary font-mono">200.000 ₫</td>
+                  <td class="px-4 py-3 text-on-surface font-medium">BS. Nguyễn Minh Tuấn</td>
+                  <td class="px-4 py-3">
+                    <span class="bg-primary-fixed/60 text-primary text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                      <span class="material-symbols-outlined text-xs" data-icon="verified">verified</span>
+                      Đã Ký Số
+                    </span>
+                  </td>
+                  <td class="px-4 py-3 text-right">
+                    <button onclick="showToast('📄 Đang mở bệnh án điện tử EMR-2026-081 đã ký số...')" class="bg-surface-container hover:bg-primary hover:text-on-primary text-primary px-2.5 py-1 rounded-md text-xs font-bold transition-all shadow-2xs">
+                      Mở PDF
+                    </button>
+                  </td>
+                </tr>
+
+                <!-- History Row 3 -->
+                <tr class="hover:bg-surface-container-low transition-colors" data-icd="endocrine" data-status="signed">
+                  <td class="px-4 py-3 font-mono font-bold text-primary">EMR-2026-079</td>
+                  <td class="px-4 py-3 font-mono text-on-surface-variant">19/08/2026 10:15</td>
+                  <td class="px-4 py-3">
+                    <div class="font-bold text-on-surface">Nguyễn Hoàng Long</div>
+                    <div class="text-[10px] text-on-surface-variant font-mono">BN-2026-091 • 52T • Nam</div>
+                  </td>
+                  <td class="px-4 py-3">
+                    <div class="font-semibold text-on-surface">Đái tháo đường Type 2 không phụ thuộc Insulin</div>
+                    <span class="inline-block font-mono text-[10px] bg-primary-fixed text-primary px-1.5 py-0.5 rounded font-bold">ICD-10: E11</span>
+                  </td>
+                  <td class="px-4 py-3 font-bold text-primary font-mono">200.000 ₫</td>
+                  <td class="px-4 py-3 text-on-surface font-medium">BS. Lê Quang Hùng</td>
+                  <td class="px-4 py-3">
+                    <span class="bg-primary-fixed/60 text-primary text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                      <span class="material-symbols-outlined text-xs" data-icon="verified">verified</span>
+                      Đã Ký Số
+                    </span>
+                  </td>
+                  <td class="px-4 py-3 text-right">
+                    <button onclick="showToast('📄 Đang mở bệnh án điện tử EMR-2026-079 đã ký số...')" class="bg-surface-container hover:bg-primary hover:text-on-primary text-primary px-2.5 py-1 rounded-md text-xs font-bold transition-all shadow-2xs">
+                      Mở PDF
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </main>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Danh Sách Bệnh Nhân — MediAI Assist</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary": "#004ac6",
+            "primary-container": "#2563eb",
+            "primary-fixed": "#dbe1ff",
+            "on-primary": "#ffffff",
+            "on-primary-container": "#eeefff",
+            "surface": "#f8f9ff",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-low": "#eff4ff",
+            "surface-container": "#e5eeff",
+            "surface-container-high": "#dce9ff",
+            "on-surface": "#0b1c30",
+            "on-surface-variant": "#434655",
+            "secondary": "#565e74",
+            "secondary-container": "#dae2fd",
+            "on-secondary-container": "#5c647a",
+            "outline": "#737686",
+            "outline-variant": "#c3c6d7",
+            "error": "#ba1a1a",
+            "error-container": "#ffdad6"
+          },
+          "fontFamily": {
+            "body-md": ["Roboto", "sans-serif"]
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #c3c6d7; border-radius: 4px; }
+  </style>
+</head>
+
+<body class="bg-surface text-on-surface font-body-md min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-surface-container-lowest border-b border-outline-variant shadow-sm px-6 h-16 flex items-center justify-between sticky top-0 z-30">
+    <div class="flex items-center gap-3">
+      <a href="/doctor" class="flex items-center gap-2 text-primary font-bold text-base hover:opacity-90">
+        <span class="material-symbols-outlined text-2xl" data-icon="medical_services">medical_services</span>
+        <span>MediAI Assist</span>
+      </a>
+      <span class="text-xs px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-medium">Quản Lý Bệnh Nhân</span>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <a href="/doctor" class="text-xs font-bold text-on-surface-variant hover:text-primary flex items-center gap-1">
+        <span class="material-symbols-outlined text-base" data-icon="arrow_back">arrow_back</span>
+        Quay lại Bàn Khám
+      </a>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-6xl w-full mx-auto p-6 flex-1 flex flex-col gap-6">
+    
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div>
+        <h1 class="text-xl font-bold text-on-surface">Danh Mục Hồ Sơ Bệnh Nhân</h1>
+        <p class="text-xs text-on-surface-variant mt-1">Tra cứu thông tin hành chính, tiền sử dị ứng và toàn bộ lịch sử các ca khám số hóa</p>
+      </div>
+
+      <div class="flex items-center gap-3 w-full sm:w-auto">
+        <div class="relative flex-1 sm:w-72">
+          <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm" data-icon="search">search</span>
+          <input id="searchInput" oninput="filterPatients(this.value)" class="pl-9 pr-4 py-2 bg-surface-container-lowest text-xs rounded-full border border-outline-variant focus:ring-2 focus:ring-primary w-full" placeholder="Tìm theo tên, SĐT, Mã BN..." type="text"/>
+        </div>
+      </div>
+    </div>
+
+    <!-- Patients Table Card -->
+    <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-sm overflow-hidden flex-1 flex flex-col">
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs text-left">
+          <thead class="bg-surface-container-low text-on-surface-variant uppercase font-bold text-[11px] border-b border-outline-variant">
+            <tr>
+              <th class="px-6 py-3.5">Mã Hồ Sơ</th>
+              <th class="px-6 py-3.5">Họ và Tên Bệnh Nhân</th>
+              <th class="px-6 py-3.5">Tuổi & Giới Tính</th>
+              <th class="px-6 py-3.5">Số Điện Thoại</th>
+              <th class="px-6 py-3.5">Tiền Sử Dị Ứng</th>
+              <th class="px-6 py-3.5 text-right">Chi Tiết Bệnh Án</th>
+            </tr>
+          </thead>
+          <tbody id="patientTableBody" class="divide-y divide-outline-variant">
+            <!-- Row 1 -->
+            <tr class="hover:bg-surface-container-low transition-colors">
+              <td class="px-6 py-4 font-mono font-bold text-primary">BN-2026-089</td>
+              <td class="px-6 py-4">
+                <div class="font-bold text-on-surface text-sm">Lê Văn A</div>
+                <div class="text-[11px] text-on-surface-variant">Hà Nội</div>
+              </td>
+              <td class="px-6 py-4 text-on-surface-variant">48 tuổi • Nam</td>
+              <td class="px-6 py-4 text-on-surface-variant font-mono">0912.345.678</td>
+              <td class="px-6 py-4">
+                <span class="bg-error-container text-error text-[11px] font-bold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                  🚨 Penicillin
+                </span>
+              </td>
+              <td class="px-6 py-4 text-right">
+                <a href="/doctor" class="bg-primary hover:bg-primary-container text-on-primary font-bold text-xs px-3.5 py-1.5 rounded-lg inline-flex items-center gap-1 shadow-sm">
+                  <span>Mở Hồ Sơ</span>
+                  <span class="material-symbols-outlined text-xs" data-icon="arrow_forward">arrow_forward</span>
+                </a>
+              </td>
+            </tr>
+
+            <!-- Row 2 -->
+            <tr class="hover:bg-surface-container-low transition-colors">
+              <td class="px-6 py-4 font-mono font-bold text-primary">BN-2026-090</td>
+              <td class="px-6 py-4">
+                <div class="font-bold text-on-surface text-sm">Trần Thị Mai</div>
+                <div class="text-[11px] text-on-surface-variant">TP. Hồ Chí Minh</div>
+              </td>
+              <td class="px-6 py-4 text-on-surface-variant">36 tuổi • Nữ</td>
+              <td class="px-6 py-4 text-on-surface-variant font-mono">0988.112.233</td>
+              <td class="px-6 py-4 text-on-surface-variant">Không ghi nhận</td>
+              <td class="px-6 py-4 text-right">
+                <a href="/doctor" class="bg-primary hover:bg-primary-container text-on-primary font-bold text-xs px-3.5 py-1.5 rounded-lg inline-flex items-center gap-1 shadow-sm">
+                  <span>Mở Hồ Sơ</span>
+                  <span class="material-symbols-outlined text-xs" data-icon="arrow_forward">arrow_forward</span>
+                </a>
+              </td>
+            </tr>
+
+            <!-- Row 3 -->
+            <tr class="hover:bg-surface-container-low transition-colors">
+              <td class="px-6 py-4 font-mono font-bold text-primary">BN-2026-091</td>
+              <td class="px-6 py-4">
+                <div class="font-bold text-on-surface text-sm">Nguyễn Hoàng Long</div>
+                <div class="text-[11px] text-on-surface-variant">Đà Nẵng</div>
+              </td>
+              <td class="px-6 py-4 text-on-surface-variant">52 tuổi • Nam</td>
+              <td class="px-6 py-4 text-on-surface-variant font-mono">0903.998.877</td>
+              <td class="px-6 py-4">
+                <span class="bg-error-container text-error text-[11px] font-bold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                  🚨 Aspirin
+                </span>
+              </td>
+              <td class="px-6 py-4 text-right">
+                <a href="/doctor" class="bg-primary hover:bg-primary-container text-on-primary font-bold text-xs px-3.5 py-1.5 rounded-lg inline-flex items-center gap-1 shadow-sm">
+                  <span>Mở Hồ Sơ</span>
+                  <span class="material-symbols-outlined text-xs" data-icon="arrow_forward">arrow_forward</span>
+                </a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    function filterPatients(query) {
+      const rows = document.querySelectorAll('#patientTableBody tr');
+      const q = query.toLowerCase().trim();
+      rows.forEach(r => {
+        const text = r.textContent.toLowerCase();
+        r.style.display = text.includes(q) ? '' : 'none';
+      });
+    }
+  </script>
+</body>
+</html>

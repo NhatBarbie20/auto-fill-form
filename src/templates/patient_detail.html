@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Chi Tiết Hồ Sơ Bệnh Nhân — MediAI Assist</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary": "#004ac6",
+            "primary-container": "#2563eb",
+            "primary-fixed": "#dbe1ff",
+            "on-primary": "#ffffff",
+            "on-primary-container": "#eeefff",
+            "surface": "#f8f9ff",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-low": "#eff4ff",
+            "surface-container": "#e5eeff",
+            "surface-container-high": "#dce9ff",
+            "on-surface": "#0b1c30",
+            "on-surface-variant": "#434655",
+            "secondary": "#565e74",
+            "secondary-container": "#dae2fd",
+            "on-secondary-container": "#5c647a",
+            "outline": "#737686",
+            "outline-variant": "#c3c6d7",
+            "error": "#ba1a1a",
+            "error-container": "#ffdad6"
+          },
+          "fontFamily": {
+            "body-md": ["Roboto", "sans-serif"]
+          }
+        }
+      }
+    }
+  </script>
+</head>
+
+<body class="bg-surface text-on-surface font-body-md min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-surface-container-lowest border-b border-outline-variant shadow-sm px-6 h-16 flex items-center justify-between sticky top-0 z-30">
+    <div class="flex items-center gap-3">
+      <a href="/patients" class="flex items-center gap-2 text-primary font-bold text-base hover:opacity-90">
+        <span class="material-symbols-outlined text-2xl" data-icon="medical_services">medical_services</span>
+        <span>MediAI Assist</span>
+      </a>
+      <span class="text-xs px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-medium">Bệnh Án Điện Tử</span>
+    </div>
+
+    <a href="/doctor" class="text-xs font-bold text-on-surface-variant hover:text-primary flex items-center gap-1">
+      <span class="material-symbols-outlined text-base" data-icon="arrow_back">arrow_back</span>
+      Về Bàn Khám Bác Sĩ
+    </a>
+  </header>
+
+  <!-- Container -->
+  <main class="max-w-4xl w-full mx-auto p-6 flex-1 flex flex-col gap-6">
+    
+    <!-- Patient Info Card -->
+    <div class="bg-surface-container-lowest border border-outline-variant rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div class="flex items-center gap-4">
+        <div class="w-14 h-14 rounded-2xl bg-primary text-on-primary font-bold text-xl flex items-center justify-center shadow-sm">
+          BN
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-bold text-on-surface">Lê Văn A</h1>
+            <span class="bg-primary-fixed text-on-primary-fixed font-mono text-xs font-bold px-2 py-0.5 rounded-md">BN-2026-089</span>
+          </div>
+          <div class="text-xs text-on-surface-variant mt-1">48 tuổi • Nam • Sinh ngày: 12/05/1978 • SĐT: 0912.345.678 (Hà Nội)</div>
+        </div>
+      </div>
+
+      <div class="flex flex-col items-start sm:items-end gap-1">
+        <span class="bg-error-container text-error text-xs font-bold px-3 py-1 rounded-full">🚨 Dị ứng: Penicillin</span>
+        <span class="text-[11px] text-on-surface-variant">BHYT: DN-4-01-23-4567890</span>
+      </div>
+    </div>
+
+    <!-- Medical History Timeline -->
+    <div class="bg-surface-container-lowest border border-outline-variant rounded-2xl p-6 shadow-sm flex flex-col gap-4">
+      <h2 class="text-sm font-bold text-primary flex items-center gap-2">
+        <span class="material-symbols-outlined text-lg" data-icon="history">history</span>
+        Lịch Sử Khám Bệnh & Bệnh Án Điện Tử (SOAP Records)
+      </h2>
+
+      <div class="flex flex-col gap-4 border-l-2 border-primary-fixed pl-4 ml-2">
+        <!-- Event 1 -->
+        <div class="bg-surface-container-low p-4 rounded-xl border border-outline-variant flex flex-col gap-2">
+          <div class="flex justify-between items-center text-xs">
+            <span class="font-bold text-primary">21/08/2026 10:03 AM — Khám Bệnh Trực Tiếp</span>
+            <span class="bg-surface-container text-primary font-bold px-2.5 py-0.5 rounded-full text-[11px]">Đang Khám</span>
+          </div>
+          <div class="text-xs text-on-surface"><strong>Chẩn đoán:</strong> J20 - Viêm phế quản cấp / THA</div>
+          <div class="text-xs text-on-surface-variant"><strong>Bác sĩ khám:</strong> BS. Nguyễn Minh Tuấn</div>
+          <div class="text-xs text-on-surface-variant"><strong>Lý do khám:</strong> Tức ngực và ho dai dẳng 3 ngày</div>
+        </div>
+
+        <!-- Event 2 -->
+        <div class="bg-surface-container-low p-4 rounded-xl border border-outline-variant flex flex-col gap-2">
+          <div class="flex justify-between items-center text-xs">
+            <span class="font-bold text-on-surface-variant">14/05/2026 09:15 AM — Tái Khám Định Kỳ</span>
+            <span class="bg-surface-container text-on-surface-variant font-bold px-2.5 py-0.5 rounded-full text-[11px]">Đã Hoàn Tất</span>
+          </div>
+          <div class="text-xs text-on-surface"><strong>Chẩn đoán:</strong> I10 - Tăng huyết áp vô căn (nguyên phát)</div>
+          <div class="text-xs text-on-surface-variant"><strong>Bác sĩ khám:</strong> BS. Nguyễn Minh Tuấn</div>
+          <div class="text-xs text-on-surface-variant"><strong>Kê đơn:</strong> Amlodipine 5mg (30 viên - 1 viên/ngày)</div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</body>
+</html>

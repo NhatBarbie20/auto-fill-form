@@ -1,0 +1,339 @@
+<!-- Modal "Thêm Lượt Mới / Bệnh Nhân Mới" (Comprehensive Intake Modal) -->
+  <div id="modalComprehensiveIntake" style="display: none;" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant max-w-4xl w-full max-h-[92vh] shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      
+      <!-- Modal Header -->
+      <div class="bg-surface-container-low px-6 py-3.5 border-b border-outline-variant flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-primary text-on-primary flex items-center justify-center font-bold text-sm">
+            <span class="material-symbols-outlined text-lg" data-icon="person_add">person_add</span>
+          </div>
+          <div>
+            <h3 id="intakeModalTitle" class="text-sm font-bold text-on-surface">Tiếp Đón Bệnh Nhân & Thêm Ca Khám Mới</h3>
+            <div class="text-[11px] text-on-surface-variant">Điền thông tin hành chính, chỉ số sinh hiệu và chi phí khám</div>
+          </div>
+        </div>
+        <button onclick="closeModal('modalComprehensiveIntake')" class="text-outline hover:text-on-surface p-1 rounded-full hover:bg-surface-container">
+          <span class="material-symbols-outlined text-lg">close</span>
+        </button>
+      </div>
+
+      <!-- Modal Body (Scrollable Form with Sections) -->
+      <div class="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
+        
+        <!-- SECTION 1: THÔNG TIN BỆNH NHÂN -->
+        <div class="bg-surface-container-low/60 border border-outline-variant rounded-xl p-4 space-y-3.5">
+          <div class="flex items-center gap-2 font-bold text-primary text-xs uppercase tracking-wider">
+            <span class="material-symbols-outlined text-base">badge</span>
+            1. Thông Tin Bệnh Nhân
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <!-- Họ và tên -->
+            <div class="sm:col-span-2">
+              <label class="font-bold text-on-surface block mb-1">Họ và tên <span class="text-error">*</span></label>
+              <input id="inp_pat_name" required type="text" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs uppercase placeholder:normal-case font-bold text-on-surface focus:ring-1 focus:ring-primary" placeholder="Nhập họ và tên hoặc số điện thoại để tìm kiếm..."/>
+              <p class="text-[10px] text-outline mt-0.5">* Họ và tên phải chứa ít nhất 2 ký tự</p>
+            </div>
+
+            <!-- Giới tính -->
+            <div>
+              <label class="font-bold text-on-surface block mb-1">Giới tính <span class="text-error">*</span></label>
+              <div class="flex gap-2 h-8">
+                <label class="flex-1 flex items-center justify-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest cursor-pointer hover:border-primary has-checked:border-primary has-checked:bg-primary-fixed has-checked:text-primary font-bold text-xs">
+                  <input type="radio" name="inp_pat_gender" value="Nam" checked class="hidden"/>
+                  <span class="material-symbols-outlined text-sm">male</span>
+                  Nam
+                </label>
+                <label class="flex-1 flex items-center justify-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest cursor-pointer hover:border-primary has-checked:border-primary has-checked:bg-primary-fixed has-checked:text-primary font-bold text-xs">
+                  <input type="radio" name="inp_pat_gender" value="Nữ" class="hidden"/>
+                  <span class="material-symbols-outlined text-sm">female</span>
+                  Nữ
+                </label>
+              </div>
+            </div>
+
+            <!-- Điện thoại -->
+            <div>
+              <label class="font-bold text-on-surface block mb-1">Số điện thoại <span class="text-error">*</span></label>
+              <input id="inp_pat_phone" required type="tel" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs focus:ring-1 focus:ring-primary" placeholder="0988.xxx.xxx"/>
+            </div>
+
+            <!-- Ngày sinh -->
+            <div>
+              <label class="font-bold text-on-surface block mb-1">Ngày sinh (dd/mm/yyyy) <span class="text-error">*</span></label>
+              <input id="inp_pat_dob" required type="date" value="1986-05-14" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs focus:ring-1 focus:ring-primary"/>
+            </div>
+
+            <!-- CCCD -->
+            <div>
+              <label class="font-bold text-on-surface block mb-1">Số CCCD / Định danh</label>
+              <input id="inp_pat_cccd" type="text" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs focus:ring-1 focus:ring-primary" placeholder="001284xxxxxx"/>
+            </div>
+
+            <!-- Email -->
+            <div>
+              <label class="font-bold text-on-surface block mb-1">Email</label>
+              <input id="inp_pat_email" type="email" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs focus:ring-1 focus:ring-primary" placeholder="benhnhan@email.com"/>
+            </div>
+
+            <!-- Nhóm máu -->
+            <div>
+              <label class="font-bold text-on-surface block mb-1">Nhóm máu</label>
+              <select id="inp_pat_blood" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs focus:ring-1 focus:ring-primary">
+                <option value="Chưa rõ">Chọn nhóm máu</option>
+                <option value="O+">O+ (Phổ biến)</option>
+                <option value="A+">A+</option>
+                <option value="B+">B+</option>
+                <option value="AB+">AB+</option>
+                <option value="O-">O- (Hiếm)</option>
+                <option value="A-">A-</option>
+                <option value="B-">B-</option>
+                <option value="AB-">AB-</option>
+              </select>
+            </div>
+
+            <!-- Mã BHYT -->
+            <div>
+              <label class="font-bold text-on-surface block mb-1">Mã thẻ BHYT</label>
+              <input id="inp_pat_bhyt" type="text" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs uppercase font-mono" placeholder="DN-4-01-23-4567890"/>
+            </div>
+
+            <!-- Nghề nghiệp -->
+            <div>
+              <label class="font-bold text-on-surface block mb-1">Nghề nghiệp</label>
+              <input id="inp_pat_job" type="text" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs" placeholder="Kỹ sư, Giáo viên, Tự do..."/>
+            </div>
+
+            <!-- Dân tộc -->
+            <div>
+              <label class="font-bold text-on-surface block mb-1">Dân tộc</label>
+              <input id="inp_pat_ethnic" type="text" value="Kinh" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs"/>
+            </div>
+
+            <!-- Quốc gia -->
+            <div>
+              <label class="font-bold text-on-surface block mb-1">Quốc gia</label>
+              <input id="inp_pat_country" type="text" value="Việt Nam" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs"/>
+            </div>
+
+            <!-- Tỉnh / Thành phố -->
+            <div>
+              <label class="font-bold text-on-surface block mb-1">Tỉnh / Thành phố <span class="text-error">*</span></label>
+              <select id="inp_pat_city" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs focus:ring-1 focus:ring-primary">
+                <option value="Hà Nội">Hà Nội</option>
+                <option value="TP. Hồ Chí Minh">TP. Hồ Chí Minh</option>
+                <option value="Đà Nẵng">Đà Nẵng</option>
+                <option value="Hải Phòng">Hải Phòng</option>
+                <option value="Cần Thơ">Cần Thơ</option>
+                <option value="Quảng Ninh">Quảng Ninh</option>
+                <option value="Bình Dương">Bình Dương</option>
+                <option value="Đồng Nai">Đồng Nai</option>
+                <option value="Khác">Tỉnh thành khác</option>
+              </select>
+            </div>
+
+            <!-- Phường / Xã -->
+            <div>
+              <label class="font-bold text-on-surface block mb-1">Phường / Xã / Quận</label>
+              <input id="inp_pat_ward" type="text" placeholder="Phường Dịch Vọng Hậu, Q. Cầu Giấy" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs"/>
+            </div>
+
+            <!-- Địa chỉ chi tiết -->
+            <div>
+              <label class="font-bold text-on-surface block mb-1">Địa chỉ chi tiết (Số nhà, đường)</label>
+              <input id="inp_pat_address" type="text" placeholder="Số 18, ngõ 86 đường Trần Thái Tông" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs"/>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 2: THÔNG TIN NGƯỜI THÂN -->
+        <div class="bg-surface-container-low/60 border border-outline-variant rounded-xl p-4 space-y-3.5">
+          <div class="flex items-center gap-2 font-bold text-primary text-xs uppercase tracking-wider">
+            <span class="material-symbols-outlined text-base">family_restroom</span>
+            2. Thông Tin Người Thân / Liên Hệ Khẩn Cấp
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="font-bold text-on-surface-variant block mb-1">Họ và tên người thân</label>
+              <input id="inp_rel_name" type="text" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs uppercase placeholder:normal-case" placeholder="Nhập tên người thân..."/>
+            </div>
+
+            <div>
+              <label class="font-bold text-on-surface-variant block mb-1">Điện thoại người thân</label>
+              <input id="inp_rel_phone" type="tel" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs" placeholder="0912.xxx.xxx"/>
+            </div>
+
+            <div>
+              <label class="font-bold text-on-surface-variant block mb-1">Mối quan hệ</label>
+              <select id="inp_rel_relation" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs">
+                <option value="Vợ/Chồng">Vợ / Chồng</option>
+                <option value="Bố/Mẹ">Bố / Mẹ</option>
+                <option value="Con">Con cái</option>
+                <option value="Anh/Chị/Em">Anh / Chị / Em</option>
+                <option value="Người giám hộ">Người giám hộ</option>
+                <option value="Khác">Khác</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="font-bold text-on-surface-variant block mb-1">Ngày sinh người thân</label>
+              <input id="inp_rel_dob" type="date" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs"/>
+            </div>
+
+            <div>
+              <label class="font-bold text-on-surface-variant block mb-1">Giới tính</label>
+              <select id="inp_rel_gender" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs">
+                <option value="Nam">Nam</option>
+                <option value="Nữ">Nữ</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="font-bold text-on-surface-variant block mb-1">Địa chỉ người thân</label>
+              <input id="inp_rel_address" type="text" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs" placeholder="Cùng địa chỉ hoặc nhập mới..."/>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 3: THÔNG TIN NHẬN BỆNH & CHI PHÍ KHÁM -->
+        <div class="bg-surface-container-low/60 border border-outline-variant rounded-xl p-4 space-y-3.5">
+          <div class="flex items-center gap-2 font-bold text-primary text-xs uppercase tracking-wider">
+            <span class="material-symbols-outlined text-base">clinical_notes</span>
+            3. Thông Tin Nhận Bệnh & Chi Phí Khám
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="font-bold text-on-surface block mb-1">Ngày khám <span class="text-error">*</span></label>
+              <input id="inp_exam_date" type="date" value="2026-08-21" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs font-semibold"/>
+            </div>
+
+            <div>
+              <label class="font-bold text-on-surface block mb-1">Giờ khám <span class="text-error">*</span></label>
+              <input id="inp_exam_time" type="time" value="17:15" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs font-semibold"/>
+            </div>
+
+            <!-- Clean "Chi phí khám" Field -->
+            <div>
+              <label class="font-bold text-on-surface block mb-1">Chi phí khám <span class="text-error">*</span></label>
+              <select id="inp_exam_fee" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs font-bold text-primary">
+                <option value="150.000 ₫">Khám Chuyên Khoa (150.000 ₫)</option>
+                <option value="200.000 ₫">Khám Bác Sĩ Chuyên Sâu (200.000 ₫)</option>
+                <option value="300.000 ₫">Khám VIP Theo Yêu Cầu (300.000 ₫)</option>
+                <option value="0 ₫">Mặc định / Miễn phí (0 ₫)</option>
+              </select>
+            </div>
+
+            <div class="sm:col-span-3">
+              <label class="font-bold text-on-surface block mb-1">Lý do khám bệnh</label>
+              <input id="inp_exam_reason" type="text" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs focus:ring-1 focus:ring-primary" placeholder="Ví dụ: Tức ngực, sốt nhẹ, ho kéo dài 3 ngày..."/>
+            </div>
+
+            <div class="sm:col-span-3">
+              <label class="font-bold text-on-surface-variant block mb-1">Triệu chứng ban đầu</label>
+              <textarea id="inp_exam_symptoms" rows="2" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs resize-none focus:ring-1 focus:ring-primary" placeholder="Mô tả cụ thể triệu chứng bệnh nhân khai báo lúc tiếp đón..."></textarea>
+            </div>
+
+            <div class="sm:col-span-3">
+              <label class="font-bold text-on-surface-variant block mb-1">Ghi chú lượt khám</label>
+              <input id="inp_exam_note" type="text" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs" placeholder="Ghi chú thêm cho Bác sĩ (ví dụ: Bệnh nhân đi lại khó khăn, cần ưu tiên)..."/>
+            </div>
+
+            <div class="sm:col-span-3">
+              <label class="font-bold text-error block mb-1">Tiền sử dị ứng thuốc</label>
+              <input id="inp_exam_allergy" type="text" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs text-error font-medium" placeholder="Ví dụ: Dị ứng Penicillin, Aspirin... (hoặc Không có)"/>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 4: CHỈ SỐ SINH HIỆU (VITALS) -->
+        <div class="bg-surface-container-low/60 border border-outline-variant rounded-xl p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2 font-bold text-primary text-xs uppercase tracking-wider">
+              <span class="material-symbols-outlined text-base">vital_signs</span>
+              4. Chỉ Số Sinh Hiệu Ban Đầu
+            </div>
+            <span class="text-[10px] text-outline">Đo tại quầy tiếp đón / điều dưỡng</span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <label class="font-bold text-on-surface-variant block mb-1">Chiều cao (cm)</label>
+              <input id="inp_vit_height" oninput="calculateBMI()" type="number" step="0.5" placeholder="168" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs font-semibold"/>
+            </div>
+
+            <div>
+              <label class="font-bold text-on-surface-variant block mb-1">Cân nặng (kg)</label>
+              <input id="inp_vit_weight" oninput="calculateBMI()" type="number" step="0.5" placeholder="65" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs font-semibold"/>
+            </div>
+
+            <div>
+              <label class="font-bold text-on-surface-variant block mb-1">Chỉ số BMI (kg/m²)</label>
+              <input id="inp_vit_bmi" readonly type="text" value="23.0 (Bình thường)" class="w-full bg-surface-container rounded-lg border-outline-variant py-1.5 px-3 text-xs font-bold text-primary"/>
+            </div>
+
+            <div>
+              <label class="font-bold text-on-surface-variant block mb-1">Nhiệt độ (°C)</label>
+              <input id="inp_vit_temp" type="number" step="0.1" value="36.8" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs font-semibold"/>
+            </div>
+
+            <div>
+              <label class="font-bold text-on-surface-variant block mb-1">Huyết áp Tâm Thu (mmHg)</label>
+              <input id="inp_vit_bp_sys" type="number" value="125" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs font-bold text-primary"/>
+            </div>
+
+            <div>
+              <label class="font-bold text-on-surface-variant block mb-1">Huyết áp Tâm Trương (mmHg)</label>
+              <input id="inp_vit_bp_dia" type="number" value="80" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs font-bold text-primary"/>
+            </div>
+
+            <div>
+              <label class="font-bold text-on-surface-variant block mb-1">Mạch (Nhịp tim / phút)</label>
+              <input id="inp_vit_hr" type="number" value="78" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs font-semibold"/>
+            </div>
+
+            <div>
+              <label class="font-bold text-on-surface-variant block mb-1">SpO2 (%)</label>
+              <input id="inp_vit_spo2" type="number" value="98" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs font-bold text-primary"/>
+            </div>
+
+            <div>
+              <label class="font-bold text-on-surface-variant block mb-1">Nhịp thở (Lần/phút)</label>
+              <input id="inp_vit_rr" type="number" value="18" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs font-semibold"/>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="bg-surface-container-low px-6 py-3 border-t border-outline-variant flex items-center justify-between shrink-0">
+        <button type="button" onclick="closeModal('modalComprehensiveIntake')" class="px-4 py-2 rounded-lg border border-outline text-xs font-bold hover:bg-surface-container text-on-surface-variant">
+          Hủy Bỏ
+        </button>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- 1. Lưu Hồ Sơ (Quản lý bệnh nhân) -->
+          <button type="button" onclick="submitComprehensiveIntake('save_only')" class="px-4 py-2 rounded-lg border border-outline-variant hover:border-primary text-on-surface text-xs font-bold hover:bg-surface-container transition-colors flex items-center gap-1.5 shadow-2xs">
+            <span class="material-symbols-outlined text-sm text-primary">save</span>
+            <span>Lưu Hồ Sơ</span>
+          </button>
+
+          <!-- 2. Lưu Vào Hàng Đợi -->
+          <button type="button" onclick="submitComprehensiveIntake('queue')" class="px-4.5 py-2 rounded-lg border border-primary text-primary text-xs font-bold hover:bg-primary-fixed transition-colors flex items-center gap-1.5 shadow-2xs">
+            <span class="material-symbols-outlined text-sm">playlist_add</span>
+            <span>Lưu Vào Hàng Đợi</span>
+          </button>
+          
+          <!-- 3. Vào Khám Ngay -->
+          <button type="button" onclick="submitComprehensiveIntake('exam_now')" class="px-5 py-2 rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-container shadow-xs flex items-center gap-1.5 transition-all active:scale-95">
+            <span class="material-symbols-outlined text-sm">stethoscope</span>
+            <span>Vào Khám Ngay</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>

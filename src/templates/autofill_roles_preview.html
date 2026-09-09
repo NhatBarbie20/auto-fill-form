@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Trình Trực Quan & Auto-Fill Đa Vai Trò — MediAI Assist</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary": "#004ac6",
+            "primary-container": "#2563eb",
+            "primary-fixed": "#dbe1ff",
+            "on-primary": "#ffffff",
+            "on-primary-container": "#eeefff",
+            "surface": "#f8f9ff",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-low": "#eff4ff",
+            "surface-container": "#e5eeff",
+            "surface-container-high": "#dce9ff",
+            "on-surface": "#0b1c30",
+            "on-surface-variant": "#434655",
+            "secondary": "#565e74",
+            "secondary-container": "#dae2fd",
+            "on-secondary-container": "#5c647a",
+            "outline": "#737686",
+            "outline-variant": "#c3c6d7",
+            "error": "#ba1a1a",
+            "error-container": "#ffdad6"
+          },
+          "fontFamily": {
+            "body-md": ["Roboto", "sans-serif"]
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    .ai-glow { box-shadow: 0 0 12px rgba(37, 99, 235, 0.2); border-color: #2563eb !important; }
+    .waveform-bar { width: 4px; background-color: #004ac6; border-radius: 2px; height: 8px; transition: height 0.15s ease; }
+    .waveform-bar.active { animation: pulse 1.2s infinite ease-in-out alternate; }
+    @keyframes pulse { 0% { transform: scaleY(0.25); opacity: 0.6; } 100% { transform: scaleY(1); opacity: 1; } }
+    .waveform-bar:nth-child(even) { animation-delay: 0.15s; }
+    .waveform-bar:nth-child(3n) { animation-delay: 0.35s; }
+    .waveform-bar:nth-child(4n) { animation-delay: 0.55s; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #c3c6d7; border-radius: 4px; }
+    .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+    .toast-item { background: #0b1c30; color: #ffffff; padding: 10px 18px; border-radius: 9999px; font-size: 13px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2); display: flex; align-items: center; gap: 8px; animation: slideUp 0.3s ease forwards; }
+    @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  </style>
+</head>
+
+<body class="bg-surface text-on-surface font-body-md min-h-screen flex flex-col overflow-hidden h-screen">
+
+  <!-- Top Technical Header -->
+  <header class="bg-surface-container-lowest border-b border-outline-variant shadow-sm px-6 h-16 flex items-center justify-between shrink-0 z-40">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-primary text-on-primary flex items-center justify-center font-bold">
+        <span class="material-symbols-outlined text-xl" data-icon="auto_awesome">auto_awesome</span>
+      </div>
+      <div>
+        <div class="text-sm font-bold text-primary flex items-center gap-2">
+          <span>MediAI Assist</span>
+          <span class="text-[10px] bg-primary-fixed text-on-primary-fixed px-2 py-0.5 rounded-full font-bold">Auto-Fill 3.0</span>
+        </div>
+        <div class="text-[11px] text-on-surface-variant">Hệ thống Trợ lý Y khoa & Tự động hóa Bệnh án Điện tử</div>
+      </div>
+    </div>
+
+    <!-- Role Simulator Switcher -->
+    <div class="flex items-center bg-surface-container p-1 rounded-xl border border-outline-variant">
+      <button onclick="switchRole('doctor')" id="btnRoleDoctor" class="role-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-surface-container-lowest text-primary shadow-sm flex items-center gap-1.5 transition-all">
+        <span class="material-symbols-outlined text-sm" data-icon="stethoscope">stethoscope</span>
+        <span>Bác Sĩ</span>
+      </button>
+      <button onclick="switchRole('assistant')" id="btnRoleAssistant" class="role-btn px-3 py-1.5 rounded-lg text-xs font-bold text-on-surface-variant hover:text-on-surface flex items-center gap-1.5 transition-all">
+        <span class="material-symbols-outlined text-sm" data-icon="support_agent">support_agent</span>
+        <span>Trợ Lý</span>
+      </button>
+      <button onclick="switchRole('admin')" id="btnRoleAdmin" class="role-btn px-3 py-1.5 rounded-lg text-xs font-bold text-on-surface-variant hover:text-on-surface flex items-center gap-1.5 transition-all">
+        <span class="material-symbols-outlined text-sm" data-icon="admin_panel_settings">admin_panel_settings</span>
+        <span>Quản Lý</span>
+      </button>
+    </div>
+
+    <!-- Header Actions -->
+    <div class="flex items-center gap-3">
+      <select id="scenarioSelect" onchange="loadScenario(this.value)" class="bg-surface-container text-xs rounded-lg border-outline-variant py-1.5 px-3">
+        <option value="cardio">🫀 Ca 1: Khám Tim Mạch (Tăng HA, Tức ngực)</option>
+        <option value="ent">👂 Ca 2: Khám Tai Mũi Họng (Viêm họng)</option>
+        <option value="peds">👶 Ca 3: Khám Nhi Khoa (Sốt virus, Ho)</option>
+      </select>
+
+      <button id="btnSimPlay" onclick="toggleSimulation()" class="bg-primary hover:bg-primary-container text-on-primary text-xs font-bold px-4 py-2 rounded-full flex items-center gap-1.5 shadow-sm transition-all">
+        <span id="simIcon" class="material-symbols-outlined text-sm" data-icon="play_arrow">play_arrow</span>
+        <span id="simText">Chạy Mô Phỏng</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Patient Context Banner -->
+  <div class="bg-surface-container-low border-b border-outline-variant px-6 py-2 flex items-center justify-between text-xs shrink-0">
+    <div class="flex items-center gap-3">
+      <span class="font-bold text-on-surface" id="pName">BN. Lê Văn A (48 tuổi - Nam)</span>
+      <span class="text-outline">|</span>
+      <span>Mã: <strong class="font-mono text-primary" id="pCode">BN-2026-089</strong></span>
+      <span class="text-outline">|</span>
+      <span class="bg-error-container text-error px-2 py-0.5 rounded-full font-bold text-[11px]" id="pAllergy">🚨 Dị ứng Penicillin</span>
+    </div>
+    <div class="flex items-center gap-3">
+      <span class="bg-surface-container text-primary font-bold px-2.5 py-0.5 rounded-full text-[11px]">⚡ HA: 130/85 | Mạch: 88 | SpO2: 98%</span>
+      <span id="roleBadgeText" class="font-bold text-primary flex items-center gap-1">
+        <span class="material-symbols-outlined text-sm" data-icon="verified_user">verified_user</span>
+        Quyền: Bác sĩ điều trị
+      </span>
+    </div>
+  </div>
+
+  <!-- Main Canvas 2-Zone Studio -->
+  <main class="flex-1 overflow-hidden p-4 grid grid-cols-1 md:grid-cols-12 gap-4">
+    
+    <!-- Left Zone: Live Audio & Diarized Transcript (5 cols) -->
+    <section class="md:col-span-5 bg-surface-container-lowest rounded-xl border border-outline-variant flex flex-col overflow-hidden shadow-sm">
+      <div class="bg-surface-container-low px-4 py-3 border-b border-outline-variant flex justify-between items-center shrink-0">
+        <h2 class="text-xs font-bold text-on-surface flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-primary text-base" data-icon="mic">mic</span>
+          Hội Thoại Trực Tiếp & Ghi Âm
+        </h2>
+        <span id="recTime" class="font-mono text-xs font-bold text-primary">00:00</span>
+      </div>
+
+      <!-- Waveform Simulation -->
+      <div id="waveformContainer" class="h-20 bg-surface flex items-center justify-center gap-1.5 px-6 border-b border-outline-variant shrink-0">
+        <div class="waveform-bar h-4"></div><div class="waveform-bar h-8"></div><div class="waveform-bar h-12"></div><div class="waveform-bar h-6"></div>
+        <div class="waveform-bar h-16"></div><div class="waveform-bar h-10"></div><div class="waveform-bar h-14"></div><div class="waveform-bar h-5"></div>
+        <div class="waveform-bar h-10"></div><div class="waveform-bar h-16"></div><div class="waveform-bar h-8"></div><div class="waveform-bar h-12"></div>
+        <div class="waveform-bar h-4"></div><div class="waveform-bar h-9"></div><div class="waveform-bar h-14"></div><div class="waveform-bar h-6"></div>
+      </div>
+
+      <!-- Transcript Stream -->
+      <div id="transcriptStream" class="flex-1 overflow-y-auto p-4 flex flex-col gap-3 bg-surface-container-lowest text-xs">
+        <div class="flex gap-2.5">
+          <span class="font-bold text-on-surface w-20 shrink-0">BS. Tuấn:</span>
+          <span class="text-on-surface-variant leading-relaxed">"Chào anh, hôm nay anh thấy trong người thế nào?"</span>
+        </div>
+        <div class="flex gap-2.5">
+          <span class="font-bold text-primary w-20 shrink-0">Bệnh nhân:</span>
+          <span class="text-on-surface bg-surface-container px-3 py-2 rounded-lg ai-glow inline-block leading-relaxed">"Ngực tôi cảm thấy tức và ho dai dẳng 3 ngày nay, bác sĩ ạ."</span>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="bg-surface-container-low px-4 py-2.5 border-t border-outline-variant flex justify-between items-center shrink-0">
+        <button onclick="toggleMic()" id="btnMicToggle" class="px-4 py-1.5 rounded-full bg-error-container text-error text-xs font-bold flex items-center gap-1.5 hover:bg-error hover:text-on-error transition-all">
+          <span class="material-symbols-outlined text-sm" data-icon="mic">mic</span>
+          Bật Micro
+        </button>
+        <button onclick="showToast('📁 Đã nạp file âm thanh mẫu')" class="px-4 py-1.5 rounded-full bg-surface-container text-on-surface text-xs font-bold hover:bg-surface-container-high">
+          Nạp File Âm Thanh
+        </button>
+      </div>
+    </section>
+
+    <!-- Right Zone: Dynamic EMR Form Auto-Fill (7 cols) -->
+    <section class="md:col-span-7 bg-surface-container-lowest rounded-xl border border-outline-variant flex flex-col overflow-hidden shadow-sm">
+      <div class="bg-surface-container-low px-4 py-3 border-b border-outline-variant flex justify-between items-center shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold text-on-surface">MẪU BỆNH ÁN:</span>
+          <select id="formTemplateSelect" onchange="changeTemplate(this.value)" class="bg-surface-container-lowest text-xs rounded-md border-outline-variant py-1 px-2.5 font-bold text-primary">
+            <option value="cardio_standard">📋 Khám Nội Tim Mạch Chuẩn</option>
+            <option value="general_soap">📋 Bệnh Án SOAP Tổng Quát</option>
+            <option value="ent_special">📋 Khám Tai Mũi Họng</option>
+            <option value="pediatrics">📋 Khám Nhi Khoa Lâm Sàng</option>
+          </select>
+        </div>
+        <span class="bg-surface-container text-primary px-2.5 py-0.5 rounded-full text-[11px] font-bold flex items-center gap-1">
+          <span class="material-symbols-outlined text-xs" data-icon="auto_awesome">auto_awesome</span>
+          AI Auto-Fill Sẵn Sàng
+        </span>
+      </div>
+
+      <!-- Form Content -->
+      <div class="flex-1 overflow-y-auto p-4 flex flex-col gap-4 text-xs">
+        <div class="flex flex-col gap-1">
+          <label class="font-bold text-on-surface flex items-center justify-between">
+            <span>1. Lý do đến khám (Chief Complaint)</span>
+            <span class="text-primary text-[10px] font-normal">• AI trích xuất</span>
+          </label>
+          <input id="f_chief_complaint" class="w-full bg-surface-container-lowest border-primary ai-glow rounded-md text-xs py-1.5 px-3" value="Tức ngực và ho dai dẳng"/>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label class="font-bold text-on-surface flex items-center justify-between">
+            <span>2. Bệnh sử chi tiết (HPI)</span>
+            <span class="text-primary text-[10px] font-normal">• AI trích xuất</span>
+          </label>
+          <textarea id="f_hpi" class="w-full bg-surface-container rounded-md border-outline-variant text-xs py-1.5 px-3 resize-none" rows="2">Khởi phát 3 ngày trước, tức sau xương ức nhẹ khi hít sâu, ho khan từng cơn.</textarea>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label class="font-bold text-on-surface">3. Chỉ số sinh hiệu (Vitals)</label>
+          <div class="grid grid-cols-4 gap-2">
+            <div>
+              <label class="text-[10px] text-on-surface-variant">Huyết áp</label>
+              <input id="f_bp" class="w-full bg-surface-container-lowest border-primary ai-glow rounded-md text-xs py-1 px-2 font-bold text-primary" value="130/85"/>
+            </div>
+            <div>
+              <label class="text-[10px] text-on-surface-variant">Nhịp tim</label>
+              <input id="f_heart_rate" class="w-full bg-surface-container rounded-md border-outline-variant text-xs py-1 px-2" value="88 bpm"/>
+            </div>
+            <div>
+              <label class="text-[10px] text-on-surface-variant">SpO2</label>
+              <input id="f_spo2" class="w-full bg-surface-container rounded-md border-outline-variant text-xs py-1 px-2" value="98 %"/>
+            </div>
+            <div>
+              <label class="text-[10px] text-on-surface-variant">Thân nhiệt</label>
+              <input id="f_temp" class="w-full bg-surface-container rounded-md border-outline-variant text-xs py-1 px-2" value="36.8 °C"/>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label class="font-bold text-on-surface">4. Chẩn đoán sơ bộ & ICD-10</label>
+          <input id="f_diagnosis" class="w-full bg-surface-container-lowest border-primary ai-glow rounded-md text-xs py-1.5 px-3" value="J20 - Viêm phế quản cấp / THA"/>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label class="font-bold text-on-surface">5. Kế hoạch điều trị & Đơn thuốc (Plan / Rx)</label>
+          <textarea id="f_treatment" class="w-full bg-surface-container rounded-md border-outline-variant text-xs py-1.5 px-3 resize-none" rows="2">1. Cefuroxime 500mg (14 viên)
+2. Acetylcysteine 200mg (20 gói)</textarea>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="bg-surface-container-low px-4 py-3 border-t border-outline-variant flex justify-between items-center shrink-0">
+        <button onclick="showToast('📄 Đang xuất biên bản khám sang file Word...')" class="px-4 py-1.5 rounded-full border border-outline text-xs font-bold hover:bg-surface-container text-on-surface-variant flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-sm" data-icon="description">description</span>
+          Xuất Word
+        </button>
+
+        <button onclick="showToast('✍️ Bác sĩ đã ký số và hoàn tất ca khám!')" class="px-5 py-1.5 rounded-full bg-primary text-on-primary text-xs font-bold hover:bg-primary-container shadow-sm flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-sm" data-icon="verified">verified</span>
+          Ký Số & Hoàn Tất
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="toastBox" class="toast-container"></div>
+
+  <script>
+    let isSimulating = false;
+    let simInterval = null;
+
+    function switchRole(role) {
+      document.querySelectorAll('.role-btn').forEach(b => {
+        b.classList.remove('bg-surface-container-lowest', 'text-primary', 'shadow-sm');
+        b.classList.add('text-on-surface-variant');
+      });
+
+      const badgeText = document.getElementById('roleBadgeText');
+
+      if (role === 'doctor') {
+        document.getElementById('btnRoleDoctor').classList.add('bg-surface-container-lowest', 'text-primary', 'shadow-sm');
+        document.getElementById('btnRoleDoctor').classList.remove('text-on-surface-variant');
+        badgeText.innerHTML = '<span class="material-symbols-outlined text-sm">verified_user</span> Quyền: Bác sĩ điều trị';
+        showToast('🩺 Đã chuyển sang góc nhìn: Bác Sĩ (Toàn quyền Ký số)');
+      } else if (role === 'assistant') {
+        document.getElementById('btnRoleAssistant').classList.add('bg-surface-container-lowest', 'text-primary', 'shadow-sm');
+        document.getElementById('btnRoleAssistant').classList.remove('text-on-surface-variant');
+        badgeText.innerHTML = '<span class="material-symbols-outlined text-sm">support_agent</span> Quyền: Trợ lý / Scribe (Soạn nháp)';
+        showToast('📋 Đã chuyển sang góc nhìn: Trợ Lý (Soạn nháp & Bàn giao)');
+      } else if (role === 'admin') {
+        document.getElementById('btnRoleAdmin').classList.add('bg-surface-container-lowest', 'text-primary', 'shadow-sm');
+        document.getElementById('btnRoleAdmin').classList.remove('text-on-surface-variant');
+        badgeText.innerHTML = '<span class="material-symbols-outlined text-sm">admin_panel_settings</span> Quyền: Quản lý hệ thống';
+        showToast('👑 Đã chuyển sang góc nhìn: Quản Lý (Giám sát KPI & Mẫu EMR)');
+      }
+    }
+
+    function toggleSimulation() {
+      isSimulating = !isSimulating;
+      const simText = document.getElementById('simText');
+      const simIcon = document.getElementById('simIcon');
+      const bars = document.querySelectorAll('.waveform-bar');
+
+      if (isSimulating) {
+        simText.textContent = 'Dừng Mô Phỏng';
+        simIcon.textContent = 'pause';
+        bars.forEach(b => b.classList.add('active'));
+        showToast('▶️ Đang chạy mô phỏng trích xuất hội thoại trực tiếp...');
+      } else {
+        simText.textContent = 'Chạy Mô Phỏng';
+        simIcon.textContent = 'play_arrow';
+        bars.forEach(b => b.classList.remove('active'));
+        showToast('⏹️ Đã dừng mô phỏng.');
+      }
+    }
+
+    function toggleMic() {
+      const btn = document.getElementById('btnMicToggle');
+      const bars = document.querySelectorAll('.waveform-bar');
+      if (btn.textContent.includes('Bật')) {
+        btn.innerHTML = '<span class="material-symbols-outlined text-sm">mic_off</span> Dừng Micro';
+        btn.classList.add('bg-error', 'text-on-error');
+        btn.classList.remove('bg-error-container', 'text-error');
+        bars.forEach(b => b.classList.add('active'));
+        showToast('🎙️ Micro đang lắng nghe trực tiếp...');
+      } else {
+        btn.innerHTML = '<span class="material-symbols-outlined text-sm">mic</span> Bật Micro';
+        btn.classList.remove('bg-error', 'text-on-error');
+        btn.classList.add('bg-error-container', 'text-error');
+        bars.forEach(b => b.classList.remove('active'));
+        showToast('⏹️ Đã tắt micro.');
+      }
+    }
+
+    function loadScenario(type) {
+      if (type === 'cardio') {
+        document.getElementById('pName').textContent = 'BN. Lê Văn A (48 tuổi - Nam)';
+        document.getElementById('pCode').textContent = 'BN-2026-089';
+        document.getElementById('f_chief_complaint').value = 'Tức ngực trái âm ỉ, ho dai dẳng';
+        document.getElementById('f_diagnosis').value = 'J20 - Viêm phế quản cấp / THA';
+      } else if (type === 'ent') {
+        document.getElementById('pName').textContent = 'BN. Trần Thị Mai (36 tuổi - Nữ)';
+        document.getElementById('pCode').textContent = 'BN-2026-090';
+        document.getElementById('f_chief_complaint').value = 'Đau rát họng, nuốt vướng, khàn tiếng';
+        document.getElementById('f_diagnosis').value = 'J02 - Viêm họng cấp';
+      } else if (type === 'peds') {
+        document.getElementById('pName').textContent = 'BN. Bé Lê Hoàng Nam (6 tuổi - Nam)';
+        document.getElementById('pCode').textContent = 'BN-2026-095';
+        document.getElementById('f_chief_complaint').value = 'Sốt cao 38.5 độ, ho có đờm, quấy khóc';
+        document.getElementById('f_diagnosis').value = 'J06 - Nhiễm khuẩn hô hấp cấp trên';
+      }
+      showToast(`📋 Đã nạp kịch bản mẫu: ${document.getElementById('scenarioSelect').selectedOptions[0].text}`);
+    }
+
+    function changeTemplate(val) {
+      showToast(`📋 Đã chuyển sang mẫu biểu mẫu EMR: ${document.getElementById('formTemplateSelect').selectedOptions[0].text}`);
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      const toast = document.createElement('div');
+      toast.className = 'toast-item';
+      toast.innerHTML = `<span class="material-symbols-outlined text-sm">info</span> <span>${msg}</span>`;
+      box.appendChild(toast);
+      setTimeout(() => toast.remove(), 3500);
+    }
+  </script>
+</body>
+</html>
