@@ -35,13 +35,14 @@ let appointmentsDatabase = [];
  * ==============================================================================
  */
 const DataManager = {
-  // 1. Tải danh sách bệnh nhân EMR
-  async fetchPatients(search = '', gender = 'all', allergy = 'all') {
+  // 1. Tải danh sách bệnh nhân EMR (mặc định chỉ tải hồ sơ đầy đủ)
+  async fetchPatients(search = '', gender = 'all', allergy = 'all', profileStatus = 'complete') {
     try {
       const params = new URLSearchParams();
       if (search) params.append('search', search);
       if (gender && gender !== 'all') params.append('gender', gender);
       if (allergy && allergy !== 'all') params.append('allergy', allergy);
+      if (profileStatus) params.append('profile_status', profileStatus);
 
       const res = await fetch(`/api/v1/patients/?${params.toString()}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -53,6 +54,7 @@ const DataManager = {
           code: p.id,
           name: p.name,
           gender: p.gender,
+          profile_status: p.profile_status || 'complete',
           dob: p.dob,
           age: `${p.age || 40} tuổi`,
           phone: p.phone,
@@ -82,7 +84,7 @@ const DataManager = {
           temp: p.vitals?.temp || '36.8 °C',
           height: p.vitals?.height || '170',
           weight: p.vitals?.weight || '65',
-          bmi: p.vitals?.bmi || '22.5 (Bình thường)',
+          bmi: p.vitals?.bmi || '22.5 - Bình thường',
           encounters_count: p.encounters_count || 0
         };
       });
@@ -144,7 +146,7 @@ const DataManager = {
           fee: e.fee || '150.000 ₫',
           audioDuration: e.audio_duration || '00:00',
           audioPath: e.audio_path,
-          status: e.status === 'signed' ? 'Đã Ký Số' : 'Bản Nháp'
+          status: e.status === 'signed' ? 'Đã ký số' : 'Bản nháp'
         };
         if (existingIdx >= 0) {
           patientHistoryDatabase[pId][existingIdx] = item;

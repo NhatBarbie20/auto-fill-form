@@ -1330,8 +1330,14 @@
             </div>
 
             <!-- Main Continuous Form Canvas -->
-            <div class="flex-1 flex flex-col overflow-hidden bg-surface">
+            <div class="flex-1 flex flex-col overflow-hidden bg-surface relative">
               
+              <!-- AI Floating Status Pill (Chữ Nổi Báo Tiến Trình Điền Bệnh Án) -->
+              <div id="aiFormFloatingPill" class="ai-floating-pill" style="display: none;">
+                <span class="pill-icon material-symbols-outlined">sync</span>
+                <span class="pill-text">Đang điền thông tin...</span>
+              </div>
+
               <!-- Form TopBar with Actions -->
               <div class="bg-surface-container-lowest px-4 py-2 border-b border-outline-variant flex flex-wrap justify-between items-center gap-2 shrink-0 shadow-2xs z-10">
                 <div class="flex items-center gap-2">

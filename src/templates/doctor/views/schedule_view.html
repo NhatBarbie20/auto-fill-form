@@ -5,13 +5,13 @@
           <div>
             <h2 class="text-sm font-bold text-on-surface flex items-center gap-2">
               <span class="material-symbols-outlined text-primary text-base" data-icon="calendar_month">calendar_month</span>
-              Lịch Hẹn Tái Khám & Đặt Chỗ Phòng Khám
+              Lịch hẹn khám
             </h2>
-            <div class="text-xs text-on-surface-variant">Theo dõi lịch hẹn theo ngày, quản lý dời lịch, hủy hẹn và đặt chỗ khám mới</div>
+            <div class="text-xs text-on-surface-variant">Theo dõi lịch hẹn, quản lý dời lịch, hủy hẹn, đặt chỗ khám</div>
           </div>
           <button onclick="openNewAppointmentModal()" class="bg-primary hover:bg-primary-container text-on-primary text-xs font-bold px-3.5 py-2 rounded-lg flex items-center gap-1.5 shadow-xs shrink-0 transition-all cursor-pointer">
             <span class="material-symbols-outlined text-sm" data-icon="add_circle">add_circle</span>
-            Thêm Lịch Hẹn Mới
+            Thêm lịch hẹn
           </button>
         </div>
 
@@ -20,7 +20,7 @@
           <!-- Search Input on LEFT -->
           <div class="relative flex-1 min-w-[220px]">
             <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm" data-icon="search">search</span>
-            <input id="schedFilterSearch" oninput="applyScheduleFilters()" class="pl-9 pr-3 py-1.5 bg-surface-container-lowest text-xs rounded-lg border border-outline-variant focus:ring-1 focus:ring-primary w-full placeholder:text-outline" placeholder="Tìm lịch hẹn theo tên BN, số điện thoại, mã hồ sơ BN, chuyên khoa..." type="text"/>
+            <input id="schedFilterSearch" oninput="applyScheduleFilters()" class="pl-9 pr-3 py-1.5 bg-surface-container-lowest text-xs rounded-lg border border-outline-variant focus:ring-1 focus:ring-primary w-full placeholder:text-outline" placeholder="Tìm lịch hẹn theo tên, số điện thoại, mã bệnh nhân, chuyên khoa..." type="text"/>
           </div>
 
           <!-- Filters Group on RIGHT -->
@@ -33,8 +33,8 @@
             <!-- Quick Date Selector -->
             <select id="schedFilterDateQuick" onchange="onQuickDateChange()" class="bg-surface-container-lowest text-xs py-1.5 pl-3 pr-8 rounded-lg border border-outline-variant text-on-surface focus:ring-1 focus:ring-primary min-w-[140px] shrink-0 font-medium">
               <option value="all">Tất cả ngày</option>
-              <option value="2026-08-22" selected>Hôm nay (22/08)</option>
-              <option value="2026-08-23">Ngày mai (23/08)</option>
+              <option value="2026-08-22" selected>Hôm nay 22/08</option>
+              <option value="2026-08-23">Ngày mai 23/08</option>
               <option value="2026-08-25">25/08/2026</option>
               <option value="custom">Chọn ngày khác...</option>
             </select>
@@ -56,7 +56,7 @@
               <option value="all">Tất cả chuyên khoa</option>
               <option value="respiratory">Nội hô hấp</option>
               <option value="neuro">Nội thần kinh</option>
-              <option value="endocrine">Nội tiết / Tiểu đường</option>
+              <option value="endocrine">Nội tiết, tiểu đường</option>
               <option value="cardio">Tim mạch</option>
               <option value="musculoskeletal">Cơ xương khớp</option>
             </select>
@@ -71,15 +71,15 @@
         <div class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-xs flex-1 flex flex-col min-h-0 overflow-hidden">
           <div class="flex-1 overflow-y-auto">
             <table class="w-full text-xs text-left">
-              <thead class="bg-surface-container-low text-on-surface-variant uppercase font-bold text-[11px] border-b border-outline-variant sticky top-0 z-10">
+              <thead class="bg-surface-container-low text-on-surface-variant font-bold text-[11px] border-b border-outline-variant sticky top-0 z-10">
                 <tr>
-                  <th class="px-4 py-3 w-40">Thời Gian & Ngày Hẹn</th>
-                  <th class="px-4 py-3">Bệnh Nhân</th>
-                  <th class="px-4 py-3">Chuyên Khoa & Lý Do Khám</th>
-                  <th class="px-4 py-3 w-44">Bác Sĩ & Phòng</th>
-                  <th class="px-4 py-3 w-28">Chi Phí</th>
-                  <th class="px-4 py-3 w-36 text-center">Trạng Thái</th>
-                  <th class="px-4 py-3 text-right w-44">Thao Tác</th>
+                  <th class="px-4 py-3 w-40">Thời gian, ngày hẹn</th>
+                  <th class="px-4 py-3">Bệnh nhân</th>
+                  <th class="px-4 py-3">Chuyên khoa, lý do khám</th>
+                  <th class="px-4 py-3 w-44">Bác sĩ, phòng</th>
+                  <th class="px-4 py-3 w-28">Chi phí</th>
+                  <th class="px-4 py-3 w-36 text-center">Trạng thái</th>
+                  <th class="px-4 py-3 text-right w-44">Thao tác</th>
                 </tr>
               </thead>
               <tbody id="scheduleTableBody" class="divide-y divide-outline-variant">

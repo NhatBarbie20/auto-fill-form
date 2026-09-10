@@ -181,14 +181,14 @@ function setupWaveformAudioPlayer(fileOrBlob, fileName = 'recording.wav') {
 
 function togglePlayUploadedAudio() {
   if (!activeUploadedAudio) {
-    showToast('ℹ️ Vui lòng tải lên file ghi âm hoặc thu âm để nghe lại.');
+    showToast('Vui lòng tải lên tệp ghi âm hoặc thu âm để nghe lại.');
     return;
   }
 
   if (activeUploadedAudio.paused) {
     activeUploadedAudio.play().catch(e => {
       console.warn('Audio playback error:', e);
-      showToast('⚠️ Không thể phát file âm thanh: ' + e.message);
+      showToast('Không thể phát tệp âm thanh: ' + e.message);
     });
   } else {
     activeUploadedAudio.pause();
@@ -410,6 +410,59 @@ function connectDoctorLiveWebSocket() {
     setLiveStatus('Đang lắng nghe...', 'bg-error animate-ping');
   };
 
+// ── AI Floating Status Pill Controller (Chữ Nổi Điền Form) ──────────────────
+let floatingPillTimer = null;
+
+function showFloatingFillingStatus(text = "Đang điền thông tin...") {
+  const pill = document.getElementById('aiFormFloatingPill');
+  if (!pill) return;
+  clearTimeout(floatingPillTimer);
+
+  const icon = pill.querySelector('.pill-icon');
+  const txt = pill.querySelector('.pill-text');
+  if (icon) {
+    icon.textContent = 'sync';
+    icon.className = 'pill-icon material-symbols-outlined';
+  }
+  if (txt) {
+    txt.textContent = text;
+  }
+  pill.style.display = 'inline-flex';
+  requestAnimationFrame(() => {
+    pill.className = 'ai-floating-pill processing show';
+  });
+}
+
+function hideFloatingFillingStatus(successText = "Đã điền xong thông tin!") {
+  const pill = document.getElementById('aiFormFloatingPill');
+  if (!pill) return;
+  clearTimeout(floatingPillTimer);
+
+  const icon = pill.querySelector('.pill-icon');
+  const txt = pill.querySelector('.pill-text');
+  if (icon) {
+    icon.textContent = 'check_circle';
+    icon.className = 'pill-icon material-symbols-outlined';
+  }
+  if (txt) {
+    txt.textContent = successText;
+  }
+  pill.className = 'ai-floating-pill success show';
+
+  // Tự động tắt sau 1.2s theo đúng yêu cầu
+  floatingPillTimer = setTimeout(() => {
+    pill.classList.remove('show');
+    setTimeout(() => {
+      if (!pill.classList.contains('show')) {
+        pill.style.display = 'none';
+      }
+    }, 320);
+  }, 1200);
+}
+
+window.showFloatingFillingStatus = showFloatingFillingStatus;
+window.hideFloatingFillingStatus = hideFloatingFillingStatus;
+
   doctorLiveWs.onmessage = (event) => {
     try {
       const data = JSON.parse(event.data);
@@ -418,7 +471,8 @@ function connectDoctorLiveWebSocket() {
       } else if (data.event === 'extraction_started') {
         const ind = document.getElementById('liveProcessingIndicator');
         if (ind) ind.style.display = 'flex';
-        setLiveStatus('Đang điền dữ liệu...', 'bg-primary animate-pulse');
+        setLiveStatus('Đang điền thông tin...', 'bg-primary animate-pulse');
+        showFloatingFillingStatus('Đang điền thông tin...');
       } else if (data.event === 'form_extracted') {
         const ind = document.getElementById('liveProcessingIndicator');
         if (ind) ind.style.display = 'none';
@@ -426,15 +480,22 @@ function connectDoctorLiveWebSocket() {
         if (data.updates && data.updates.length > 0 && typeof painRecordApp !== 'undefined') {
           painRecordApp.applyFormUpdates(data.updates);
         }
+
+        const countText = (data.updates && data.updates.length > 0)
+          ? `Đã điền xong ${data.updates.length} thông tin!`
+          : 'Đã điền xong thông tin!';
+        hideFloatingFillingStatus(countText);
+
         if (isExamRecording) {
           setLiveStatus('Đang lắng nghe...', 'bg-error animate-ping');
         }
       } else if (data.event === 'exam_completed') {
         const ind = document.getElementById('liveProcessingIndicator');
         if (ind) ind.style.display = 'none';
+        hideFloatingFillingStatus('Đã điền xong toàn bộ thông tin!');
         setLiveStatus('Đã hoàn tất phiên khám', 'bg-primary');
         if (data.audio_duration) {
-          showToast(`🎙️ Đã lưu file ghi âm ca khám (${data.audio_duration})!`);
+          showToast(`Đã lưu tệp ghi âm ca khám (${data.audio_duration})`);
         }
       }
     } catch (e) {
@@ -697,7 +758,7 @@ async function processStandardPipeline(file) {
     // ══════════════════════════════════════════════════════════════════════════
     // STEP 1: ASR & DIARIZATION
     // ══════════════════════════════════════════════════════════════════════════
-    showToast(`🎙️ Bước 1/3: Đang phân đoạn & nhận diện file: ${file.name}...`);
+    showToast(`Bước 1/3: Đang nhận diện tệp ${file.name}...`);
     const formData = new FormData();
     formData.append('file', file);
 
@@ -727,12 +788,12 @@ async function processStandardPipeline(file) {
     // ══════════════════════════════════════════════════════════════════════════
     // STEP 2: ROLE ASSIGNMENT & SPEAKER SEQUENCING
     // ══════════════════════════════════════════════════════════════════════════
-    showToast(`🎙️ Bước 2/3: Đang phân đoạn & đồng bộ lượt thoại người nói cho ${rawTurns.length} câu...`);
+    showToast(`Bước 2/3: Đang phân đoạn, đồng bộ lượt thoại cho ${rawTurns.length} câu...`);
     if (transcriptArea) {
       transcriptArea.innerHTML = `
         <div class="p-3 bg-surface-container rounded-xl border border-outline-variant/60 text-xs flex items-center gap-2.5 animate-pulse text-secondary">
           <span class="material-symbols-outlined animate-spin text-sm" data-icon="sync">sync</span>
-          <span><b>Bước 2/3:</b> Đang phân đoạn & đồng bộ lượt thoại Speaker...</span>
+          <span><b>Bước 2/3:</b> Đang phân đoạn, đồng bộ lượt thoại người nói...</span>
         </div>
       `;
     }
@@ -779,7 +840,8 @@ async function processStandardPipeline(file) {
     // ══════════════════════════════════════════════════════════════════════════
     // STEP 3: EXTRACT 19-PAGE CLINICAL FORM & GROUNDING
     // ══════════════════════════════════════════════════════════════════════════
-    showToast('🤖 Bước 3/3: AI đang bóc tách thực thể y khoa vào 19 trang Bệnh Án...');
+    showToast('Bước 3/3: Đang điền thực thể y khoa vào 19 trang bệnh án...');
+    showFloatingFillingStatus('Đang điền thông tin vào 19 trang...');
 
     let currentFormData = {};
     if (typeof painRecordApp !== 'undefined') {
@@ -819,17 +881,20 @@ async function processStandardPipeline(file) {
           onPatientNameChanged(nameUp.value);
         }
 
-        showToast(`✅ Hoàn tất toàn bộ Pipeline! Đã tự động điền ${updates.length} trường vào 19 trang Bệnh Án.`);
+        hideFloatingFillingStatus(`Đã điền xong ${updates.length} thông tin!`);
+        showToast(`Đã tự động điền ${updates.length} trường vào 19 trang bệnh án.`);
       } else {
-        showToast('✅ Đã phân tích xong cuộc trò chuyện!');
+        hideFloatingFillingStatus('Đã phân tích xong cuộc trò chuyện!');
+        showToast('Đã phân tích xong cuộc trò chuyện.');
       }
     } else {
-      showToast('⚠️ Không thể bóc tách tự động dữ liệu form.');
+      hideFloatingFillingStatus('Không thể bóc tách dữ liệu');
+      showToast('Không thể bóc tách tự động dữ liệu form.');
     }
 
   } catch (err) {
     console.error('Pipeline processing error:', err);
-    showToast(`❌ Lỗi phân tích Pipeline: ${err.message}`);
+    showToast(`Lỗi phân tích: ${err.message}`);
   } finally {
     bars.forEach(b => b.classList.remove('active'));
   }

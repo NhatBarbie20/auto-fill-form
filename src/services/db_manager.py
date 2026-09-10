@@ -314,11 +314,18 @@ def _seed_initial_data(conn: sqlite3.Connection):
 # REPOSITORY CRUD FUNCTIONS
 # ==============================================================================
 
-# --- PATIENTS REPOSITORY ---
-def get_all_patients(search: Optional[str] = None, gender: Optional[str] = None, allergy: Optional[str] = None) -> List[Dict[str, Any]]:
+def get_all_patients(
+    search: Optional[str] = None,
+    gender: Optional[str] = None,
+    allergy: Optional[str] = None,
+    profile_status: Optional[str] = "complete"
+) -> List[Dict[str, Any]]:
     with get_db_connection() as conn:
         query = "SELECT * FROM patients WHERE 1=1"
         params = []
+        if profile_status and profile_status != "all":
+            query += " AND profile_status = ?"
+            params.append(profile_status)
         if search:
             s = f"%{search.strip().lower()}%"
             query += " AND (LOWER(name) LIKE ? OR LOWER(id) LIKE ? OR phone LIKE ? OR cccd LIKE ?)"
@@ -401,6 +408,7 @@ def upsert_patient(patient_data: Dict[str, Any]) -> Dict[str, Any]:
                     chronic_diseases = COALESCE(?, chronic_diseases),
                     vitals_latest = COALESCE(?, vitals_latest),
                     status = COALESCE(?, status),
+                    profile_status = COALESCE(?, profile_status),
                     updated_at = ?
                 WHERE id = ?;
             """, (
@@ -413,16 +421,17 @@ def upsert_patient(patient_data: Dict[str, Any]) -> Dict[str, Any]:
                 patient_data.get("relPhone") or patient_data.get("rel_phone"), patient_data.get("relRelation") or patient_data.get("rel_relation"),
                 patient_data.get("relDob") or patient_data.get("rel_dob"), patient_data.get("relGender") or patient_data.get("rel_gender"),
                 patient_data.get("relAddress") or patient_data.get("rel_address"), patient_data.get("allergy") or patient_data.get("allergies"),
-                patient_data.get("chronic_diseases"), vitals_json, patient_data.get("status"), now_iso, p_id
+                patient_data.get("chronic_diseases"), vitals_json, patient_data.get("status"),
+                patient_data.get("profile_status"), now_iso, p_id
             ))
         else:
             conn.execute("""
                 INSERT INTO patients (
                     id, name, gender, dob, age, phone, cccd, email, blood_type, insurance_code, job,
                     ethnic, country, city, ward, address, rel_name, rel_phone, rel_relation, rel_dob,
-                    rel_gender, rel_address, allergies, chronic_diseases, vitals_latest, status,
+                    rel_gender, rel_address, allergies, chronic_diseases, vitals_latest, status, profile_status,
                     encounters_count, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?);
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?);
             """, (
                 p_id, patient_data.get("name", "Bệnh Nhân Mới"), patient_data.get("gender", "Nam"),
                 patient_data.get("dob", "1980-01-01"), patient_data.get("age", 40),
@@ -440,7 +449,7 @@ def upsert_patient(patient_data: Dict[str, Any]) -> Dict[str, Any]:
                 patient_data.get("relAddress") or patient_data.get("rel_address", ""),
                 patient_data.get("allergy") or patient_data.get("allergies", "Không có"),
                 patient_data.get("chronic_diseases", ""), vitals_json,
-                patient_data.get("status", "waiting"), now_iso, now_iso
+                patient_data.get("status", "waiting"), patient_data.get("profile_status", "complete"), now_iso, now_iso
             ))
         conn.commit()
         return get_patient_by_id(p_id)
@@ -453,6 +462,8 @@ def get_queue_items() -> List[Dict[str, Any]]:
             SELECT q.*, p.name as patient_name, p.age as patient_age, p.gender as patient_gender,
                    p.phone as patient_phone, p.allergies as patient_allergy, p.city as patient_city,
                    p.vitals_latest as patient_vitals,
+                   p.profile_status as patient_profile_status,
+                   p.insurance_code as patient_insurance_code,
                    COALESCE(e.is_walk_in, CASE WHEN q.type = 'walk_in' THEN 1 ELSE 0 END) as is_walk_in
             FROM queue_items q
             LEFT JOIN patients p ON q.patient_id = p.id
@@ -613,7 +624,7 @@ def search_matching_patients(name: str = "", phone: Optional[str] = None) -> Lis
             SELECT id, name, gender, age, dob, phone, cccd, insurance_code,
                    allergies, chronic_diseases, vitals_latest, profile_status
             FROM patients
-            WHERE 1=1
+            WHERE profile_status = 'complete'
         """
         params = []
         conditions = []

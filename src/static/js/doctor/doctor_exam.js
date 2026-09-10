@@ -101,7 +101,7 @@ function startExamPatient(code, name, ageGender, allergy, bp, hr, reason, sympto
     }, 180);
   }
 
-  showToast(`🩺 Đã bắt đầu phiên khám trực tiếp bệnh nhân: ${name}`);
+  showToast(`Đã bắt đầu phiên khám bệnh nhân ${name}`);
 }
 
 /**
@@ -122,9 +122,9 @@ function startBlankExamNow() {
   document.getElementById('queueStateContainer').style.display = 'none';
   document.getElementById('activeExamStudio').style.display = 'flex';
 
-  // Minimalist Header: Ca Khám Nhanh (Chờ nhận diện)
+  // Header: Ca khám nhanh
   const patLabel = document.getElementById('activePatInfoLabel');
-  if (patLabel) patLabel.textContent = 'Ca Khám Nhanh • Chờ nhận diện tên BN';
+  if (patLabel) patLabel.textContent = 'Ca khám nhanh';
 
   if (window.painRecordApp) {
     if (!window.painRecordApp.schema) {
@@ -136,7 +136,7 @@ function startBlankExamNow() {
     }, 120);
   }
 
-  showToast('🩺 Đã vào phiên khám ngay (dữ liệu để trống).');
+  showToast('Đã vào phiên khám ngay.');
 }
 
 /**
@@ -206,7 +206,7 @@ function applySmartMatch() {
   if (patLabel) patLabel.textContent = `${pat.name} • ${pat.gender || ''} ${pat.age ? pat.age + ' tuổi' : ''}`;
   
   dismissSmartMatch();
-  showToast(`✅ Đã đồng bộ với hồ sơ có sẵn: ${pat.name} (${pat.id})`);
+  showToast(`đã đồng bộ với hồ sơ có sẵn: ${pat.name} - ${pat.id}`);
 }
 
 /**
@@ -290,7 +290,7 @@ function confirmAbortExam(customCallback = null) {
   if (typeof cb === 'function') {
     cb();
   } else {
-    showToast('📋 Đã hủy ca khám và quay lại Hàng Đợi.');
+    showToast('Đã hủy ca khám, quay lại hàng đợi.');
   }
 }
 
@@ -339,7 +339,7 @@ if (resizer) {
   // Double-click resets to 50/50 balance
   resizer.addEventListener('dblclick', () => {
     paneLeft.style.width = '50%';
-    showToast('↔️ Đã đặt lại tỷ lệ 2 khung hình 50:50');
+    showToast('Đã đặt lại tỷ lệ hai khung hình 50:50');
   });
 }
 
@@ -348,7 +348,7 @@ function editField(id) {
   if (field) {
     field.focus();
     field.select();
-    showToast('✏️ Đang chỉnh sửa trường dữ liệu...');
+    showToast('Đang chỉnh sửa trường dữ liệu...');
   }
 }
 
@@ -462,7 +462,7 @@ document.addEventListener('click', function(event) {
 });
 
 async function downloadWordDoc() {
-  showToast('📄 Đang khởi tạo file Word (.docx) chuẩn Vinmec...');
+  showToast('Đang khởi tạo tệp Word chuẩn Vinmec...');
 
   try {
     const formData = typeof painRecordApp !== 'undefined' ? painRecordApp.collectCurrentFormData() : {};
@@ -483,7 +483,7 @@ async function downloadWordDoc() {
       if (result.download_url) {
         window.location.href = result.download_url;
       }
-      showToast('✅ Đã tải xuống file biên bản khám Word (.docx) thành công!');
+      showToast('Đã tải xuống tệp Word thành công.');
     } else {
       if (typeof painRecordApp !== 'undefined') {
         painRecordApp.exportJSON();
@@ -498,7 +498,7 @@ async function downloadWordDoc() {
 }
 
 function printPDFDoc() {
-  showToast('🖨️ Đang mở trình in tài liệu PDF chuẩn A4...');
+  showToast('Đang mở trình in tài liệu PDF...');
   const iframe = document.getElementById('previewA4Iframe');
   if (iframe && iframe.contentWindow) {
     try {
@@ -535,9 +535,9 @@ function copySummaryText() {
 - Thời gian: ${new Date().toLocaleString('vi-VN')}`;
 
   navigator.clipboard.writeText(summary).then(() => {
-    showToast('📋 Đã sao chép tóm tắt ca khám vào bộ nhớ tạm!');
+    showToast('Đã sao chép tóm tắt ca khám.');
   }).catch(() => {
-    showToast('📋 Đã tạo bản tóm tắt ca khám.');
+    showToast('Đã tạo bản tóm tắt ca khám.');
   });
 }
 
@@ -557,7 +557,7 @@ function openFinalizeModal() {
   // Kiểm tra nếu là ca khám nhanh / chưa có mã bệnh nhân cố định
   if (isWalkInExam || !activeCurrentPatientCode) {
     if (patNameEl) {
-      patNameEl.textContent = currentName ? `${currentName} (Ca Khám Nhanh)` : 'Bệnh Nhân Vãng Lai (Ca Khám Nhanh)';
+      patNameEl.textContent = currentName ? `${currentName} - Ca khám nhanh` : 'Ca khám nhanh';
     }
 
     if (resolutionBox && resolutionOpts) {
@@ -569,15 +569,15 @@ function openFinalizeModal() {
           <label class="flex items-start gap-2 p-2 rounded-lg border border-primary/40 bg-primary/5 hover:bg-primary/10 cursor-pointer transition-colors">
             <input type="radio" name="finalize_patient_mode" value="link_matched" checked class="mt-0.5 accent-primary" />
             <div class="flex-1">
-              <div class="font-bold text-on-surface text-xs">🔗 Ghép vào hồ sơ tìm thấy: <span class="text-primary font-semibold">${escapeHtml(smartMatchedPatient.name)}</span> (${escapeHtml(smartMatchedPatient.id)})</div>
+              <div class="font-bold text-on-surface text-xs">🔗 Ghép vào hồ sơ tìm thấy: <span class="text-primary font-semibold">${escapeHtml(smartMatchedPatient.name)}</span> • ${escapeHtml(smartMatchedPatient.id)}</div>
               <div class="text-[11px] text-on-surface-variant">${escapeHtml(smartMatchedPatient.gender || '')} ${smartMatchedPatient.age ? '• ' + smartMatchedPatient.age + ' tuổi' : ''} ${smartMatchedPatient.phone ? '• SĐT: ' + escapeHtml(smartMatchedPatient.phone) : ''}</div>
             </div>
           </label>
           <label class="flex items-start gap-2 p-2 rounded-lg border border-outline-variant hover:bg-surface-container cursor-pointer transition-colors">
             <input type="radio" name="finalize_patient_mode" value="create_new" class="mt-0.5 accent-primary" />
             <div class="flex-1">
-              <div class="font-bold text-on-surface text-xs">✨ Tạo hồ sơ bệnh nhân vãng lai mới</div>
-              <div class="text-[11px] text-on-surface-variant">Tên: <strong>${escapeHtml(currentName || 'Bệnh Nhân Vãng Lai')}</strong> (Hệ thống tự cấp mã mới BN-2026-xxx)</div>
+              <div class="font-bold text-on-surface text-xs">✨ Tạo hồ sơ bệnh nhân mới</div>
+              <div class="text-[11px] text-on-surface-variant">Tên: <strong>${escapeHtml(currentName || 'Ca khám nhanh')}</strong> • Hệ thống tự cấp mã mới BN-2026-xxx</div>
             </div>
           </label>
         `;
@@ -586,8 +586,8 @@ function openFinalizeModal() {
           <label class="flex items-start gap-2 p-2 rounded-lg border border-primary/40 bg-primary/5 hover:bg-primary/10 cursor-pointer transition-colors">
             <input type="radio" name="finalize_patient_mode" value="create_new" checked class="mt-0.5 accent-primary" />
             <div class="flex-1">
-              <div class="font-bold text-on-surface text-xs">✨ Tạo hồ sơ bệnh nhân vãng lai mới</div>
-              <div class="text-[11px] text-on-surface-variant">Tên: <strong>${escapeHtml(currentName || 'Bệnh Nhân Vãng Lai')}</strong> (Tự động sinh mã BN-2026-xxx, có thể ghép hồ sơ sau)</div>
+              <div class="font-bold text-on-surface text-xs">✨ Tạo hồ sơ bệnh nhân mới</div>
+              <div class="text-[11px] text-on-surface-variant">Tên: <strong>${escapeHtml(currentName || 'Ca khám nhanh')}</strong> • Tự động sinh mã BN-2026-xxx, có thể ghép hồ sơ sau</div>
             </div>
           </label>
         `;
@@ -597,7 +597,7 @@ function openFinalizeModal() {
   } else {
     // Ca khám bệnh nhân có sẵn từ hàng đợi
     if (patNameEl) {
-      patNameEl.textContent = `${activeCurrentPatientName} (${activeCurrentPatientCode})`;
+      patNameEl.textContent = `${activeCurrentPatientName} • ${activeCurrentPatientCode}`;
     }
     if (resolutionBox) {
       resolutionBox.style.display = 'none';

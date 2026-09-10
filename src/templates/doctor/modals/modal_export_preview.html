@@ -9,7 +9,7 @@
           <span class="material-symbols-outlined text-lg" data-icon="preview">preview</span>
         </div>
         <div>
-          <h3 class="text-sm font-bold text-on-surface">Xem Trước Hồ Sơ & Tùy Chọn Tải Xuống</h3>
+          <h3 class="text-sm font-bold text-on-surface">Xem trước hồ sơ, tùy chọn tải xuống</h3>
           <div class="text-[11px] text-on-surface-variant">Bệnh án đau lâm sàng tiêu chuẩn Bệnh viện Vinmec</div>
         </div>
       </div>
@@ -18,11 +18,11 @@
       <div class="flex items-center bg-surface-container p-1 rounded-xl border border-outline-variant">
         <button id="btnPrevModeSummary" onclick="switchPreviewMode('summary')" class="px-3 py-1 rounded-lg text-xs font-bold transition-all bg-primary text-on-primary shadow-xs flex items-center gap-1.5 cursor-pointer">
           <span class="material-symbols-outlined text-sm" data-icon="article">article</span>
-          <span>Phiếu Khám Tóm Tắt (A4)</span>
+          <span>Phiếu khám tóm tắt A4</span>
         </button>
         <button id="btnPrevModeFull" onclick="switchPreviewMode('full')" class="px-3 py-1 rounded-lg text-xs font-semibold text-on-surface-variant hover:text-primary transition-all flex items-center gap-1.5 cursor-pointer">
           <span class="material-symbols-outlined text-sm" data-icon="menu_book">menu_book</span>
-          <span>Toàn Bộ 19 Trang Đầy Đủ</span>
+          <span>Toàn bộ 19 trang đầy đủ</span>
         </button>
       </div>
 
@@ -42,27 +42,27 @@
 
       <div class="flex flex-wrap items-center gap-2">
         <!-- 1. DOCX Button -->
-        <button onclick="downloadWordDoc()" class="px-3 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-container transition-all shadow-xs flex items-center gap-1.5 cursor-pointer active:scale-95" title="Tải xuống file Word (.docx) chuẩn Vinmec">
+        <button onclick="downloadWordDoc()" class="px-3 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-container transition-all shadow-xs flex items-center gap-1.5 cursor-pointer active:scale-95" title="Tải file Word chuẩn Vinmec">
           <span class="material-symbols-outlined text-sm" data-icon="description">description</span>
-          <span>Tải Word (.docx)</span>
+          <span>Tải Word</span>
         </button>
 
         <!-- 2. PDF Button -->
-        <button onclick="printPDFDoc()" class="px-3 py-1.5 rounded-lg border border-primary text-primary hover:bg-primary-fixed bg-surface text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer active:scale-95" title="In hoặc Lưu thành file PDF (.pdf)">
+        <button onclick="printPDFDoc()" class="px-3 py-1.5 rounded-lg border border-primary text-primary hover:bg-primary-fixed bg-surface text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer active:scale-95" title="In hoặc lưu file PDF">
           <span class="material-symbols-outlined text-sm" data-icon="print">print</span>
-          <span>In / Lưu PDF</span>
+          <span>In, lưu PDF</span>
         </button>
 
         <!-- 3. JSON Button -->
         <button onclick="downloadJSONDoc()" class="px-3 py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-variant text-on-surface text-xs font-bold transition-all border border-outline-variant flex items-center gap-1.5 cursor-pointer active:scale-95" title="Tải file dữ liệu JSON chuẩn EHR">
           <span class="material-symbols-outlined text-sm" data-icon="data_object">data_object</span>
-          <span>Tải JSON (.json)</span>
+          <span>Tải JSON</span>
         </button>
 
         <!-- 4. Copy Text Button -->
         <button onclick="copySummaryText()" class="px-2.5 py-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-primary text-xs font-semibold transition-all border border-outline-variant flex items-center gap-1 cursor-pointer" title="Sao chép tóm tắt văn bản">
           <span class="material-symbols-outlined text-sm" data-icon="content_copy">content_copy</span>
-          <span>Sao chép Text</span>
+          <span>Sao chép văn bản</span>
         </button>
       </div>
     </div>
@@ -77,7 +77,7 @@
         <div class="flex justify-between items-start border-b border-outline-variant/80 pb-4">
           <div class="space-y-0.5">
             <div class="font-bold text-primary text-xs tracking-wider uppercase">BỆNH VIỆN ĐA KHOA QUỐC TẾ VINMEC</div>
-            <div class="font-semibold text-[11px] text-on-surface">TRUNG TÂM QUẢN LÝ VÀ ĐIỀU TRỊ ĐAU CHUYÊN SÂU</div>
+            <div class="font-semibold text-[11px] text-on-surface">TRUNG TÂM QUẢN LÝ, ĐIỀU TRỊ ĐAU CHUYÊN SÂU</div>
             <div class="text-[10px] text-outline">Địa chỉ: 458 Minh Khai, Hai Bà Trưng, Hà Nội • Hotline: 1900 232389</div>
           </div>
           <div class="text-right space-y-0.5 shrink-0">
@@ -88,20 +88,20 @@
 
         <!-- Document Main Title -->
         <div class="text-center space-y-1 py-1">
-          <h2 class="text-base font-bold text-primary uppercase tracking-wide">PHIẾU KẾT QUẢ KHÁM BỆNH & BỆNH ÁN ĐAU</h2>
-          <div class="text-[11px] text-on-surface-variant font-medium">Hồ sơ theo dõi lâm sàng và lượng giá đáp ứng điều trị</div>
+          <h2 class="text-base font-bold text-primary uppercase tracking-wide">PHIẾU KẾT QUẢ KHÁM BỆNH, BỆNH ÁN ĐAU</h2>
+          <div class="text-[11px] text-on-surface-variant font-medium">Hồ sơ theo dõi lâm sàng, lượng giá đáp ứng điều trị</div>
         </div>
 
         <!-- Section 1: Patient Demographic Data -->
         <div class="bg-surface-container-low/60 rounded-xl p-3.5 border border-outline-variant space-y-2">
           <div class="font-bold text-primary uppercase text-[11px] tracking-wide flex items-center gap-1.5">
             <span class="material-symbols-outlined text-sm">person</span>
-            <span>1. THÔNG TIN HÀNH CHÍNH BỆNH NHÂN</span>
+            <span>1. THÔNG TIN HÀNH CHÍNH</span>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1.5 text-[11px]">
-            <div>Họ và tên: <strong id="prevPatName" class="text-on-surface">Lê Văn A</strong></div>
+            <div>Họ tên: <strong id="prevPatName" class="text-on-surface">Lê Văn A</strong></div>
             <div>Mã BN: <strong id="prevPatCode" class="text-primary font-mono font-bold">BN-2026-089</strong></div>
-            <div>Tuổi / Giới: <strong id="prevPatAgeGender" class="text-on-surface">48 tuổi • Nam</strong></div>
+            <div>Tuổi, giới tính: <strong id="prevPatAgeGender" class="text-on-surface">48 tuổi • Nam</strong></div>
             <div>Số điện thoại: <strong id="prevPatPhone" class="text-on-surface">0912.345.678</strong></div>
             <div>Nghề nghiệp: <strong id="prevPatJob" class="text-on-surface">Kỹ sư</strong></div>
             <div>Dị ứng thuốc: <strong id="prevPatAllergy" class="text-error font-semibold">Không có</strong></div>
@@ -113,7 +113,7 @@
         <div class="bg-surface-container-low/60 rounded-xl p-3.5 border border-outline-variant space-y-2">
           <div class="font-bold text-primary uppercase text-[11px] tracking-wide flex items-center gap-1.5">
             <span class="material-symbols-outlined text-sm">monitor_heart</span>
-            <span>2. SINH HIỆU & CHỈ SỐ LÂM SÀNG</span>
+            <span>2. SINH HIỆU, CHỈ SỐ LÂM SÀNG</span>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-[11px]">
             <div class="bg-surface-container-lowest p-2 rounded-lg border border-outline-variant">
@@ -121,7 +121,7 @@
               <div id="prevVitBP" class="font-bold text-primary font-mono text-xs">120/80 mmHg</div>
             </div>
             <div class="bg-surface-container-lowest p-2 rounded-lg border border-outline-variant">
-              <div class="text-[10px] text-outline">Nhịp tim / Mạch</div>
+              <div class="text-[10px] text-outline">Nhịp tim, mạch</div>
               <div id="prevVitHR" class="font-bold text-primary font-mono text-xs">75 bpm</div>
             </div>
             <div class="bg-surface-container-lowest p-2 rounded-lg border border-outline-variant">
@@ -139,10 +139,10 @@
         <div class="bg-surface-container-low/60 rounded-xl p-3.5 border border-outline-variant space-y-2">
           <div class="font-bold text-primary uppercase text-[11px] tracking-wide flex items-center gap-1.5">
             <span class="material-symbols-outlined text-sm">healing</span>
-            <span>3. ĐẶC TÍNH CƠN ĐAU & LƯỢNG GIÁ THANG ĐO</span>
+            <span>3. ĐẶC TÍNH CƠN ĐAU, THANG ĐO</span>
           </div>
           <div class="space-y-1.5 text-[11px]">
-            <div><strong>Lý do khám / Hội chứng chính:</strong> <span id="prevReason">Đau nửa đầu và giật nhói má phải khi nhai thức ăn</span></div>
+            <div><strong>Lý do khám, hội chứng chính:</strong> <span id="prevReason">Đau nửa đầu, giật nhói má phải khi nhai thức ăn</span></div>
             <div><strong>Đặc tính cảm giác:</strong> <span id="prevDescriptors" class="text-on-surface">Điện giật, Nóng rát, Tê bì</span></div>
             <div class="flex flex-wrap gap-4 pt-1">
               <div class="flex items-center gap-1.5">
@@ -165,11 +165,11 @@
         <div class="bg-surface-container-low/60 rounded-xl p-3.5 border border-outline-variant space-y-2">
           <div class="font-bold text-primary uppercase text-[11px] tracking-wide flex items-center gap-1.5">
             <span class="material-symbols-outlined text-sm">prescriptions</span>
-            <span>4. CHẨN ĐOÁN & KẾ HOẠCH ĐIỀU TRỊ</span>
+            <span>4. CHẨN ĐOÁN, KẾ HOẠCH ĐIỀU TRỊ</span>
           </div>
           <div class="space-y-1.5 text-[11px]">
-            <div><strong>Chẩn đoán xác định:</strong> <span id="prevDiagnosis" class="font-bold text-on-surface">Đau dây thần kinh sinh ba (Trigeminal Neuralgia G50.0)</span></div>
-            <div><strong>Thuốc điều trị & Chỉ định:</strong> <span id="prevTreatments" class="text-on-surface">Carbamazepine 200mg uống 1 viên/lần x 2 lần/ngày sau ăn, Vitamin 3B.</span></div>
+            <div><strong>Chẩn đoán xác định:</strong> <span id="prevDiagnosis" class="font-bold text-on-surface">Đau dây thần kinh sinh ba, Trigeminal Neuralgia G50.0</span></div>
+            <div><strong>Thuốc điều trị, chỉ định:</strong> <span id="prevTreatments" class="text-on-surface">Carbamazepine 200mg uống 1 viên/lần x 2 lần/ngày sau ăn, Vitamin 3B.</span></div>
             <div><strong>Lời dặn bác sĩ:</strong> <span id="prevObservation" class="text-on-surface">Tránh rửa mặt bằng nước quá lạnh, hạn chế thức ăn quá cứng. Tái khám sau 7 ngày.</span></div>
           </div>
         </div>
@@ -182,7 +182,7 @@
           </div>
           <div class="text-center space-y-1">
             <div class="text-[11px] font-bold text-on-surface">BÁC SĨ ĐIỀU TRỊ</div>
-            <div class="text-[10px] text-outline italic">(Ký, ghi rõ họ tên và đóng dấu)</div>
+            <div class="text-[10px] text-outline italic">Ký, ghi rõ họ tên, đóng dấu</div>
             <div class="h-10 flex items-center justify-center font-bold text-primary tracking-widest uppercase text-xs pt-2">
               BS. NGUYỄN MINH TUẤN
             </div>
@@ -201,7 +201,7 @@
     <!-- Modal Footer -->
     <div class="px-4 sm:px-6 py-3 bg-surface-container-low border-t border-outline-variant flex justify-between items-center shrink-0">
       <div class="text-[11px] text-outline">
-        💡 Bạn có thể chuyển đổi giữa Phiếu Tóm Tắt và Toàn Bộ 19 Trang trước khi Tải Word hoặc In PDF.
+        Bạn có thể chuyển đổi giữa phiếu tóm tắt và toàn bộ 19 trang trước khi tải Word hoặc in PDF.
       </div>
       <button onclick="closeModal('modalExportPreview')" class="px-4 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-bold transition-colors cursor-pointer">
         Đóng

@@ -47,27 +47,29 @@ function renderQueueTable(items, kpi) {
     const spo2 = patVitals.spo2 || '98 %';
     const temp = patVitals.temp || '36.8 °C';
     const isWalkIn = item.type === 'walk_in' || Boolean(item.is_walk_in);
+    const hasAllergy = patAllergy && patAllergy !== 'Không có' && patAllergy !== 'Không';
+    const intakeType = isWalkIn ? 'walk_in' : 'complete';
 
     const isWaiting = item.status === 'waiting';
     const isInProgress = item.status === 'in_progress';
     const isCompleted = item.status === 'completed';
 
-    let statusBadge = `<span class="bg-primary-fixed text-primary text-[11px] font-bold px-2.5 py-1 rounded-full inline-block">Đang Chờ</span>`;
+    let statusBadge = `<span class="bg-primary-fixed text-primary text-[11px] font-bold px-2.5 py-1 rounded-full inline-block">Đang chờ</span>`;
     if (isInProgress) {
-      statusBadge = `<span class="bg-amber-100 text-amber-800 text-[11px] font-bold px-2.5 py-1 rounded-full inline-block animate-pulse">Đang Khám</span>`;
+      statusBadge = `<span class="bg-amber-100 text-amber-800 text-[11px] font-bold px-2.5 py-1 rounded-full inline-block animate-pulse">Đang khám</span>`;
     } else if (isCompleted) {
-      statusBadge = `<span class="bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2.5 py-1 rounded-full inline-block">Hoàn Tất</span>`;
+      statusBadge = `<span class="bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2.5 py-1 rounded-full inline-block">Hoàn tất</span>`;
     }
 
     return `
-      <tr class="hover:bg-surface-container-low transition-colors" data-status="${item.status}" data-type="${item.type || 'general'}" data-gender="${patGender}">
+      <tr class="hover:bg-surface-container-low transition-colors" data-status="${item.status}" data-intake="${intakeType}" data-allergy="${hasAllergy ? 'allergy' : 'no_allergy'}">
         <td class="px-5 py-3 font-bold ${isWaiting ? 'text-primary' : isInProgress ? 'text-amber-700' : 'text-on-surface-variant'}">#${stt}</td>
         <td class="px-5 py-3">
           <div class="font-bold text-on-surface text-sm flex items-center gap-1.5">
             <span>${escapeHtml(patName)}</span>
             ${isWalkIn ? `
-              <span class="bg-amber-100 text-amber-800 text-[10px] font-bold px-1.5 py-0.2 rounded border border-amber-200 shrink-0" title="Bệnh nhân vãng lai / Khám ngay">
-                Khám Nhanh
+              <span class="bg-amber-100 text-amber-800 text-[10px] font-bold px-1.5 py-0.2 rounded border border-amber-200 shrink-0" title="Bệnh nhân vãng lai, khám ngay">
+                Khám nhanh
               </span>
             ` : ''}
           </div>
@@ -130,18 +132,21 @@ function onSearchExistingPatient(query) {
     return;
   }
 
+  // Chỉ tìm kiếm bệnh nhân đã có hồ sơ đầy đủ (complete)
   const matches = Object.values(patientDatabase).filter(p => 
-    p.name.toLowerCase().includes(q) || 
-    p.phone.includes(q) || 
-    p.code.toLowerCase().includes(q)
+    (p.profile_status === 'complete' || !p.profile_status) &&
+    (p.name.toLowerCase().includes(q) || 
+     (p.phone && p.phone.includes(q)) || 
+     (p.code && p.code.toLowerCase().includes(q)) ||
+     (p.cccd && p.cccd.includes(q)))
   );
 
   if (matches.length === 0) {
     dropdown.innerHTML = `
       <div class="p-3 text-center text-on-surface-variant text-[11px]">
-        <div>Không tìm thấy bệnh nhân nào khớp với "${escapeHtml(query)}"</div>
+        <div>Không tìm thấy bệnh nhân có hồ sơ đầy đủ khớp với "${escapeHtml(query)}"</div>
         <button type="button" onclick="routeToNewPatientIntake()" class="mt-1 text-primary font-bold hover:underline">
-          + Tạo hồ sơ bệnh nhân mới tại Quản lý bệnh nhân
+          + Tiếp nhận bệnh nhân mới để tạo hồ sơ đầy đủ
         </button>
       </div>
     `;
@@ -178,7 +183,7 @@ function selectExistingPatient(code) {
   const card = document.getElementById('selectedPatientCard');
   document.getElementById('selPatAvatar').textContent = p.name.charAt(0);
   document.getElementById('selPatName').textContent = p.name;
-  document.getElementById('selPatMeta').textContent = `${p.code} • ${p.age} • ${p.gender} • ${p.phone} (${p.city || 'Hà Nội'})`;
+  document.getElementById('selPatMeta').textContent = `${p.code} • ${p.age} • ${p.gender} • ${p.phone} • ${p.city || 'Hà Nội'}`;
   card.style.display = 'block';
 
   if (p.reason) document.getElementById('inp_enc_reason').value = p.reason;
@@ -217,14 +222,14 @@ async function submitExistingPatientEncounter(startImmediately = false) {
     renderQueueTable(queueData.items, queueData.kpi);
 
     if (startImmediately) {
-      showToast(`🩺 Đang vào thẳng phòng khám với bệnh nhân: ${p.name}`);
+      showToast(`Đang vào phòng khám với bệnh nhân ${p.name}`);
       startExamPatient(p.code, p.name, `${p.age} • ${p.gender}`, p.allergy, p.bp, p.hr, reason, p.symptoms, p.spo2, p.temp, fee);
     } else {
-      showToast(`✅ Đã thêm bệnh nhân ${p.name} vào Hàng Đợi khám hôm nay!`);
+      showToast(`Đã thêm bệnh nhân ${p.name} vào hàng đợi.`);
     }
   } catch (err) {
     console.error('Lỗi thêm hàng đợi:', err);
-    showToast('⚠️ Không thể thêm bệnh nhân vào hàng đợi.');
+    showToast('Không thể thêm bệnh nhân vào hàng đợi.');
   }
 }
 
@@ -232,7 +237,7 @@ function routeToNewPatientIntake() {
   closeModal('modalAddEncounterPrompt');
   switchDoctorView('patients');
   openComprehensiveIntakeModal('patients');
-  showToast('📋 Đã chuyển sang Quản Lý Bệnh Nhân để tạo hồ sơ mới.');
+  showToast('Đã chuyển sang quản lý bệnh nhân để tạo hồ sơ mới.');
 }
 
 async function quickAddPatientToQueue(code) {
@@ -255,11 +260,11 @@ async function quickAddPatientToQueue(code) {
     const queueData = await DataManager.fetchQueue();
     renderQueueTable(queueData.items, queueData.kpi);
 
-    showToast(`➕ Đã thêm bệnh nhân ${p.name} vào Hàng Đợi phòng khám!`);
+    showToast(`Đã thêm bệnh nhân ${p.name} vào hàng đợi.`);
     switchDoctorView('queue_exam');
   } catch (err) {
     console.error('Quick add to queue error:', err);
-    showToast('⚠️ Lỗi khi thêm vào hàng đợi.');
+    showToast('Lỗi khi thêm vào hàng đợi.');
   }
 }
 
@@ -334,7 +339,7 @@ async function submitComprehensiveIntake(mode = 'queue') {
   const temp = (document.getElementById('inp_vit_temp').value || '36.8') + ' °C';
   const height = document.getElementById('inp_vit_height').value || '170';
   const weight = document.getElementById('inp_vit_weight').value || '65';
-  const bmi = document.getElementById('inp_vit_bmi').value || '22.5 (Bình thường)';
+  const bmi = document.getElementById('inp_vit_bmi').value || '22.5 - Bình thường';
 
   const code = `BN-2026-0${nextPatientIdNum++}`;
 
@@ -380,45 +385,46 @@ async function submitComprehensiveIntake(mode = 'queue') {
     await DataManager.loadAllInitialData();
 
     if (mode === 'save_only') {
-      showToast(`💾 Đã lưu hồ sơ bệnh nhân ${name} vào Quản Lý Bệnh Nhân!`);
+      showToast(`Đã lưu hồ sơ bệnh nhân ${name}.`);
     } else if (mode === 'queue') {
       switchDoctorView('queue_exam');
-      showToast(`➕ Đã lưu hồ sơ và thêm bệnh nhân ${name} vào Hàng Đợi khám!`);
+      showToast(`Đã lưu hồ sơ, thêm bệnh nhân ${name} vào hàng đợi.`);
     } else if (mode === 'exam_now') {
-      showToast(`🩺 Đã chuyển thẳng vào ca khám: ${name}`);
+      showToast(`Đã chuyển vào ca khám: ${name}`);
       startExamPatient(code, name, `${ageStr} • ${gender}`, allergy, bp, hr, reason, symptoms, spo2, temp, fee);
     }
   } catch (err) {
     console.error('Lỗi tạo hồ sơ tiếp đón:', err);
-    showToast('⚠️ Không thể lưu bệnh nhân vào CSDL.');
+    showToast('Không thể lưu bệnh nhân vào cơ sở dữ liệu.');
   }
 }
 
 function applyQueueFilters() {
-  const q = (document.getElementById('queueSearchInput').value || '').toLowerCase().trim();
-  const status = document.getElementById('queueFilterStatus').value;
-  const type = document.getElementById('queueFilterType').value;
-  const gender = document.getElementById('queueFilterGender').value;
+  const q = (document.getElementById('queueSearchInput')?.value || '').toLowerCase().trim();
+  const status = document.getElementById('queueFilterStatus')?.value || 'all';
+  const intake = document.getElementById('queueFilterIntakeType')?.value || 'all';
+  const allergy = document.getElementById('queueFilterAllergy')?.value || 'all';
 
   const rows = document.querySelectorAll('#queueTableBody tr');
   let visibleCount = 0;
 
   rows.forEach(r => {
+    // Bỏ qua hàng thông báo trạng thái rỗng hoặc loading
+    if (r.querySelector('td[colspan]')) return;
+
     const text = r.textContent.toLowerCase();
     const rStatus = r.getAttribute('data-status') || '';
-    const rType = r.getAttribute('data-type') || '';
-    const rGender = r.getAttribute('data-gender') || '';
+    const rIntake = r.getAttribute('data-intake') || 'complete';
+    const rAllergy = r.getAttribute('data-allergy') || 'no_allergy';
 
     const matchQ = !q || text.includes(q);
     const matchStatus = status === 'all' || rStatus === status ||
-                        (status === 'examining' && rStatus === 'in_progress') ||
                         (status === 'in_progress' && rStatus === 'in_progress') ||
-                        (status === 'done' && rStatus === 'completed') ||
                         (status === 'completed' && rStatus === 'completed');
-    const matchType = type === 'all' || rType === type;
-    const matchGender = gender === 'all' || rGender === gender;
+    const matchIntake = intake === 'all' || rIntake === intake;
+    const matchAllergy = allergy === 'all' || rAllergy === allergy;
 
-    if (matchQ && matchStatus && matchType && matchGender) {
+    if (matchQ && matchStatus && matchIntake && matchAllergy) {
       r.style.display = '';
       visibleCount++;
     } else {
@@ -427,7 +433,7 @@ function applyQueueFilters() {
   });
 
   const kpiEl = document.getElementById('kpiQueueCount');
-  if (kpiEl && status === 'all') {
+  if (kpiEl && status === 'all' && intake === 'all' && allergy === 'all') {
     kpiEl.innerHTML = `${visibleCount} <span class="text-xs text-on-surface-variant font-normal">BN</span>`;
   }
 }
@@ -435,14 +441,14 @@ function applyQueueFilters() {
 function resetQueueFilters() {
   const qInput = document.getElementById('queueSearchInput');
   const sStatus = document.getElementById('queueFilterStatus');
-  const sType = document.getElementById('queueFilterType');
-  const sGender = document.getElementById('queueFilterGender');
+  const sIntake = document.getElementById('queueFilterIntakeType');
+  const sAllergy = document.getElementById('queueFilterAllergy');
 
   if (qInput) qInput.value = '';
   if (sStatus) sStatus.value = 'all';
-  if (sType) sType.value = 'all';
-  if (sGender) sGender.value = 'all';
+  if (sIntake) sIntake.value = 'all';
+  if (sAllergy) sAllergy.value = 'all';
 
   applyQueueFilters();
-  showToast('🔄 Đã đặt lại toàn bộ bộ lọc hàng đợi.');
+  showToast('Đã đặt lại toàn bộ bộ lọc hàng đợi.');
 }

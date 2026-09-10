@@ -9,8 +9,8 @@
             <span class="material-symbols-outlined text-lg" data-icon="event_available">event_available</span>
           </div>
           <div>
-            <h3 class="text-sm font-bold text-on-surface">Thêm Lịch Hẹn Khám Mới</h3>
-            <div class="text-[11px] text-on-surface-variant">Tìm kiếm bệnh nhân đã lưu và đặt lịch hẹn khám tại phòng khám</div>
+            <h3 class="text-sm font-bold text-on-surface">Thêm lịch hẹn</h3>
+            <div class="text-[11px] text-on-surface-variant">Tìm bệnh nhân đã lưu, đặt lịch hẹn khám</div>
           </div>
         </div>
         <button onclick="closeModal('modalNewAppt')" class="text-outline hover:text-on-surface p-1 rounded-full hover:bg-surface-container">
@@ -24,12 +24,12 @@
         <!-- SECTION 1: TÌM KIẾM BỆNH NHÂN -->
         <div class="space-y-2">
           <label class="font-bold text-on-surface flex items-center gap-1">
-            <span>Tìm Kiếm Bệnh Nhân Đã Lưu</span>
+            <span>Tìm kiếm bệnh nhân đã lưu</span>
             <span class="text-error">*</span>
           </label>
           <div class="relative">
             <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">search</span>
-            <input id="inp_appt_search_pat" oninput="onSearchApptPatient(this.value)" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-2 pl-9 pr-3 text-xs focus:ring-1 focus:ring-primary placeholder:text-outline" placeholder="Nhập tên, số điện thoại hoặc mã BN (vd: Lê Văn A, 0912, BN-2026-089)..." type="text" autocomplete="off"/>
+            <input id="inp_appt_search_pat" oninput="onSearchApptPatient(this.value)" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-2 pl-9 pr-3 text-xs focus:ring-1 focus:ring-primary placeholder:text-outline" placeholder="Nhập tên, số điện thoại, mã bệnh nhân..." type="text" autocomplete="off"/>
             
             <!-- Dropdown autocomplete -->
             <div id="apptPatientDropdown" style="display: none;" class="absolute left-0 right-0 top-full mt-1 bg-surface-container-lowest rounded-xl border border-outline-variant shadow-xl z-30 max-h-48 overflow-y-auto divide-y divide-outline-variant/60">
@@ -40,13 +40,13 @@
           <div id="apptPatientNotFoundAlert" style="display: none;" class="p-3.5 bg-error-container/25 border border-error/40 rounded-xl text-xs space-y-2 animate-in fade-in duration-100">
             <div class="flex items-center gap-2 text-error font-bold">
               <span class="material-symbols-outlined text-base">person_off</span>
-              <span id="apptNotFoundText">Không tìm thấy bệnh nhân nào khớp với từ khóa tìm kiếm!</span>
+              <span id="apptNotFoundText">Không tìm thấy bệnh nhân khớp với từ khóa tìm kiếm.</span>
             </div>
             <div class="text-[11px] text-on-surface-variant flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <span>Vui lòng kiểm tra lại họ tên / SĐT hoặc tạo hồ sơ bệnh nhân mới.</span>
+              <span>Kiểm tra lại họ tên, số điện thoại hoặc tạo hồ sơ mới.</span>
               <button type="button" onclick="routeToNewPatientFromAppt()" class="px-2.5 py-1 bg-primary text-on-primary rounded-lg text-xs font-bold hover:bg-primary-container inline-flex items-center gap-1 shadow-2xs shrink-0 self-start sm:self-auto cursor-pointer">
                 <span class="material-symbols-outlined text-xs">person_add</span>
-                <span>+ Tiếp Nhận Bệnh Nhân Mới</span>
+                <span>+ Thêm bệnh nhân mới</span>
               </button>
             </div>
           </div>
@@ -77,36 +77,36 @@
           <div>
             <label class="font-bold text-on-surface block mb-1">Khung giờ hẹn <span class="text-error">*</span></label>
             <select id="inp_appt_time" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs focus:ring-1 focus:ring-primary">
-              <option value="08:00 - 08:30">08:00 - 08:30 (Sáng)</option>
-              <option value="08:30 - 09:00">08:30 - 09:00 (Sáng)</option>
-              <option value="09:00 - 09:30" selected>09:00 - 09:30 (Sáng)</option>
-              <option value="09:30 - 10:00">09:30 - 10:00 (Sáng)</option>
-              <option value="10:00 - 10:30">10:00 - 10:30 (Sáng)</option>
-              <option value="10:30 - 11:00">10:30 - 11:00 (Sáng)</option>
-              <option value="14:00 - 14:30">14:00 - 14:30 (Chiều)</option>
-              <option value="14:30 - 15:00">14:30 - 15:00 (Chiều)</option>
-              <option value="15:00 - 15:30">15:00 - 15:30 (Chiều)</option>
-              <option value="15:30 - 16:00">15:30 - 16:00 (Chiều)</option>
+              <option value="08:00 - 08:30">08:00 - 08:30</option>
+              <option value="08:30 - 09:00">08:30 - 09:00</option>
+              <option value="09:00 - 09:30" selected>09:00 - 09:30</option>
+              <option value="09:30 - 10:00">09:30 - 10:00</option>
+              <option value="10:00 - 10:30">10:00 - 10:30</option>
+              <option value="10:30 - 11:00">10:30 - 11:00</option>
+              <option value="14:00 - 14:30">14:00 - 14:30</option>
+              <option value="14:30 - 15:00">14:30 - 15:00</option>
+              <option value="15:00 - 15:30">15:00 - 15:30</option>
+              <option value="15:30 - 16:00">15:30 - 16:00</option>
             </select>
           </div>
 
           <div>
             <label class="font-bold text-on-surface block mb-1">Chuyên khoa khám <span class="text-error">*</span></label>
             <select id="inp_appt_spec" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs focus:ring-1 focus:ring-primary">
-              <option value="respiratory">Nội Hô Hấp</option>
-              <option value="neuro">Nội Thần Kinh</option>
-              <option value="endocrine">Nội Tiết / Tiểu Đường</option>
-              <option value="cardio">Tim Mạch</option>
-              <option value="musculoskeletal">Cơ Xương Khớp</option>
+              <option value="respiratory">Nội hô hấp</option>
+              <option value="neuro">Nội thần kinh</option>
+              <option value="endocrine">Nội tiết, tiểu đường</option>
+              <option value="cardio">Tim mạch</option>
+              <option value="musculoskeletal">Cơ xương khớp</option>
             </select>
           </div>
 
           <div>
             <label class="font-bold text-on-surface block mb-1">Bác sĩ phụ trách <span class="text-error">*</span></label>
             <select id="inp_appt_doctor" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs focus:ring-1 focus:ring-primary">
-              <option value="BS. Nguyễn Minh Tuấn">BS. Nguyễn Minh Tuấn (Phòng 204)</option>
-              <option value="BS. Trần Thu Hà">BS. Trần Thu Hà (Phòng 204)</option>
-              <option value="BS. Lê Quang Hùng">BS. Lê Quang Hùng (Phòng 204)</option>
+              <option value="BS. Nguyễn Minh Tuấn">BS. Nguyễn Minh Tuấn - Phòng 204</option>
+              <option value="BS. Trần Thu Hà">BS. Trần Thu Hà - Phòng 204</option>
+              <option value="BS. Lê Quang Hùng">BS. Lê Quang Hùng - Phòng 204</option>
             </select>
           </div>
 
@@ -118,14 +118,14 @@
           <div>
             <label class="font-bold text-on-surface block mb-1">Trạng thái ban đầu</label>
             <select id="inp_appt_status" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs font-semibold focus:ring-1 focus:ring-primary">
-              <option value="confirmed">Đã Xác Nhận</option>
-              <option value="pending">Chờ Xác Nhận</option>
+              <option value="confirmed">Đã xác nhận</option>
+              <option value="pending">Chờ xác nhận</option>
             </select>
           </div>
 
           <div class="sm:col-span-2">
-            <label class="font-bold text-on-surface block mb-1">Lý do hẹn khám & Ghi chú lâm sàng</label>
-            <input id="inp_appt_reason" type="text" placeholder="Vd: Tái khám định kỳ sau đợt thuốc 7 ngày, kiểm tra đường huyết..." class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs focus:ring-1 focus:ring-primary"/>
+            <label class="font-bold text-on-surface block mb-1">Lý do hẹn khám, ghi chú lâm sàng</label>
+            <input id="inp_appt_reason" type="text" placeholder="Tái khám định kỳ sau 7 ngày, kiểm tra đường huyết..." class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs focus:ring-1 focus:ring-primary"/>
           </div>
         </div>
 
@@ -134,12 +134,12 @@
       <!-- Modal Footer -->
       <div class="bg-surface-container-low px-6 py-3 border-t border-outline-variant flex justify-between items-center shrink-0">
         <button onclick="closeModal('modalNewAppt')" class="px-4 py-2 rounded-lg border border-outline text-xs font-bold text-on-surface-variant hover:bg-surface-container">
-          Hủy Bỏ
+          Hủy
         </button>
 
         <button onclick="submitNewAppointment()" class="px-5 py-2 rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-container transition-all shadow-xs flex items-center gap-1.5 active:scale-95 cursor-pointer">
           <span class="material-symbols-outlined text-sm">event_available</span>
-          <span>Xác Nhận Đặt Lịch Hẹn</span>
+          <span>Xác nhận đặt lịch</span>
         </button>
       </div>
 
@@ -155,8 +155,8 @@
             <span class="material-symbols-outlined text-base">event_repeat</span>
           </div>
           <div>
-            <h3 class="text-sm font-bold text-on-surface">Dời Ngày & Giờ Hẹn Khám</h3>
-            <div class="text-[11px] text-on-surface-variant" id="reschedPatInfo">Lê Văn A (BN-2026-089)</div>
+            <h3 class="text-sm font-bold text-on-surface">Dời lịch hẹn khám</h3>
+            <div class="text-[11px] text-on-surface-variant" id="reschedPatInfo">Lê Văn A • BN-2026-089</div>
           </div>
         </div>
         <button onclick="closeModal('modalRescheduleAppt')" class="text-outline hover:text-on-surface p-1 rounded-full hover:bg-surface-container">
@@ -174,22 +174,22 @@
         <div>
           <label class="font-bold text-on-surface block mb-1">Chọn khung giờ mới <span class="text-error">*</span></label>
           <select id="resched_time" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-2 px-3 text-xs focus:ring-1 focus:ring-primary">
-            <option value="08:00 - 08:30">08:00 - 08:30 (Sáng)</option>
-            <option value="08:30 - 09:00">08:30 - 09:00 (Sáng)</option>
-            <option value="09:00 - 09:30">09:00 - 09:30 (Sáng)</option>
-            <option value="09:30 - 10:00">09:30 - 10:00 (Sáng)</option>
-            <option value="10:00 - 10:30">10:00 - 10:30 (Sáng)</option>
-            <option value="10:30 - 11:00">10:30 - 11:00 (Sáng)</option>
-            <option value="14:00 - 14:30">14:00 - 14:30 (Chiều)</option>
-            <option value="14:30 - 15:00">14:30 - 15:00 (Chiều)</option>
-            <option value="15:00 - 15:30">15:00 - 15:30 (Chiều)</option>
-            <option value="15:30 - 16:00">15:30 - 16:00 (Chiều)</option>
+            <option value="08:00 - 08:30">08:00 - 08:30</option>
+            <option value="08:30 - 09:00">08:30 - 09:00</option>
+            <option value="09:00 - 09:30">09:00 - 09:30</option>
+            <option value="09:30 - 10:00">09:30 - 10:00</option>
+            <option value="10:00 - 10:30">10:00 - 10:30</option>
+            <option value="10:30 - 11:00">10:30 - 11:00</option>
+            <option value="14:00 - 14:30">14:00 - 14:30</option>
+            <option value="14:30 - 15:00">14:30 - 15:00</option>
+            <option value="15:00 - 15:30">15:00 - 15:30</option>
+            <option value="15:30 - 16:00">15:30 - 16:00</option>
           </select>
         </div>
 
         <div>
           <label class="font-bold text-on-surface block mb-1">Lý do dời lịch</label>
-          <input id="resched_reason" type="text" placeholder="Vd: Bệnh nhân bận công tác, chuyển sang ngày mai..." class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs"/>
+          <input id="resched_reason" type="text" placeholder="Bận công tác, chuyển sang ngày mai..." class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 px-3 text-xs"/>
         </div>
       </div>
 
@@ -199,11 +199,8 @@
         </button>
         <button onclick="saveRescheduledAppointment()" class="px-5 py-2 rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-container transition-all shadow-xs flex items-center gap-1.5">
           <span class="material-symbols-outlined text-sm">save</span>
-          <span>Lưu Thay Đổi</span>
+          <span>Lưu thay đổi</span>
         </button>
       </div>
     </div>
   </div>
-
-
-  <!-- Toast Notification Box -->

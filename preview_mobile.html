@@ -1,0 +1,2006 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
+  <title>Bản Xem Trước Giao Diện Mobile — MediAI Doctor Portal</title>
+  
+  <!-- Modern Typography & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+
+  <style>
+    :root {
+      --primary: #0057d9;
+      --primary-hover: #0046b0;
+      --primary-light: #e8f0fe;
+      --primary-container: #d8e5ff;
+      --on-primary: #ffffff;
+      
+      --accent-cyan: #0097a7;
+      --accent-emerald: #059669;
+      --accent-amber: #d97706;
+      --accent-rose: #e11d48;
+      
+      --bg-canvas: #0f172a;
+      --bg-app: #f8faff;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1f5f9;
+      
+      --text-main: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      
+      --border: #e2e8f0;
+      --border-focus: #3b82f6;
+      
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
+      --shadow-float: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+      
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 24px;
+      --radius-full: 9999px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-canvas);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    /* ========================================================
+       TOP CONTROLLER BAR (DÀNH CHO XEM TRƯỚC VÀ TEST THIẾT BỊ)
+       ======================================================== */
+    .preview-controller {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 1000;
+      position: sticky;
+      top: 0;
+      color: #fff;
+    }
+
+    .controller-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .controller-badge {
+      background: linear-gradient(135deg, #0057d9, #00c6ff);
+      color: white;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: var(--radius-full);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .controller-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .device-switcher {
+      display: flex;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 3px;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      gap: 4px;
+    }
+    .device-btn {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .device-btn:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .device-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 87, 217, 0.4);
+    }
+
+    .controller-notes {
+      font-size: 11px;
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(56, 189, 248, 0.1);
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    /* ========================================================
+       PREVIEW SIMULATOR WRAPPER (KHUNG MÁY ĐIỆN THOẠI & LAPTOP)
+       ======================================================== */
+    .preview-stage {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      transition: all 0.3s ease;
+    }
+
+    .device-frame {
+      background: var(--bg-app);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.1);
+    }
+
+    /* iPhone 15 Pro Mode */
+    .device-frame.mode-iphone {
+      width: 393px;
+      height: 852px;
+      border-radius: 50px;
+      border: 11px solid #2d3748;
+      box-shadow: 0 0 0 2px #4a5568, 0 30px 70px -10px rgba(0, 0, 0, 0.6);
+    }
+    .device-frame.mode-iphone .dynamic-island {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 115px;
+      height: 28px;
+      background: #000;
+      border-radius: var(--radius-full);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      color: #fff;
+    }
+    .dynamic-island-camera {
+      width: 10px;
+      height: 10px;
+      background: #111827;
+      border-radius: 50%;
+      border: 1.5px solid #1f2937;
+    }
+    .dynamic-island-sensor {
+      width: 8px;
+      height: 8px;
+      background: #064e3b;
+      border-radius: 50%;
+    }
+
+    /* Compact Galaxy Mode */
+    .device-frame.mode-galaxy {
+      width: 360px;
+      height: 800px;
+      border-radius: 36px;
+      border: 9px solid #1e293b;
+    }
+
+    /* Fullscreen Mobile Mode (100% viewport width) */
+    .device-frame.mode-mobile-full {
+      width: 100%;
+      max-width: 480px;
+      height: 90vh;
+      border-radius: var(--radius-xl);
+      border: 1px solid var(--border);
+    }
+
+    /* Desktop Laptop Mode */
+    .device-frame.mode-desktop {
+      width: 100%;
+      max-width: 1380px;
+      height: 88vh;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    /* ========================================================
+       CORE APP APPLICATION UI (STANDALONE HTML/CSS/JS)
+       ======================================================== */
+    .app-root {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      background: var(--bg-app);
+      overflow: hidden;
+    }
+
+    /* Desktop Sidebar (Ẩn trên Mobile, hiện trên Desktop) */
+    .app-desktop-sidebar {
+      display: none;
+    }
+
+    /* Mobile Header */
+    .app-header {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 40;
+      flex-shrink: 0;
+    }
+    .mode-iphone .app-header {
+      padding-top: 42px; /* Dành chỗ cho Dynamic Island */
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, var(--primary), #2563eb);
+      color: white;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0, 87, 217, 0.3);
+    }
+    .brand-name {
+      font-family: 'Outfit', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: -0.2px;
+    }
+    .brand-badge {
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: var(--radius-full);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .user-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-subtle);
+      padding: 3px 8px 3px 3px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .user-avatar {
+      width: 24px;
+      height: 24px;
+      background: var(--primary);
+      color: white;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .user-name {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .icon-btn:hover {
+      background: var(--primary-light);
+      color: var(--primary);
+      border-color: var(--primary-container);
+    }
+
+    /* Main Content Canvas */
+    .app-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Views */
+    .view-screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 12px;
+      gap: 12px;
+    }
+    .view-screen.hidden {
+      display: none !important;
+    }
+
+    /* ========================================================
+       VIEW 1: HÀNG ĐỢI KHÁM BỆNH (QUEUE VIEW)
+       ======================================================== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 10px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .kpi-value {
+      font-family: 'Outfit', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-top: 2px;
+    }
+    .kpi-value span {
+      font-size: 11px;
+      font-weight: normal;
+      color: var(--text-muted);
+    }
+    .kpi-card.highlight .kpi-value {
+      color: var(--primary);
+    }
+
+    /* Search & Filter Bar */
+    .search-filter-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: var(--shadow-sm);
+    }
+    .search-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-input-wrap .material-symbols-outlined {
+      position: absolute;
+      left: 10px;
+      color: var(--text-muted);
+      font-size: 18px;
+    }
+    .search-input {
+      width: 100%;
+      height: 36px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0 10px 0 34px;
+      font-size: 12px;
+      outline: none;
+      color: var(--text-main);
+      transition: all 0.15s ease;
+    }
+    .search-input:focus {
+      border-color: var(--border-focus);
+      background: #ffffff;
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+    }
+
+    .filter-chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .filter-chips::-webkit-scrollbar { display: none; }
+    .chip-btn {
+      white-space: nowrap;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-full);
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .chip-btn.active {
+      background: var(--primary-light);
+      border-color: var(--primary-container);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    /* Queue Patient Cards (Dạng thẻ Mobile) */
+    .patient-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .patient-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .patient-card:active {
+      transform: scale(0.985);
+    }
+    .patient-card:hover {
+      border-color: #cbd5e1;
+      box-shadow: var(--shadow-md);
+    }
+    .patient-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+    .pat-info-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .pat-info-meta {
+      font-size: 11px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 1px;
+    }
+    .pat-status-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+    }
+    .badge-waiting { background: #fef3c7; color: #b45309; }
+    .badge-in-progress { background: #dbeafe; color: #1d4ed8; }
+    .badge-completed { background: #dcfce7; color: #15803d; }
+
+    .pat-reason-box {
+      font-size: 11px;
+      color: var(--text-secondary);
+      background: var(--bg-subtle);
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pat-card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+      margin-top: 2px;
+    }
+    .pat-time {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn-enter-exam {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 6px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(0, 87, 217, 0.25);
+    }
+    .btn-enter-exam:hover {
+      background: var(--primary-hover);
+    }
+
+    /* ========================================================
+       VIEW 2: ACTIVE EXAM STUDIO (CA KHÁM TRỰC TIẾP)
+       ======================================================== */
+    .studio-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg-card);
+    }
+
+    /* Studio Header with Back & Patient Quick Info */
+    .studio-topbar {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .studio-patient-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .studio-model-badge {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--accent-cyan);
+      background: #e0f7fa;
+      padding: 2px 6px;
+      border-radius: var(--radius-full);
+      border: 1px solid #b2ebf2;
+    }
+
+    /* SEGMENTED TAB SWITCHER (TRỢ LÝ GHI ÂM ↔ BỆNH ÁN 19 TRANG) */
+    .studio-segmented-tabs {
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      padding: 4px 8px;
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .seg-tab-btn {
+      flex: 1;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: transparent;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .seg-tab-btn.active {
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+    }
+    .seg-tab-badge {
+      width: 7px;
+      height: 7px;
+      background: var(--accent-rose);
+      border-radius: 50%;
+      display: none;
+    }
+    .recording-active .seg-tab-badge {
+      display: inline-block;
+      animation: pulse 1s infinite;
+    }
+
+    /* Studio Content Pane Wrappers */
+    .studio-pane-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* PANE 1: TRỢ LÝ GHI ÂM & HỘI THOẠI AI */
+    .pane-assistant {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .pane-assistant.hidden { display: none !important; }
+
+    /* Audio Waveform & Big Mic Section */
+    .audio-hero-card {
+      background: linear-gradient(180deg, #f0f7ff 0%, #ffffff 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .waveform-visualizer {
+      width: 100%;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      overflow: hidden;
+    }
+    .wave-bar {
+      width: 3.5px;
+      height: 6px;
+      background: #cbd5e1;
+      border-radius: 2px;
+      transition: height 0.12s ease;
+    }
+    .recording-active .wave-bar {
+      background: var(--primary);
+      animation: waveDance 0.8s infinite ease-in-out alternate;
+    }
+    .wave-bar:nth-child(2n) { animation-delay: 0.1s; }
+    .wave-bar:nth-child(3n) { animation-delay: 0.25s; }
+    .wave-bar:nth-child(4n) { animation-delay: 0.4s; }
+    @keyframes waveDance {
+      0% { height: 6px; }
+      100% { height: 32px; }
+    }
+
+    .mic-controls-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      width: 100%;
+      justify-content: center;
+    }
+    .btn-big-mic {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #fee2e2, #fecaca);
+      border: 2px solid #f87171;
+      color: #dc2626;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .btn-big-mic:active {
+      transform: scale(0.92);
+    }
+    .recording-active .btn-big-mic {
+      background: linear-gradient(135deg, #dc2626, #b91c1c);
+      color: #ffffff;
+      border-color: #ffffff;
+      box-shadow: 0 0 0 6px rgba(220, 38, 38, 0.25), 0 6px 16px rgba(220, 38, 38, 0.4);
+      animation: micPulse 1.2s infinite;
+    }
+    @keyframes micPulse {
+      0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.4); }
+      70% { box-shadow: 0 0 0 14px rgba(220, 38, 38, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+    }
+
+    .timer-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      background: var(--bg-subtle);
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border);
+    }
+    .recording-active .timer-badge {
+      color: #dc2626;
+      background: #fef2f2;
+      border-color: #fecaca;
+    }
+
+    /* Transcript Stream List */
+    .transcript-feed {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--bg-app);
+    }
+    .chat-bubble {
+      max-width: 85%;
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      font-size: 12px;
+      line-height: 1.4;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .bubble-speaker-doc {
+      align-self: flex-end;
+      background: var(--primary);
+      color: #ffffff;
+      border-bottom-right-radius: 2px;
+    }
+    .bubble-speaker-pat {
+      align-self: flex-start;
+      background: #ffffff;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 2px;
+      box-shadow: var(--shadow-sm);
+    }
+    .bubble-role {
+      font-size: 9.5px;
+      font-weight: 700;
+      opacity: 0.8;
+      text-transform: uppercase;
+    }
+    .bubble-time {
+      font-size: 9px;
+      opacity: 0.6;
+      align-self: flex-end;
+      margin-top: 2px;
+    }
+
+    .ai-fill-card {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: var(--radius-md);
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: #1e40af;
+    }
+
+    /* Chat Input Bar on Bottom */
+    .chat-input-bar {
+      background: var(--bg-card);
+      border-top: 1px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .chat-textarea {
+      flex: 1;
+      height: 38px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 12px;
+      outline: none;
+      resize: none;
+      font-family: inherit;
+    }
+    .chat-textarea:focus {
+      background: #fff;
+      border-color: var(--border-focus);
+    }
+    .btn-send-ai {
+      height: 38px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 0 12px;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    /* ========================================================
+       PANE 2: BỆNH ÁN 19 TRANG (19-PAGE FORM VIEW)
+       ======================================================== */
+    .pane-form {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg-app);
+      position: relative;
+    }
+    .pane-form.hidden { display: none !important; }
+
+    /* Sticky Page Jumper Toolbar for Mobile */
+    .form-mobile-jumper {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      gap: 8px;
+    }
+    .page-jumper-btn {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      flex: 1;
+      justify-content: space-between;
+    }
+    .page-jumper-btn:hover {
+      border-color: var(--primary);
+    }
+
+    .form-scroll-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .form-section-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow-sm);
+    }
+    .form-section-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+
+    .field-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .field-input, .field-select {
+      width: 100%;
+      height: 36px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0 10px;
+      font-size: 12px;
+      color: var(--text-main);
+      outline: none;
+    }
+    .field-input:focus, .field-select:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+    }
+
+    /* VAS Pain Slider Demo */
+    .vas-slider-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .vas-scale-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .vas-score-display {
+      font-family: 'Outfit', sans-serif;
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--accent-rose);
+    }
+    .vas-slider {
+      width: 100%;
+      height: 6px;
+      border-radius: var(--radius-full);
+      background: linear-gradient(90deg, #10b981 0%, #f59e0b 50%, #ef4444 100%);
+      outline: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+    }
+    .vas-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid var(--primary);
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+
+    /* Pain Course Radio Cards (Trang 7) */
+    .course-cards-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .course-card {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .course-card.active {
+      border-color: var(--primary);
+      background: #eff6ff;
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+    .course-card-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .course-card-desc {
+      font-size: 9.5px;
+      color: var(--text-muted);
+    }
+
+    /* Floating Mini-Mic Button (Hiện khi đang ở Tab Bệnh Án) */
+    .floating-mini-mic {
+      position: absolute;
+      right: 14px;
+      bottom: 20px;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: var(--accent-rose);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-float);
+      border: 2px solid #ffffff;
+      cursor: pointer;
+      z-index: 50;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .floating-mini-mic:active {
+      transform: scale(0.92);
+    }
+    .recording-active .floating-mini-mic {
+      animation: micPulse 1.2s infinite;
+    }
+
+    /* ========================================================
+       BOTTOM NAVIGATION BAR (CHO ĐIỆN THOẠI)
+       ======================================================== */
+    .app-bottom-nav {
+      background: var(--bg-card);
+      border-top: 1px solid var(--border);
+      padding: 4px 6px;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 45;
+      flex-shrink: 0;
+    }
+    .mode-iphone .app-bottom-nav {
+      padding-bottom: 22px; /* Dành chỗ cho Home Bar iPhone */
+    }
+    .bottom-nav-btn {
+      flex: 1;
+      padding: 5px 0;
+      background: transparent;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .bottom-nav-btn.active {
+      color: var(--primary);
+    }
+    .bottom-nav-btn .material-symbols-outlined {
+      font-size: 20px;
+    }
+    .bottom-nav-label {
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    /* ========================================================
+       BOTTOM SHEET MODAL (MỤC LỤC 19 TRANG)
+       ======================================================== */
+    .bottom-sheet-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: none;
+      align-items: flex-end;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    .bottom-sheet-backdrop.show {
+      display: flex;
+      opacity: 1;
+    }
+    .bottom-sheet {
+      width: 100%;
+      max-height: 75%;
+      background: #ffffff;
+      border-top-left-radius: 20px;
+      border-top-right-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: translateY(100%);
+      transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: var(--shadow-float);
+    }
+    .bottom-sheet-backdrop.show .bottom-sheet {
+      transform: translateY(0);
+    }
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      background: #cbd5e1;
+      border-radius: var(--radius-full);
+      margin: 8px auto 4px auto;
+    }
+    .sheet-header {
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+    }
+    .sheet-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .sheet-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .sheet-item-btn {
+      width: 100%;
+      text-align: left;
+      padding: 9px 12px;
+      background: var(--bg-subtle);
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .sheet-item-btn:hover {
+      background: var(--primary-light);
+      border-color: var(--primary-container);
+      color: var(--primary);
+    }
+    .sheet-item-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    /* ========================================================
+       DESKTOP RESPONSIVE MODE (CHỨNG MINH LAPTOP KHÔNG BỊ HỎNG)
+       ======================================================== */
+    .mode-desktop .app-desktop-sidebar {
+      display: flex;
+      width: 240px;
+      background: #ffffff;
+      border-right: 1px solid var(--border);
+      flex-direction: column;
+      padding: 14px 12px;
+      gap: 8px;
+    }
+    .mode-desktop .app-root {
+      flex-direction: row;
+    }
+    .mode-desktop .app-body {
+      flex: 1;
+    }
+    .mode-desktop .app-bottom-nav {
+      display: none;
+    }
+    .mode-desktop .floating-mini-mic {
+      display: none;
+    }
+    .mode-desktop .studio-segmented-tabs {
+      display: none;
+    }
+    .mode-desktop .studio-container {
+      flex-direction: row;
+    }
+    .mode-desktop .pane-assistant {
+      width: 38%;
+      display: flex !important;
+      border-right: 1px solid var(--border);
+    }
+    .mode-desktop .pane-form {
+      flex: 1;
+      display: flex !important;
+    }
+    .mode-desktop .course-cards-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .mode-desktop .kpi-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    /* Toast Container */
+    .toast-pill {
+      position: absolute;
+      top: 60px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 6px 14px;
+      border-radius: var(--radius-full);
+      font-size: 11px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 200;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .toast-pill.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ================= TOP CONTROLLER / DEVICE SWITCHER ================= -->
+  <header class="preview-controller">
+    <div class="controller-brand">
+      <span class="controller-badge">Interactive Prototype</span>
+      <span class="controller-title">MediAI Doctor Portal — Mobile & Desktop Preview</span>
+    </div>
+
+    <!-- Device Switcher Buttons -->
+    <div class="device-switcher">
+      <button class="device-btn active" onclick="switchDevice('iphone')">
+        <span class="material-symbols-outlined" style="font-size: 16px;">phone_iphone</span>
+        <span>iPhone 15 Pro</span>
+      </button>
+      <button class="device-btn" onclick="switchDevice('galaxy')">
+        <span class="material-symbols-outlined" style="font-size: 16px;">smartphone</span>
+        <span>Galaxy S24</span>
+      </button>
+      <button class="device-btn" onclick="switchDevice('mobile-full')">
+        <span class="material-symbols-outlined" style="font-size: 16px;">stay_current_portrait</span>
+        <span>Toàn Màn Hình Mobile</span>
+      </button>
+      <button class="device-btn" onclick="switchDevice('desktop')">
+        <span class="material-symbols-outlined" style="font-size: 16px;">laptop_chromebook</span>
+        <span>Màn Hình Laptop</span>
+      </button>
+    </div>
+
+    <div class="controller-notes">
+      <span class="material-symbols-outlined" style="font-size: 14px;">verified</span>
+      <span>Bản xem trước độc lập (chưa can thiệp BE). Hãy thử bấm Micro, chuyển Tab và đổi thiết bị!</span>
+    </div>
+  </header>
+
+  <!-- ================= PREVIEW STAGE WITH DEVICE FRAME ================= -->
+  <div class="preview-stage">
+    
+    <!-- DEVICE FRAME CONTAINER -->
+    <div id="deviceFrame" class="device-frame mode-iphone">
+      
+      <!-- iPhone Dynamic Island -->
+      <div class="dynamic-island" id="dynamicIsland">
+        <div class="dynamic-island-camera"></div>
+        <div class="dynamic-island-sensor"></div>
+      </div>
+
+      <!-- APP ROOT CONTAINER -->
+      <div class="app-root">
+
+        <!-- ================= DESKTOP SIDEBAR (CHỈ HIỆN Ở CHẾ ĐỘ LAPTOP) ================= -->
+        <aside class="app-desktop-sidebar">
+          <div class="brand-group" style="padding-bottom: 12px; border-bottom: 1px solid var(--border);">
+            <div class="brand-icon">
+              <span class="material-symbols-outlined" style="font-size: 20px;">medical_services</span>
+            </div>
+            <div class="brand-name">MediAI Assist</div>
+          </div>
+          <div style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-top: 10px;">Menu Chức Năng</div>
+          <button class="chip-btn active" style="justify-content: flex-start; padding: 8px 10px; border-radius: var(--radius-sm);">
+            <span class="material-symbols-outlined" style="font-size: 18px;">stethoscope</span>
+            <span>Khám bệnh</span>
+          </button>
+          <button class="chip-btn" style="justify-content: flex-start; padding: 8px 10px; border-radius: var(--radius-sm);">
+            <span class="material-symbols-outlined" style="font-size: 18px;">group</span>
+            <span>Quản lý Bệnh nhân</span>
+          </button>
+          <button class="chip-btn" style="justify-content: flex-start; padding: 8px 10px; border-radius: var(--radius-sm);">
+            <span class="material-symbols-outlined" style="font-size: 18px;">calendar_month</span>
+            <span>Lịch hẹn khám</span>
+          </button>
+          <button class="chip-btn" style="justify-content: flex-start; padding: 8px 10px; border-radius: var(--radius-sm);">
+            <span class="material-symbols-outlined" style="font-size: 18px;">history</span>
+            <span>Lịch sử ca khám</span>
+          </button>
+          
+          <div style="margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border);">
+            <div class="user-pill" style="width: 100%;">
+              <div class="user-avatar">BS</div>
+              <div style="display: flex; flex-direction: column; overflow: hidden;">
+                <span class="user-name">BS. Minh Tuấn</span>
+                <span style="font-size: 9px; color: var(--primary);">Nội Tổng Quát</span>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- ================= APP HEADER (MOBILE & DESKTOP) ================= -->
+        <header class="app-header">
+          <div class="brand-group">
+            <div class="brand-icon">
+              <span class="material-symbols-outlined" style="font-size: 18px;">medical_services</span>
+            </div>
+            <div class="brand-name">MediAI</div>
+            <span class="brand-badge">Bàn Khám</span>
+          </div>
+
+          <div class="header-actions">
+            <div class="user-pill">
+              <div class="user-avatar">BS</div>
+              <span class="user-name">BS. Tuấn</span>
+            </div>
+            <button class="icon-btn" onclick="showToast('Đang mở cài đặt mô hình ASR Zipformer...')">
+              <span class="material-symbols-outlined" style="font-size: 18px;">settings</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- ================= APP BODY CANVAS ================= -->
+        <div class="app-body">
+
+          <!-- ================= SCREEN 1: HÀNG ĐỢI KHÁM BỆNH (QUEUE) ================= -->
+          <section id="screenQueue" class="view-screen">
+            
+            <!-- KPI Metrics -->
+            <div class="kpi-grid">
+              <div class="kpi-card highlight">
+                <span class="kpi-label">Chờ khám</span>
+                <span class="kpi-value">4 <span>BN</span></span>
+              </div>
+              <div class="kpi-card">
+                <span class="kpi-label">Đang khám</span>
+                <span class="kpi-value" style="color: #2563eb;">1 <span>BN</span></span>
+              </div>
+              <div class="kpi-card">
+                <span class="kpi-label">Đã xong</span>
+                <span class="kpi-value" style="color: #059669;">12 <span>BN</span></span>
+              </div>
+            </div>
+
+            <!-- Search & Filters -->
+            <div class="search-filter-box">
+              <div class="search-input-wrap">
+                <span class="material-symbols-outlined">search</span>
+                <input type="text" class="search-input" placeholder="Tìm tên bệnh nhân, SĐT, mã hồ sơ..."/>
+              </div>
+              <div class="filter-chips">
+                <button class="chip-btn active">Tất cả (17)</button>
+                <button class="chip-btn">Đang chờ (4)</button>
+                <button class="chip-btn">Đau cấp tính (2)</button>
+                <button class="chip-btn">Tái khám (6)</button>
+              </div>
+            </div>
+
+            <!-- Patient Cards List (Mobile-First Card View) -->
+            <div class="patient-list">
+              
+              <!-- Card 1 (Active) -->
+              <div class="patient-card" onclick="openActiveExam('Lê Văn An', '48 tuổi • Nam', 'Đau khớp gối phải dữ dội 2 tuần nay')">
+                <div class="patient-card-header">
+                  <div>
+                    <div class="pat-info-name">Lê Văn An</div>
+                    <div class="pat-info-meta">
+                      <span>48 tuổi</span> • <span>Nam</span> • <span style="font-family: 'JetBrains Mono'; font-size: 10px;">BN-2026-0089</span>
+                    </div>
+                  </div>
+                  <span class="pat-status-badge badge-waiting">Chờ khám</span>
+                </div>
+                <div class="pat-reason-box">
+                  <span class="material-symbols-outlined" style="font-size: 15px; color: var(--primary);">description</span>
+                  <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Đau khớp gối phải dữ dội 2 tuần nay, hạn chế đi lại</span>
+                </div>
+                <div class="pat-card-footer">
+                  <span class="pat-time">
+                    <span class="material-symbols-outlined" style="font-size: 14px;">schedule</span>
+                    <span>08:30 (Đã đợi 12 phút)</span>
+                  </span>
+                  <button class="btn-enter-exam">
+                    <span>Vào Khám</span>
+                    <span class="material-symbols-outlined" style="font-size: 14px;">arrow_forward</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Card 2 -->
+              <div class="patient-card" onclick="openActiveExam('Nguyễn Thị Mai', '35 tuổi • Nữ', 'Đau nửa đầu Migraine kèm chóng mặt')">
+                <div class="patient-card-header">
+                  <div>
+                    <div class="pat-info-name">Nguyễn Thị Mai</div>
+                    <div class="pat-info-meta">
+                      <span>35 tuổi</span> • <span>Nữ</span> • <span style="font-family: 'JetBrains Mono'; font-size: 10px;">BN-2026-0091</span>
+                    </div>
+                  </div>
+                  <span class="pat-status-badge badge-waiting">Chờ khám</span>
+                </div>
+                <div class="pat-reason-box">
+                  <span class="material-symbols-outlined" style="font-size: 15px; color: var(--primary);">description</span>
+                  <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Đau nửa đầu Migraine kèm chóng mặt và buồn nôn</span>
+                </div>
+                <div class="pat-card-footer">
+                  <span class="pat-time">
+                    <span class="material-symbols-outlined" style="font-size: 14px;">schedule</span>
+                    <span>08:45 (Đã đợi 4 phút)</span>
+                  </span>
+                  <button class="btn-enter-exam">
+                    <span>Vào Khám</span>
+                    <span class="material-symbols-outlined" style="font-size: 14px;">arrow_forward</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Card 3 -->
+              <div class="patient-card" onclick="openActiveExam('Trần Văn Bình', '62 tuổi • Nam', 'Đau thắt lưng lan xuống đùi')">
+                <div class="patient-card-header">
+                  <div>
+                    <div class="pat-info-name">Trần Văn Bình</div>
+                    <div class="pat-info-meta">
+                      <span>62 tuổi</span> • <span>Nam</span> • <span style="font-family: 'JetBrains Mono'; font-size: 10px;">BN-2026-0072</span>
+                    </div>
+                  </div>
+                  <span class="pat-status-badge badge-in-progress">Đang khám dở</span>
+                </div>
+                <div class="pat-reason-box">
+                  <span class="material-symbols-outlined" style="font-size: 15px; color: var(--primary);">description</span>
+                  <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Đau thắt lưng lan xuống chân trái, nghi thoát vị</span>
+                </div>
+                <div class="pat-card-footer">
+                  <span class="pat-time">
+                    <span class="material-symbols-outlined" style="font-size: 14px;">schedule</span>
+                    <span>Hôm qua • Đã có bản nháp</span>
+                  </span>
+                  <button class="btn-enter-exam" style="background: #2563eb;">
+                    <span>Tiếp tục</span>
+                    <span class="material-symbols-outlined" style="font-size: 14px;">play_arrow</span>
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          </section>
+
+          <!-- ================= SCREEN 2: ACTIVE EXAM STUDIO (CA KHÁM) ================= -->
+          <section id="screenStudio" class="studio-container" style="display: none;">
+            
+            <!-- Topbar trong phòng khám -->
+            <div class="studio-topbar">
+              <button class="icon-btn" onclick="exitStudio()" title="Quay lại hàng đợi">
+                <span class="material-symbols-outlined" style="font-size: 18px;">arrow_back</span>
+              </button>
+              <div style="display: flex; flex-direction: column; overflow: hidden;">
+                <span class="studio-patient-title" id="studioPatName">Lê Văn An • 48t • Nam</span>
+                <span style="font-size: 10px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" id="studioPatReason">Đau khớp gối phải dữ dội 2 tuần nay</span>
+              </div>
+              <span class="studio-model-badge">Zipformer 28MB</span>
+            </div>
+
+            <!-- SEGMENTED TABS CHO MOBILE (TRỢ LÝ GHI ÂM ↔ BỆNH ÁN 19 TRANG) -->
+            <div class="studio-segmented-tabs">
+              <button id="tabBtnAssistant" class="seg-tab-btn active" onclick="switchStudioTab('assistant')">
+                <span class="seg-tab-badge"></span>
+                <span class="material-symbols-outlined" style="font-size: 16px;">record_voice_over</span>
+                <span>Trợ Lý & Ghi Âm</span>
+              </button>
+              <button id="tabBtnForm" class="seg-tab-btn" onclick="switchStudioTab('form')">
+                <span class="material-symbols-outlined" style="font-size: 16px;">edit_document</span>
+                <span>Bệnh Án 19 Trang</span>
+              </button>
+            </div>
+
+            <!-- STUDIO PANE WRAPPER -->
+            <div class="studio-pane-content">
+              
+              <!-- PANE 1: TRỢ LÝ GHI ÂM & HỘI THOẠI AI -->
+              <div id="paneAssistant" class="pane-assistant">
+                
+                <!-- Audio Waveform & Big Mic -->
+                <div class="audio-hero-card">
+                  <div class="waveform-visualizer">
+                    <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+                    <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+                    <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+                    <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+                    <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+                  </div>
+
+                  <div class="mic-controls-row">
+                    <button class="icon-btn" onclick="showToast('Đang tải file ghi âm từ máy...')" title="Tải file audio">
+                      <span class="material-symbols-outlined" style="font-size: 18px;">upload_file</span>
+                    </button>
+                    <button id="btnBigMic" class="btn-big-mic" onclick="toggleRecord()" title="Bật/Tắt Ghi Âm">
+                      <span class="material-symbols-outlined" id="bigMicIcon" style="font-size: 28px;">mic</span>
+                    </button>
+                    <span class="timer-badge" id="recTimer">00:00</span>
+                  </div>
+                  <span style="font-size: 10px; color: var(--text-muted);" id="recStatusHint">Nhấn Micro để bắt đầu nhận diện giọng nói</span>
+                </div>
+
+                <!-- Live Conversation Stream -->
+                <div class="transcript-feed" id="transcriptFeed">
+                  
+                  <div class="chat-bubble bubble-speaker-doc">
+                    <span class="bubble-role">Bác sĩ</span>
+                    <span>Chào anh An, anh bị đau khớp gối bên nào và đau bao lâu rồi?</span>
+                    <span class="bubble-time">08:31</span>
+                  </div>
+
+                  <div class="chat-bubble bubble-speaker-pat">
+                    <span class="bubble-role">Bệnh nhân</span>
+                    <span>Tôi đau gối bên phải bác sĩ ơi, đau nhức nhối khoảng 2 tuần nay, leo cầu thang là đau nhói lên tầm điểm 7 luôn.</span>
+                    <span class="bubble-time">08:31</span>
+                  </div>
+
+                  <!-- AI Autofill Notification Banner -->
+                  <div class="ai-fill-card">
+                    <span class="material-symbols-outlined" style="font-size: 18px; color: var(--primary);">auto_awesome</span>
+                    <span>AI đã trích xuất & tự động điền: <b>Vị trí: Gối phải</b>, <b>VAS: 7/10</b>, <b>Thời gian: 2 tuần</b></span>
+                  </div>
+
+                </div>
+
+                <!-- Chat & Voice Input Bar -->
+                <div class="chat-input-bar">
+                  <textarea class="chat-textarea" id="chatInput" placeholder="Nhập thêm triệu chứng hoặc dặn dò..."></textarea>
+                  <button class="btn-send-ai" onclick="sendChatPrompt()">
+                    <span>Gửi AI</span>
+                    <span class="material-symbols-outlined" style="font-size: 14px;">send</span>
+                  </button>
+                </div>
+
+              </div>
+
+              <!-- PANE 2: BỆNH ÁN 19 TRANG (INTERACTIVE INPUTS) -->
+              <div id="paneForm" class="pane-form hidden">
+                
+                <!-- Sticky Page Jumper Toolbar -->
+                <div class="form-mobile-jumper">
+                  <button class="page-jumper-btn" onclick="openTOCSheet()">
+                    <span style="display: flex; align-items: center; gap: 6px;">
+                      <span class="material-symbols-outlined" style="font-size: 16px; color: var(--primary);">format_list_numbered</span>
+                      <span id="currentTOCLabel">Trang 1: Thông tin người bệnh</span>
+                    </span>
+                    <span class="material-symbols-outlined" style="font-size: 16px;">expand_more</span>
+                  </button>
+                  <button class="icon-btn" onclick="simulateAIFill()" title="Mô phỏng AI tự điền mẫu">
+                    <span class="material-symbols-outlined" style="font-size: 18px; color: var(--primary);">auto_awesome</span>
+                  </button>
+                </div>
+
+                <!-- Form Scrollable Fields -->
+                <div class="form-scroll-content" id="formScrollContent">
+                  
+                  <!-- Page 1 Card -->
+                  <div class="form-section-card" id="cardPage1">
+                    <div class="form-section-title">
+                      <span class="material-symbols-outlined" style="font-size: 16px;">person</span>
+                      <span>Trang 1: Thông Tin Người Bệnh</span>
+                    </div>
+
+                    <div class="field-row">
+                      <label class="field-label">Họ và tên bệnh nhân</label>
+                      <input type="text" class="field-input" id="inpName" value="Lê Văn An"/>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                      <div class="field-row">
+                        <label class="field-label">Năm sinh / Tuổi</label>
+                        <input type="text" class="field-input" id="inpDob" value="1978 (48 tuổi)"/>
+                      </div>
+                      <div class="field-row">
+                        <label class="field-label">Giới tính</label>
+                        <select class="field-select" id="inpGender">
+                          <option selected>Nam</option>
+                          <option>Nữ</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div class="field-row">
+                      <label class="field-label">Lý do vào viện</label>
+                      <input type="text" class="field-input" id="inpChiefComplaint" value="Đau nhức khớp gối phải dữ dội"/>
+                    </div>
+                  </div>
+
+                  <!-- Page 5 Card (Thang đo VAS) -->
+                  <div class="form-section-card" id="cardPage5">
+                    <div class="form-section-title">
+                      <span class="material-symbols-outlined" style="font-size: 16px;">speed</span>
+                      <span>Trang 5: Đo Cường Độ Đau (Thang Điểm VAS)</span>
+                    </div>
+
+                    <div class="vas-slider-box">
+                      <div class="vas-scale-header">
+                        <span style="font-size: 11px; font-weight: 600; color: var(--text-secondary);">Mức độ đau hiện tại</span>
+                        <span class="vas-score-display" id="vasDisplay">7 / 10</span>
+                      </div>
+                      <input type="range" min="0" max="10" value="7" class="vas-slider" id="vasSlider" oninput="updateVAS(this.value)"/>
+                      <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: var(--text-muted);">
+                        <span>0: Không đau</span>
+                        <span>5: Đau vừa</span>
+                        <span>10: Rất dữ dội</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Page 7 Card (Dạng diễn tiến cơn đau) -->
+                  <div class="form-section-card" id="cardPage7">
+                    <div class="form-section-title">
+                      <span class="material-symbols-outlined" style="font-size: 16px;">timeline</span>
+                      <span>Trang 7: Diễn Tiến Cơn Đau</span>
+                    </div>
+
+                    <div class="course-cards-grid">
+                      <div class="course-card" onclick="selectCourse(this, 'Kiểu 1')">
+                        <div class="course-card-title">Kiểu 1: Liên tục</div>
+                        <div class="course-card-desc">Đau liên tục không dứt</div>
+                      </div>
+                      <div class="course-card active" onclick="selectCourse(this, 'Kiểu 2')">
+                        <div class="course-card-title">Kiểu 2: Đau cơn</div>
+                        <div class="course-card-desc">Đau trội lên từng đợt</div>
+                      </div>
+                      <div class="course-card" onclick="selectCourse(this, 'Kiểu 3')">
+                        <div class="course-card-title">Kiểu 3: Tăng dần</div>
+                        <div class="course-card-desc">Đau ngày càng nặng</div>
+                      </div>
+                      <div class="course-card" onclick="selectCourse(this, 'Kiểu 4')">
+                        <div class="course-card-title">Kiểu 4: Bất thường</div>
+                        <div class="course-card-desc">Đau xuất hiện ngẫu nhiên</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style="padding: 10px 0; display: flex; gap: 8px;">
+                    <button class="btn-enter-exam" style="flex: 1; justify-content: center; height: 38px;" onclick="showToast('Đã lưu dữ liệu bệnh án 19 trang!')">
+                      <span class="material-symbols-outlined" style="font-size: 16px;">save</span>
+                      <span>Lưu Hồ Sơ</span>
+                    </button>
+                    <button class="icon-btn" style="height: 38px; width: 44px;" onclick="showToast('Đang tải file DOCX mẫu Vinmec...')" title="Xuất Word">
+                      <span class="material-symbols-outlined" style="font-size: 18px;">description</span>
+                    </button>
+                  </div>
+
+                </div>
+
+                <!-- Floating Mini-Mic Button (Luôn nổi ở góc khi đang cuộn xem form trên mobile) -->
+                <button class="floating-mini-mic" onclick="toggleRecord()" title="Bật/Tắt Ghi âm khi đang xem form">
+                  <span class="material-symbols-outlined" id="floatingMicIcon" style="font-size: 24px;">mic</span>
+                </button>
+
+              </div>
+
+            </div>
+
+          </section>
+
+          <!-- ================= SCREEN 3 & 4 (STUBS FOR PATIENTS & SCHEDULE) ================= -->
+          <section id="screenOther" class="view-screen hidden">
+            <div class="form-section-card" style="align-items: center; text-align: center; padding: 40px 20px;">
+              <span class="material-symbols-outlined" style="font-size: 48px; color: var(--primary);">construction</span>
+              <div style="font-size: 14px; font-weight: 700; margin-top: 10px;" id="otherScreenTitle">Quản Lý Bệnh Nhân</div>
+              <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Tính năng đã được cấu hình tương thích 100% với phiên bản Mobile và Desktop.</div>
+              <button class="btn-enter-exam" style="margin-top: 16px;" onclick="switchNav('queue')">Quay lại Bàn Khám</button>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- ================= BOTTOM NAVIGATION BAR (CHO MOBILE) ================= -->
+        <nav class="app-bottom-nav">
+          <button class="bottom-nav-btn active" id="bnavQueue" onclick="switchNav('queue')">
+            <span class="material-symbols-outlined">stethoscope</span>
+            <span class="bottom-nav-label">Khám bệnh</span>
+          </button>
+          <button class="bottom-nav-btn" id="bnavPatients" onclick="switchNav('patients')">
+            <span class="material-symbols-outlined">group</span>
+            <span class="bottom-nav-label">Bệnh nhân</span>
+          </button>
+          <button class="bottom-nav-btn" id="bnavSchedule" onclick="switchNav('schedule')">
+            <span class="material-symbols-outlined">calendar_month</span>
+            <span class="bottom-nav-label">Lịch hẹn</span>
+          </button>
+          <button class="bottom-nav-btn" id="bnavHistory" onclick="switchNav('history')">
+            <span class="material-symbols-outlined">history</span>
+            <span class="bottom-nav-label">Lịch sử</span>
+          </button>
+        </nav>
+
+        <!-- ================= BOTTOM SHEET FOR 19-PAGE TOC ================= -->
+        <div class="bottom-sheet-backdrop" id="tocSheetBackdrop" onclick="closeTOCSheet(event)">
+          <div class="bottom-sheet" onclick="event.stopPropagation()">
+            <div class="sheet-handle"></div>
+            <div class="sheet-header">
+              <span class="sheet-title">Mục Lục 19 Trang Bệnh Án Đau</span>
+              <button class="icon-btn" style="width: 28px; height: 28px;" onclick="closeTOCSheet()">
+                <span class="material-symbols-outlined" style="font-size: 16px;">close</span>
+              </button>
+            </div>
+            <div class="sheet-list">
+              <button class="sheet-item-btn active" onclick="jumpToPage(1, 'Trang 1: Thông tin người bệnh')">
+                <span>Trang 1: Thông tin người bệnh & Hành chính</span>
+                <span class="material-symbols-outlined" style="font-size: 14px;">check</span>
+              </button>
+              <button class="sheet-item-btn" onclick="jumpToPage(2, 'Trang 2: Tiền sử & Thuốc')">
+                <span>Trang 2: Tiền sử bệnh, Thuốc & Cơn đau</span>
+              </button>
+              <button class="sheet-item-btn" onclick="jumpToPage(3, 'Trang 3: Bệnh sử & Miêu tả đau')">
+                <span>Trang 3: Bệnh sử đau & Miêu tả cơn đau</span>
+              </button>
+              <button class="sheet-item-btn" onclick="jumpToPage(4, 'Trang 4: Cuộc sống & Chất lượng sống')">
+                <span>Trang 4: Hoạt động hàng ngày & Chất lượng sống</span>
+              </button>
+              <button class="sheet-item-btn" onclick="jumpToPage(5, 'Trang 5: Thang đo VAS')">
+                <span>Trang 5: Đo cường độ đau (Thang điểm VAS)</span>
+              </button>
+              <button class="sheet-item-btn" onclick="jumpToPage(7, 'Trang 7: Diễn tiến cơn đau')">
+                <span>Trang 7: Diễn tiến đau (Pain Course 4 kiểu)</span>
+              </button>
+              <button class="sheet-item-btn" onclick="jumpToPage(10, 'Trang 10: Khám thần kinh & Vận động')">
+                <span>Trang 10: Khám thực thể & Thần kinh vận động</span>
+              </button>
+              <button class="sheet-item-btn" onclick="jumpToPage(18, 'Trang 18: Kế hoạch điều trị & Đơn thuốc')">
+                <span>Trang 18: Kế hoạch điều trị & Đơn thuốc</span>
+              </button>
+              <button class="sheet-item-btn" onclick="jumpToPage(19, 'Trang 19: Chữ ký Bác sĩ & Nghiệm thu')">
+                <span>Trang 19: Tổng kết & Chữ ký Bác sĩ khám</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Toast Notification Pill -->
+  <div id="toastPill" class="toast-pill">
+    <span class="material-symbols-outlined" style="font-size: 16px; color: #38bdf8;">info</span>
+    <span id="toastMsg">Thông báo</span>
+  </div>
+
+  <!-- ================= CLIENT JAVASCRIPT CONTROLLERS ================= -->
+  <script>
+    // State
+    let isRecording = false;
+    let recSeconds = 0;
+    let recInterval = null;
+
+    // 1. Device Switcher
+    function switchDevice(mode) {
+      document.querySelectorAll('.device-btn').forEach(btn => btn.classList.remove('active'));
+      event.currentTarget.classList.add('active');
+
+      const frame = document.getElementById('deviceFrame');
+      const island = document.getElementById('dynamicIsland');
+
+      frame.className = 'device-frame';
+      if (mode === 'iphone') {
+        frame.classList.add('mode-iphone');
+        if (island) island.style.display = 'flex';
+      } else if (mode === 'galaxy') {
+        frame.classList.add('mode-galaxy');
+        if (island) island.style.display = 'none';
+      } else if (mode === 'mobile-full') {
+        frame.classList.add('mode-mobile-full');
+        if (island) island.style.display = 'none';
+      } else if (mode === 'desktop') {
+        frame.classList.add('mode-desktop');
+        if (island) island.style.display = 'none';
+      }
+      showToast(`Đã chuyển sang chế độ: ${mode.toUpperCase()}`);
+    }
+
+    // 2. Open Active Exam from Queue
+    function openActiveExam(name, meta, reason) {
+      document.getElementById('screenQueue').style.display = 'none';
+      document.getElementById('screenStudio').style.display = 'flex';
+      document.getElementById('studioPatName').textContent = `${name} • ${meta}`;
+      document.getElementById('studioPatReason').textContent = reason;
+      showToast(`Đang vào phòng khám: ${name}`);
+    }
+
+    function exitStudio() {
+      if (isRecording) toggleRecord();
+      document.getElementById('screenStudio').style.display = 'none';
+      document.getElementById('screenQueue').style.display = 'flex';
+    }
+
+    // 3. Studio Segmented Tab Switcher (Mobile)
+    function switchStudioTab(tab) {
+      const btnAssistant = document.getElementById('tabBtnAssistant');
+      const btnForm = document.getElementById('tabBtnForm');
+      const paneAssistant = document.getElementById('paneAssistant');
+      const paneForm = document.getElementById('paneForm');
+
+      if (tab === 'assistant') {
+        btnAssistant.classList.add('active');
+        btnForm.classList.remove('active');
+        paneAssistant.classList.remove('hidden');
+        paneForm.classList.add('hidden');
+      } else {
+        btnAssistant.classList.remove('active');
+        btnForm.classList.add('active');
+        paneAssistant.classList.add('hidden');
+        paneForm.classList.remove('hidden');
+      }
+    }
+
+    // 4. Record & Audio Simulation
+    function toggleRecord() {
+      isRecording = !isRecording;
+      const root = document.querySelector('.app-root');
+      const bigMicIcon = document.getElementById('bigMicIcon');
+      const floatingMicIcon = document.getElementById('floatingMicIcon');
+      const recHint = document.getElementById('recStatusHint');
+
+      if (isRecording) {
+        root.classList.add('recording-active');
+        bigMicIcon.textContent = 'stop';
+        if (floatingMicIcon) floatingMicIcon.textContent = 'stop';
+        recHint.textContent = 'Đang nhận diện giọng nói qua Zipformer-30M...';
+        showToast('🎙️ Bắt đầu ghi âm cuộc khám!');
+
+        recInterval = setInterval(() => {
+          recSeconds++;
+          const mins = String(Math.floor(recSeconds / 60)).padStart(2, '0');
+          const secs = String(recSeconds % 60).padStart(2, '0');
+          document.getElementById('recTimer').textContent = `${mins}:${secs}`;
+          
+          // Mô phỏng tự động sinh transcript sau 3 giây
+          if (recSeconds === 3) {
+            appendChatBubble('Bệnh nhân', 'Khớp gối của tôi bị cứng khớp vào buổi sáng khoảng 15 phút nữa bác sĩ.');
+          }
+        }, 1000);
+      } else {
+        root.classList.remove('recording-active');
+        bigMicIcon.textContent = 'mic';
+        if (floatingMicIcon) floatingMicIcon.textContent = 'mic';
+        recHint.textContent = 'Đã dừng ghi âm. Bản ghi âm đã được xử lý.';
+        clearInterval(recInterval);
+        showToast('⏹️ Đã tạm dừng ghi âm.');
+      }
+    }
+
+    function appendChatBubble(role, text) {
+      const feed = document.getElementById('transcriptFeed');
+      const bubble = document.createElement('div');
+      bubble.className = role === 'Bác sĩ' ? 'chat-bubble bubble-speaker-doc' : 'chat-bubble bubble-speaker-pat';
+      bubble.innerHTML = `
+        <span class="bubble-role">${role}</span>
+        <span>${text}</span>
+        <span class="bubble-time">Vừa xong</span>
+      `;
+      feed.appendChild(bubble);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function sendChatPrompt() {
+      const input = document.getElementById('chatInput');
+      const val = input.value.trim();
+      if (!val) return;
+      appendChatBubble('Bác sĩ', val);
+      input.value = '';
+      setTimeout(() => {
+        showToast('✨ AI đã tiếp nhận câu lệnh và điền vào form!');
+      }, 700);
+    }
+
+    // 5. VAS Slider & Course Cards
+    function updateVAS(val) {
+      document.getElementById('vasDisplay').textContent = `${val} / 10`;
+    }
+
+    function selectCourse(card, title) {
+      document.querySelectorAll('.course-card').forEach(c => c.classList.remove('active'));
+      card.classList.add('active');
+      showToast(`Đã chọn: ${title}`);
+    }
+
+    // 6. TOC Bottom Sheet
+    function openTOCSheet() {
+      document.getElementById('tocSheetBackdrop').classList.add('show');
+    }
+    function closeTOCSheet(e) {
+      document.getElementById('tocSheetBackdrop').classList.remove('show');
+    }
+    function jumpToPage(pageNum, label) {
+      document.getElementById('currentTOCLabel').textContent = label;
+      closeTOCSheet();
+      showToast(`Đã chuyển đến: ${label}`);
+      
+      const targetCard = document.getElementById(pageNum === 5 ? 'cardPage5' : pageNum === 7 ? 'cardPage7' : 'cardPage1');
+      if (targetCard) {
+        targetCard.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+
+    // 7. Bottom Navigation
+    function switchNav(tab) {
+      document.querySelectorAll('.bottom-nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('screenStudio').style.display = 'none';
+
+      if (tab === 'queue') {
+        document.getElementById('bnavQueue').classList.add('active');
+        document.getElementById('screenQueue').style.display = 'flex';
+        document.getElementById('screenOther').classList.add('hidden');
+      } else {
+        const btn = document.getElementById(`bnav${tab.charAt(0).toUpperCase() + tab.slice(1)}`);
+        if (btn) btn.classList.add('active');
+        document.getElementById('screenQueue').style.display = 'none';
+        document.getElementById('screenOther').classList.remove('hidden');
+        document.getElementById('otherScreenTitle').textContent = 
+          tab === 'patients' ? 'Danh Sách Bệnh Nhân' : tab === 'schedule' ? 'Lịch Hẹn Phòng Khám' : 'Lịch Sử Ca Khám';
+      }
+    }
+
+    // 8. Toast Helper
+    let toastTimeout = null;
+    function showToast(msg) {
+      const pill = document.getElementById('toastPill');
+      document.getElementById('toastMsg').textContent = msg;
+      pill.classList.add('show');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        pill.classList.remove('show');
+      }, 2400);
+    }
+
+    function simulateAIFill() {
+      showToast('✨ AI đang tự động điền các trường...');
+      document.getElementById('inpChiefComplaint').value = 'Đau nhức buốt khớp gối (P), cứng khớp buổi sáng 15p';
+      document.getElementById('vasSlider').value = 8;
+      updateVAS(8);
+      setTimeout(() => {
+        showToast('✅ Đã cập nhật xong dữ liệu từ AI!');
+      }, 600);
+    }
+  </script>
+</body>
+</html>

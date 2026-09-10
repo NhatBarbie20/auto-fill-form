@@ -171,10 +171,10 @@ async function savePatientProfileChanges() {
     renderPatientsTable(updatedList);
 
     closeModal('modalPatientFullProfile');
-    showToast(`💾 Đã lưu vĩnh viễn thay đổi hồ sơ bệnh nhân ${payload.name} vào CSDL!`);
+    showToast(`Đã lưu thay đổi hồ sơ bệnh nhân ${payload.name}.`);
   } catch (err) {
     console.error('Lỗi cập nhật hồ sơ bệnh nhân:', err);
-    showToast('⚠️ Lỗi khi lưu cập nhật vào cơ sở dữ liệu.');
+    showToast('Lỗi khi lưu cập nhật vào cơ sở dữ liệu.');
   }
 }
 

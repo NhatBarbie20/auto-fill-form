@@ -10,7 +10,7 @@
           </div>
           <div>
             <h3 class="text-sm font-bold text-on-surface flex items-center gap-2">
-              <span>Hồ Sơ Bệnh Án Đau Toàn Diện (19 Trang)</span>
+              <span>Hồ sơ bệnh án toàn diện 19 trang</span>
               <span id="histFormModalEmrId" class="font-mono text-primary text-xs bg-primary-fixed px-2 py-0.5 rounded font-bold">EMR-2026-068</span>
             </h3>
             <div class="text-[11px] text-on-surface-variant">Bệnh nhân: <strong id="histFormModalPatName" class="text-on-surface">Lê Văn A</strong> • <span id="histFormModalPatMeta">48 tuổi • Nam • Khám ngày 14/05/2026</span></div>
@@ -23,11 +23,11 @@
 
       <!-- Quick Page Tabs Navigator -->
       <div class="bg-surface-container-low/90 px-6 py-2 border-b border-outline-variant/60 flex items-center gap-2 overflow-x-auto text-xs shrink-0 scrollbar-none">
-        <button onclick="switchHistFormTab('t1')" id="tab_btn_t1" class="hist-form-tab px-3 py-1 rounded-lg font-bold text-primary bg-surface-container-lowest border border-primary/30 shadow-2xs shrink-0">1. Hành Chính & Lý Do</button>
-        <button onclick="switchHistFormTab('t2')" id="tab_btn_t2" class="hist-form-tab px-3 py-1 rounded-lg font-medium text-on-surface-variant hover:bg-surface-container shrink-0">2. Vị Trí Đau (Pain Map)</button>
-        <button onclick="switchHistFormTab('t3')" id="tab_btn_t3" class="hist-form-tab px-3 py-1 rounded-lg font-medium text-on-surface-variant hover:bg-surface-container shrink-0">3. Mức Độ & Thang Điểm VAS</button>
-        <button onclick="switchHistFormTab('t4')" id="tab_btn_t4" class="hist-form-tab px-3 py-1 rounded-lg font-medium text-on-surface-variant hover:bg-surface-container shrink-0">4. Tiền Sử & Lâm Sàng</button>
-        <button onclick="switchHistFormTab('t5')" id="tab_btn_t5" class="hist-form-tab px-3 py-1 rounded-lg font-medium text-on-surface-variant hover:bg-surface-container shrink-0">5. Chẩn Đoán & Đơn Thuốc</button>
+        <button onclick="switchHistFormTab('t1')" id="tab_btn_t1" class="hist-form-tab px-3 py-1 rounded-lg font-bold text-primary bg-surface-container-lowest border border-primary/30 shadow-2xs shrink-0">1. Hành chính, lý do</button>
+        <button onclick="switchHistFormTab('t2')" id="tab_btn_t2" class="hist-form-tab px-3 py-1 rounded-lg font-medium text-on-surface-variant hover:bg-surface-container shrink-0">2. Vị trí đau</button>
+        <button onclick="switchHistFormTab('t3')" id="tab_btn_t3" class="hist-form-tab px-3 py-1 rounded-lg font-medium text-on-surface-variant hover:bg-surface-container shrink-0">3. Mức độ, thang điểm VAS</button>
+        <button onclick="switchHistFormTab('t4')" id="tab_btn_t4" class="hist-form-tab px-3 py-1 rounded-lg font-medium text-on-surface-variant hover:bg-surface-container shrink-0">4. Tiền sử, lâm sàng</button>
+        <button onclick="switchHistFormTab('t5')" id="tab_btn_t5" class="hist-form-tab px-3 py-1 rounded-lg font-medium text-on-surface-variant hover:bg-surface-container shrink-0">5. Chẩn đoán, đơn thuốc</button>
       </div>
 
       <!-- Modal Body (19-Page Form Sections Container) -->
@@ -38,11 +38,11 @@
           <div class="bg-surface-container-low/60 p-4 rounded-xl border border-outline-variant space-y-3">
             <h4 class="font-bold text-primary text-xs uppercase tracking-wider flex items-center gap-1.5">
               <span class="material-symbols-outlined text-sm">badge</span>
-              Trang 1: Thông Tin Hành Chính & Lý Do Nhập Viện
+              Trang 1: Thông tin hành chính, lý do nhập viện
             </h4>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div><span class="text-on-surface-variant block text-[11px]">Họ và tên bệnh nhân:</span> <strong id="hfv_name" class="text-on-surface text-sm">Lê Văn A</strong></div>
-              <div><span class="text-on-surface-variant block text-[11px]">Tuổi & Giới tính:</span> <strong id="hfv_age_gender" class="text-on-surface">48 tuổi • Nam</strong></div>
+              <div><span class="text-on-surface-variant block text-[11px]">Họ tên bệnh nhân:</span> <strong id="hfv_name" class="text-on-surface text-sm">Lê Văn A</strong></div>
+              <div><span class="text-on-surface-variant block text-[11px]">Tuổi, giới tính:</span> <strong id="hfv_age_gender" class="text-on-surface">48 tuổi • Nam</strong></div>
               <div><span class="text-on-surface-variant block text-[11px]">Mã BHYT:</span> <span id="hfv_bhyt" class="font-mono font-semibold text-primary">DN-4-01-23-4567890</span></div>
               <div><span class="text-on-surface-variant block text-[11px]">Số điện thoại:</span> <span id="hfv_phone" class="font-mono text-on-surface">0912.345.678</span></div>
               <div class="sm:col-span-2"><span class="text-on-surface-variant block text-[11px]">Địa chỉ cư trú:</span> <span id="hfv_address" class="text-on-surface">Số 18, ngõ 86 đường Trần Thái Tông, Cầu Giấy, Hà Nội</span></div>
@@ -59,13 +59,13 @@
           <div class="bg-surface-container-low/60 p-4 rounded-xl border border-outline-variant space-y-3">
             <h4 class="font-bold text-primary text-xs uppercase tracking-wider flex items-center gap-1.5">
               <span class="material-symbols-outlined text-sm">accessibility_new</span>
-              Trang 2: Sơ Đồ Vị Trí Đau & Lan Truyền (Pain Distribution Map)
+              Trang 2: Sơ đồ vị trí đau, lan truyền
             </h4>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div class="bg-surface-container-lowest p-3.5 rounded-xl border border-outline-variant/60 space-y-2">
                 <span class="font-bold text-on-surface block text-xs">Vùng giải phẫu tổn thương chính:</span>
                 <ul id="hfv_pain_areas" class="space-y-1 text-on-surface list-disc pl-4 text-xs">
-                  <li>Vùng ngực trước (Anterior Chest Wall) - Vị trí sau xương ức</li>
+                  <li>Vùng ngực trước - Vị trí sau xương ức</li>
                   <li>Cơ liên sườn bên phải mức khoang gian sườn 4-5</li>
                   <li>Không lan ra sau lưng hoặc xuống tay trái</li>
                 </ul>
@@ -87,7 +87,7 @@
           <div class="bg-surface-container-low/60 p-4 rounded-xl border border-outline-variant space-y-3">
             <h4 class="font-bold text-primary text-xs uppercase tracking-wider flex items-center gap-1.5">
               <span class="material-symbols-outlined text-sm">speed</span>
-              Trang 3 & 4: Đánh Giá Mức Độ Đau (VAS/NRS) & Tính Chất
+              Trang 3, 4: Đánh giá mức độ đau VAS, NRS, tính chất
             </h4>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div class="bg-surface-container-lowest p-3 rounded-lg border border-outline-variant/60 text-center">
@@ -96,7 +96,7 @@
                 <span class="text-[10px] text-on-surface-variant block mt-0.5">Mức độ nhẹ</span>
               </div>
               <div class="bg-surface-container-lowest p-3 rounded-lg border border-outline-variant/60 text-center">
-                <span class="text-[11px] text-on-surface-variant block">Điểm VAS khi ho/vận động:</span>
+                <span class="text-[11px] text-on-surface-variant block">Điểm VAS khi ho, vận động:</span>
                 <span class="text-xl font-bold font-mono text-error">6.5 / 10</span>
                 <span class="text-[10px] text-error font-semibold block mt-0.5">Mức độ trung bình - nặng</span>
               </div>
@@ -114,16 +114,16 @@
           <div class="bg-surface-container-low/60 p-4 rounded-xl border border-outline-variant space-y-3">
             <h4 class="font-bold text-primary text-xs uppercase tracking-wider flex items-center gap-1.5">
               <span class="material-symbols-outlined text-sm">monitor_heart</span>
-              Trang 7: Dấu Hiệu Sinh Tồn & Thăm Khám Thực Thể
+              Trang 7: Sinh hiệu, thăm khám thực thể
             </h4>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-surface-container-lowest p-3 rounded-lg border border-outline-variant/60 font-mono text-center">
-              <div><span class="text-[10px] text-on-surface-variant block font-sans">Huyết Áp:</span><strong id="hfv_bp" class="text-primary text-xs">125/80 mmHg</strong></div>
-              <div><span class="text-[10px] text-on-surface-variant block font-sans">Nhịp Tim:</span><strong id="hfv_hr" class="text-on-surface text-xs">84 BPM</strong></div>
+              <div><span class="text-[10px] text-on-surface-variant block font-sans">Huyết áp:</span><strong id="hfv_bp" class="text-primary text-xs">125/80 mmHg</strong></div>
+              <div><span class="text-[10px] text-on-surface-variant block font-sans">Nhịp tim:</span><strong id="hfv_hr" class="text-on-surface text-xs">84 BPM</strong></div>
               <div><span class="text-[10px] text-on-surface-variant block font-sans">SpO2:</span><strong id="hfv_spo2" class="text-primary text-xs">98 %</strong></div>
-              <div><span class="text-[10px] text-on-surface-variant block font-sans">Thân Nhiệt:</span><strong id="hfv_temp" class="text-on-surface text-xs">37.1 °C</strong></div>
+              <div><span class="text-[10px] text-on-surface-variant block font-sans">Thân nhiệt:</span><strong id="hfv_temp" class="text-on-surface text-xs">37.1 °C</strong></div>
             </div>
             <div class="bg-surface-container-lowest p-3 rounded-lg border border-outline-variant/60 space-y-1">
-              <span class="font-bold text-on-surface block text-xs">Khám hệ hô hấp & phổi:</span>
+              <span class="font-bold text-on-surface block text-xs">Khám hệ hô hấp, phổi:</span>
               <p class="text-on-surface text-xs">Rì rào phế nang 2 phế trường êm dịu, có rải rác ran rít nhẹ ở vùng rốn phổi phải. Không có ran ẩm đáy phổi. Họng đỏ sung huyết nhẹ, amidan không phì đại mủ.</p>
             </div>
           </div>
@@ -134,7 +134,7 @@
           <div class="bg-surface-container-low/60 p-4 rounded-xl border border-outline-variant space-y-3">
             <h4 class="font-bold text-primary text-xs uppercase tracking-wider flex items-center gap-1.5">
               <span class="material-symbols-outlined text-sm">prescriptions</span>
-              Trang 19: Kết Luận Chẩn Đoán ICD-10 & Đơn Thuốc Điều Trị
+              Trang 19: Chẩn đoán ICD-10, đơn thuốc điều trị
             </h4>
             <div class="bg-surface-container-lowest p-3.5 rounded-lg border border-outline-variant/60 space-y-1.5">
               <span class="text-on-surface-variant text-[11px] block">Chẩn đoán xác định:</span>
@@ -144,14 +144,14 @@
               </div>
             </div>
             <div class="bg-surface-container-lowest p-3.5 rounded-lg border border-outline-variant/60 space-y-2">
-              <span class="text-on-surface-variant text-[11px] block font-semibold">Toa thuốc điều trị (7 ngày):</span>
+              <span class="text-on-surface-variant text-[11px] block font-semibold">Đơn thuốc điều trị 7 ngày:</span>
               <div id="hfv_meds" class="space-y-1.5 text-xs text-on-surface">
                 <div class="p-2 bg-surface-container-low rounded-md flex justify-between items-center">
-                  <div><strong>1. Augmentin 1g (Amoxicillin/Clavulanate)</strong> — Uống 1 viên x 2 lần/ngày sau ăn</div>
+                  <div><strong>1. Augmentin 1g, Amoxicillin/Clavulanate</strong> — Uống 1 viên x 2 lần/ngày sau ăn</div>
                   <span class="font-mono text-[11px] text-primary font-bold">14 viên</span>
                 </div>
                 <div class="p-2 bg-surface-container-low rounded-md flex justify-between items-center">
-                  <div><strong>2. Acemuc 200mg (Acetylcysteine)</strong> — Uống 1 gói x 3 lần/ngày pha nước ấm</div>
+                  <div><strong>2. Acemuc 200mg, Acetylcysteine</strong> — Uống 1 gói x 3 lần/ngày pha nước ấm</div>
                   <span class="font-mono text-[11px] text-primary font-bold">20 gói</span>
                 </div>
                 <div class="p-2 bg-surface-container-low rounded-md flex justify-between items-center">
@@ -174,11 +174,11 @@
         <div class="flex items-center gap-2">
           <button onclick="window.print()" class="px-4 py-2 rounded-lg border border-outline text-xs font-bold hover:bg-surface-container flex items-center gap-1.5">
             <span class="material-symbols-outlined text-sm">print</span>
-            <span>In Bản Bệnh Án 19 Trang</span>
+            <span>In bệnh án 19 trang</span>
           </button>
           <button onclick="exportWordDoc()" class="px-4 py-2 rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-container shadow-xs flex items-center gap-1.5">
             <span class="material-symbols-outlined text-sm">download</span>
-            <span>Tải File Bệnh Án (.DOCX)</span>
+            <span>Tải file Word</span>
           </button>
         </div>
       </div>

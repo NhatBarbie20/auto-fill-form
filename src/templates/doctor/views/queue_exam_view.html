@@ -7,7 +7,7 @@
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0">
             <div class="bg-surface-container-lowest border border-outline-variant p-3.5 rounded-xl shadow-xs flex items-center justify-between">
               <div>
-                <div class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Chờ Khám</div>
+                <div class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Chờ khám</div>
                 <div id="kpiQueueCount" class="text-2xl font-bold text-primary mt-0.5">4 <span class="text-xs text-on-surface-variant font-normal">BN</span></div>
               </div>
               <div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-primary">
@@ -17,7 +17,7 @@
 
             <div class="bg-surface-container-lowest border border-outline-variant p-3.5 rounded-xl shadow-xs flex items-center justify-between">
               <div>
-                <div class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Đang Khám</div>
+                <div class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Đang khám</div>
                 <div class="text-2xl font-bold text-primary-container mt-0.5">1 <span class="text-xs text-on-surface-variant font-normal">BN</span></div>
               </div>
               <div class="w-9 h-9 rounded-lg bg-primary-fixed flex items-center justify-center text-primary">
@@ -27,7 +27,7 @@
 
             <div class="bg-surface-container-lowest border border-outline-variant p-3.5 rounded-xl shadow-xs flex items-center justify-between">
               <div>
-                <div class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Đã Hoàn Tất</div>
+                <div class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Đã hoàn tất</div>
                 <div class="text-2xl font-bold text-on-surface mt-0.5">12 <span class="text-xs text-on-surface-variant font-normal">BN</span></div>
               </div>
               <div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant">
@@ -37,7 +37,7 @@
 
             <div class="bg-surface-container-lowest border border-outline-variant p-3.5 rounded-xl shadow-xs flex items-center justify-between">
               <div>
-                <div class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Thời Gian TB / Ca</div>
+                <div class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Thời gian trung bình</div>
                 <div class="text-2xl font-bold text-primary mt-0.5">8.5 <span class="text-xs text-on-surface-variant font-normal">phút</span></div>
               </div>
               <div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-primary">
@@ -55,27 +55,27 @@
               <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                 <h2 class="text-xs font-bold text-on-surface flex items-center gap-2">
                   <span class="material-symbols-outlined text-primary text-base" data-icon="format_list_bulleted">format_list_bulleted</span>
-                  Hàng Đợi Khám Bệnh Hôm Nay
+                  Hàng đợi khám hôm nay
                 </h2>
 
                 <!-- Action Buttons: Khám Bệnh Nhân Cũ, Khám Bệnh Nhân Mới & Khám Ngay -->
                 <div class="flex items-center gap-2 shrink-0">
                   <!-- 1. Khám Bệnh Nhân Cũ -->
-                  <button onclick="openAddEncounterModal()" class="bg-surface-container-highest hover:bg-primary-fixed text-primary text-xs font-bold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 transition-all shadow-xs border border-primary/30 shrink-0" title="Tìm kiếm bệnh nhân đã có hồ sơ để đưa vào khám">
+                  <button onclick="openAddEncounterModal()" class="bg-surface-container-highest hover:bg-primary-fixed text-primary text-xs font-bold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 transition-all shadow-xs border border-primary/30 shrink-0" title="Tìm hồ sơ bệnh nhân cũ để vào khám">
                     <span class="material-symbols-outlined text-sm" data-icon="person_search">person_search</span>
-                    <span>Khám Bệnh Nhân Cũ</span>
+                    <span>Khám bệnh nhân cũ</span>
                   </button>
 
                   <!-- 2. Khám Bệnh Nhân Mới -->
-                  <button onclick="openComprehensiveIntakeFromQueue()" class="bg-primary hover:bg-primary-container text-on-primary text-xs font-bold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 transition-all shadow-xs shrink-0 cursor-pointer" title="Tiếp nhận và điền hồ sơ bệnh nhân mới">
+                  <button onclick="openComprehensiveIntakeFromQueue()" class="bg-primary hover:bg-primary-container text-on-primary text-xs font-bold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 transition-all shadow-xs shrink-0 cursor-pointer" title="Tiếp nhận hồ sơ bệnh nhân mới">
                     <span class="material-symbols-outlined text-sm" data-icon="person_add">person_add</span>
-                    <span>Khám Bệnh Nhân Mới</span>
+                    <span>Khám bệnh nhân mới</span>
                   </button>
 
                   <!-- 3. Khám Ngay -->
-                  <button onclick="startBlankExamNow()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 transition-all shadow-xs shrink-0 cursor-pointer" title="Vào phiên khám ngay (để trống toàn bộ dữ liệu)">
+                  <button onclick="startBlankExamNow()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 transition-all shadow-xs shrink-0 cursor-pointer" title="Vào phiên khám ngay">
                     <span class="material-symbols-outlined text-sm" data-icon="stethoscope">stethoscope</span>
-                    <span>Khám Ngay</span>
+                    <span>Khám ngay</span>
                   </button>
                 </div>
               </div>
@@ -85,7 +85,7 @@
                 <!-- Search Input on LEFT (Flexible & Wide) -->
                 <div class="relative flex-1 min-w-[240px]">
                   <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm" data-icon="search">search</span>
-                  <input id="queueSearchInput" oninput="applyQueueFilters()" class="pl-9 pr-3 py-1.5 bg-surface-container-lowest text-xs rounded-lg border border-outline-variant focus:ring-1 focus:ring-primary w-full placeholder:text-outline" placeholder="Tìm kiếm theo tên bệnh nhân, số điện thoại, mã hồ sơ BN, triệu chứng lâm sàng..." type="text"/>
+                  <input id="queueSearchInput" oninput="applyQueueFilters()" class="pl-9 pr-3 py-1.5 bg-surface-container-lowest text-xs rounded-lg border border-outline-variant focus:ring-1 focus:ring-primary w-full placeholder:text-outline" placeholder="Tìm tên, số điện thoại, mã hồ sơ, triệu chứng..." type="text"/>
                 </div>
 
                 <!-- Filters Group on RIGHT (Wider with generous pr-8 padding) -->
@@ -96,26 +96,25 @@
                   </div>
 
                   <!-- Status Filter -->
-                  <select id="queueFilterStatus" onchange="applyQueueFilters()" class="bg-surface-container-lowest text-xs py-1.5 pl-3 pr-8 rounded-lg border border-outline-variant text-on-surface focus:ring-1 focus:ring-primary min-w-[155px] shrink-0">
+                  <select id="queueFilterStatus" onchange="applyQueueFilters()" class="bg-surface-container-lowest text-xs py-1.5 pl-3 pr-8 rounded-lg border border-outline-variant text-on-surface focus:ring-1 focus:ring-primary min-w-[145px] shrink-0">
                     <option value="all">Tất cả trạng thái</option>
                     <option value="waiting">Đang chờ khám</option>
                     <option value="in_progress">Đang khám</option>
                     <option value="completed">Đã khám xong</option>
                   </select>
 
-                  <!-- Priority / Type Filter -->
-                  <select id="queueFilterType" onchange="applyQueueFilters()" class="bg-surface-container-lowest text-xs py-1.5 pl-3 pr-8 rounded-lg border border-outline-variant text-on-surface focus:ring-1 focus:ring-primary min-w-[195px] shrink-0">
-                    <option value="all">Tất cả loại khám</option>
-                    <option value="acute">Khám cấp tính / Đau tức</option>
-                    <option value="chronic">Khám mãn tính / Tái khám</option>
-                    <option value="general">Khám tổng quát</option>
+                  <!-- Intake Type Filter -->
+                  <select id="queueFilterIntakeType" onchange="applyQueueFilters()" class="bg-surface-container-lowest text-xs py-1.5 pl-3 pr-8 rounded-lg border border-outline-variant text-on-surface focus:ring-1 focus:ring-primary min-w-[165px] shrink-0">
+                    <option value="all">Tất cả hình thức</option>
+                    <option value="complete">Có hồ sơ đầy đủ</option>
+                    <option value="walk_in">Khám nhanh vãng lai</option>
                   </select>
 
-                  <!-- Gender Filter -->
-                  <select id="queueFilterGender" onchange="applyQueueFilters()" class="bg-surface-container-lowest text-xs py-1.5 pl-3 pr-8 rounded-lg border border-outline-variant text-on-surface focus:ring-1 focus:ring-primary min-w-[130px] shrink-0">
-                    <option value="all">Tất cả giới tính</option>
-                    <option value="Nam">Nam</option>
-                    <option value="Nữ">Nữ</option>
+                  <!-- Allergy Alert Filter -->
+                  <select id="queueFilterAllergy" onchange="applyQueueFilters()" class="bg-surface-container-lowest text-xs py-1.5 pl-3 pr-8 rounded-lg border border-outline-variant text-on-surface focus:ring-1 focus:ring-primary min-w-[155px] shrink-0">
+                    <option value="all">Tất cả bệnh nhân</option>
+                    <option value="allergy">Có cảnh báo dị ứng</option>
+                    <option value="no_allergy">Không có dị ứng</option>
                   </select>
 
                   <button onclick="resetQueueFilters()" class="text-[11px] text-primary hover:underline font-medium shrink-0 ml-1">
@@ -128,15 +127,15 @@
             <!-- Queue Table List -->
             <div class="flex-1 overflow-y-auto">
               <table class="w-full text-xs text-left">
-                <thead class="bg-surface-container-low text-on-surface-variant uppercase font-bold text-[11px] border-b border-outline-variant sticky top-0 z-10">
+                <thead class="bg-surface-container-low text-on-surface-variant font-bold text-[11px] border-b border-outline-variant sticky top-0 z-10">
                   <tr>
                     <th class="px-5 py-3">STT</th>
-                    <th class="px-5 py-3">Bệnh Nhân</th>
-                    <th class="px-5 py-3">Mã Hồ Sơ</th>
-                    <th class="px-5 py-3">Lý Do Khám</th>
-                    <th class="px-5 py-3">Chi Phí</th>
-                    <th class="px-5 py-3">Trạng Thái</th>
-                    <th class="px-5 py-3 text-right">Thao Tác</th>
+                    <th class="px-5 py-3">Bệnh nhân</th>
+                    <th class="px-5 py-3">Mã hồ sơ</th>
+                    <th class="px-5 py-3">Lý do khám</th>
+                    <th class="px-5 py-3">Chi phí</th>
+                    <th class="px-5 py-3">Trạng thái</th>
+                    <th class="px-5 py-3 text-right">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody id="queueTableBody" class="divide-y divide-outline-variant">
@@ -167,10 +166,6 @@
                 <div class="flex items-center gap-2">
                   <span class="material-symbols-outlined text-primary text-lg" data-icon="person">person</span>
                   <h2 class="text-xs font-bold text-on-surface tracking-wide" id="activePatInfoLabel">Lê Văn A • 48 tuổi • Nam</h2>
-                  <button id="headerAsrChip" onclick="openSettingsModal()" class="flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container hover:bg-primary/10 text-[10px] font-semibold text-primary border border-outline-variant hover:border-primary/30 transition-all cursor-pointer shadow-2xs" title="Nhấn để cấu hình / đổi mô hình ASR (Zipformer / Gipformer)">
-                    <span class="material-symbols-outlined text-xs">record_voice_over</span>
-                    <span id="headerAsrModelLabel">Zipformer-30M</span>
-                  </button>
                 </div>
               </div>
 
@@ -201,10 +196,10 @@
             </div>
 
             <!-- Interactive Audio Waveform Player -->
-            <div id="waveformContainer" onclick="togglePlayUploadedAudio()" class="relative h-14 bg-surface flex items-center justify-between px-3.5 border-b border-outline-variant overflow-hidden shrink-0 transition-colors select-none group" title="Nhấn để Phát / Tạm dừng âm thanh">
+            <div id="waveformContainer" onclick="togglePlayUploadedAudio()" class="relative h-14 bg-surface flex items-center justify-between px-3.5 border-b border-outline-variant overflow-hidden shrink-0 transition-colors select-none group" title="Phát hoặc tạm dừng ghi âm">
               <!-- Left: Play/Pause Button (Appears when audio is loaded) -->
               <div class="flex items-center gap-2 shrink-0">
-                <button id="btnWaveformPlayPause" type="button" class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-xs transition-transform hover:scale-105 active:scale-95 shrink-0 opacity-40 group-[.has-audio]:opacity-100" title="Phát / Tạm dừng ghi âm">
+                <button id="btnWaveformPlayPause" type="button" class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-xs transition-transform hover:scale-105 active:scale-95 shrink-0 opacity-40 group-[.has-audio]:opacity-100" title="Phát hoặc tạm dừng">
                   <span id="waveformPlayIcon" class="material-symbols-outlined text-lg" data-icon="play_arrow">play_arrow</span>
                 </button>
                 <div class="hidden sm:flex flex-col leading-tight">
@@ -241,7 +236,7 @@
             <!-- Chat & Voice Input Bar at Bottom of Left Pane -->
             <div class="p-2.5 bg-surface-container-low border-t border-outline-variant flex flex-col gap-2 shrink-0">
               <div class="relative">
-                <textarea id="chatExamInput" rows="2" class="w-full bg-surface-container-lowest rounded-xl border border-outline-variant p-2.5 text-xs focus:ring-1 focus:ring-primary focus:border-primary placeholder:text-outline resize-none shadow-xs select-text" placeholder="Nhập thông tin bệnh nhân, triệu chứng hoặc dán văn bản khám... (Nhấn Enter để gửi AI)"></textarea>
+                <textarea id="chatExamInput" rows="2" class="w-full bg-surface-container-lowest rounded-xl border border-outline-variant p-2.5 text-xs focus:ring-1 focus:ring-primary focus:border-primary placeholder:text-outline resize-none shadow-xs select-text" placeholder="Nhập thông tin bệnh nhân, triệu chứng hoặc dán văn bản khám..."></textarea>
               </div>
               <div class="flex justify-between items-center">
                 <div class="flex items-center gap-1.5 text-[10px] text-on-surface-variant">
@@ -249,7 +244,7 @@
                   <span id="micStatusLabel">Micro: Sẵn sàng</span>
                 </div>
                 <button onclick="painRecordApp.sendClinicalChat()" class="px-3 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-container shadow-xs flex items-center gap-1 transition-all">
-                  <span>Gửi AI Điền</span>
+                  <span>Gửi AI</span>
                   <span class="material-symbols-outlined text-xs" data-icon="send">send</span>
                 </button>
               </div>
@@ -257,7 +252,7 @@
           </section>
 
           <!-- Draggable Resizer Splitter (Between Left Studio and Right Form) -->
-          <div id="paneResizer" class="w-2.5 flex items-center justify-center cursor-col-resize hover:bg-primary/20 active:bg-primary/40 transition-colors z-20 shrink-0 select-none" title="Nhấn giữ & kéo sang trái / phải để điều chỉnh tỷ lệ khung ghi âm và biểu mẫu">
+          <div id="paneResizer" class="w-2.5 flex items-center justify-center cursor-col-resize hover:bg-primary/20 active:bg-primary/40 transition-colors z-20 shrink-0 select-none" title="Kéo sang trái, phải để chỉnh tỷ lệ khung hình">
             <div class="w-1 h-8 rounded-full bg-outline-variant"></div>
           </div>
 
@@ -271,9 +266,9 @@
               <div class="px-3 py-2 border-b border-outline-variant flex items-center justify-between shrink-0 bg-surface-container">
                 <div class="text-[11px] font-bold text-on-surface uppercase tracking-wider flex items-center gap-1 truncate">
                   <span class="material-symbols-outlined text-sm text-primary">format_list_numbered</span>
-                  <span>Mục Lục 19 Trang</span>
+                  <span>Mục lục</span>
                 </div>
-                <button onclick="painRecordApp.toggleTOC()" class="p-1 rounded-md hover:bg-surface-container-high text-on-surface-variant hover:text-primary transition-colors" title="Thu gọn / Ẩn Mục Lục">
+                <button onclick="painRecordApp.toggleTOC()" class="p-1 rounded-md hover:bg-surface-container-high text-on-surface-variant hover:text-primary transition-colors" title="Thu gọn mục lục">
                   <span class="material-symbols-outlined text-base">keyboard_double_arrow_left</span>
                 </button>
               </div>
@@ -282,7 +277,7 @@
               <div class="p-2 border-b border-outline-variant/60 shrink-0 bg-surface-container-lowest">
                 <div class="relative">
                   <span class="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-outline text-xs">search</span>
-                  <input type="text" id="tocSearchInput" oninput="painRecordApp.filterTOC(this.value)" placeholder="Tìm trang / đề mục..." class="w-full pl-6 pr-2 py-1 bg-surface-container rounded-md border border-outline-variant text-[11px] placeholder:text-outline focus:ring-1 focus:ring-primary focus:border-primary"/>
+                  <input type="text" id="tocSearchInput" oninput="painRecordApp.filterTOC(this.value)" placeholder="Tìm trang, đề mục..." class="w-full pl-6 pr-2 py-1 bg-surface-container rounded-md border border-outline-variant text-[11px] placeholder:text-outline focus:ring-1 focus:ring-primary focus:border-primary"/>
                 </div>
               </div>
 
@@ -296,31 +291,37 @@
             </aside>
 
             <!-- Dedicated Draggable Resizer for Table of Contents -->
-            <div id="tocResizer" class="w-2 hover:w-2.5 bg-outline-variant/30 hover:bg-primary/30 active:bg-primary/50 cursor-col-resize transition-all shrink-0 select-none z-10 flex items-center justify-center group" title="Nhấn giữ và kéo sang phải / trái để mở rộng xem trọn vẹn tên các trang mục lục">
+            <div id="tocResizer" class="w-2 hover:w-2.5 bg-outline-variant/30 hover:bg-primary/30 active:bg-primary/50 cursor-col-resize transition-all shrink-0 select-none z-10 flex items-center justify-center group" title="Kéo sang phải, trái để mở rộng mục lục">
               <div class="w-0.5 h-6 rounded-full bg-outline-variant group-hover:bg-primary group-active:bg-primary transition-colors"></div>
             </div>
 
             <!-- Main Continuous Form Canvas -->
-            <div class="flex-1 flex flex-col overflow-hidden bg-surface">
+            <div class="flex-1 flex flex-col overflow-hidden bg-surface relative">
               
+              <!-- AI Floating Status Pill (Chữ Nổi Báo Tiến Trình Điền Bệnh Án) -->
+              <div id="aiFormFloatingPill" class="ai-floating-pill" style="display: none;">
+                <span class="pill-icon material-symbols-outlined">sync</span>
+                <span class="pill-text">Đang điền thông tin...</span>
+              </div>
+
               <!-- Form TopBar with Mode Toggle & Quick Actions -->
               <div class="bg-surface-container-lowest px-3 sm:px-4 py-2 border-b border-outline-variant flex flex-wrap justify-between items-center gap-2 shrink-0 shadow-2xs z-10">
                 <div class="flex items-center gap-2">
                   <!-- Open TOC Button if collapsed -->
                   <button id="btnOpenTOC" onclick="painRecordApp.toggleTOC()" style="display: none;" class="px-2.5 py-1 rounded-lg bg-surface-container hover:bg-surface-container-high text-primary text-xs font-bold flex items-center gap-1 transition-colors shadow-2xs">
                     <span class="material-symbols-outlined text-sm">menu_open</span>
-                    <span>Hiện Mục Lục</span>
+                    <span>Hiện mục lục</span>
                   </button>
                   
                   <!-- Mode Switcher (Nhập Liệu ↔ Bản In A4) -->
                   <div class="flex items-center bg-surface-container p-0.5 rounded-lg border border-outline-variant select-none">
-                    <button id="btnPaneModeForm" onclick="switchExamRightPaneMode('form')" class="px-3 py-1 rounded-md text-xs font-bold transition-all bg-primary text-on-primary shadow-xs flex items-center gap-1.5 cursor-pointer" title="Chế độ nhập liệu tương tác và AI điền tự động">
+                    <button id="btnPaneModeForm" onclick="switchExamRightPaneMode('form')" class="px-3 py-1 rounded-md text-xs font-bold transition-all bg-primary text-on-primary shadow-xs flex items-center gap-1.5 cursor-pointer" title="Chế độ nhập liệu, AI điền tự động">
                       <span class="material-symbols-outlined text-xs">edit_note</span>
-                      <span>Nhập Liệu</span>
+                      <span>Nhập liệu</span>
                     </button>
-                    <button id="btnPaneModeA4" onclick="switchExamRightPaneMode('a4')" class="px-3 py-1 rounded-md text-xs font-semibold text-on-surface-variant hover:text-primary transition-all flex items-center gap-1.5 cursor-pointer" title="Xem trước bản in A4 Vinmec chuẩn 100% thời gian thực">
+                    <button id="btnPaneModeA4" onclick="switchExamRightPaneMode('a4')" class="px-3 py-1 rounded-md text-xs font-semibold text-on-surface-variant hover:text-primary transition-all flex items-center gap-1.5 cursor-pointer" title="Xem trước bản in A4">
                       <span class="material-symbols-outlined text-xs">description</span>
-                      <span>Bản In A4 (19 Trang)</span>
+                      <span>Bản in A4</span>
                     </button>
                   </div>
                 </div>
@@ -331,7 +332,7 @@
                   <div class="relative inline-block text-left" id="exportDropdownContainer">
                     <button id="btnQuickExport" onclick="toggleQuickExportDropdown(event)" class="px-3 py-1 rounded-lg border border-primary text-primary hover:bg-primary-fixed bg-surface text-xs font-bold transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer active:scale-95" title="Tải xuống tài liệu theo định dạng">
                       <span class="material-symbols-outlined text-sm" data-icon="download">download</span>
-                      <span>Tải Xuống</span>
+                      <span>Tải xuống</span>
                       <span class="material-symbols-outlined text-xs">expand_more</span>
                     </button>
                     <!-- Dropdown Menu -->
@@ -339,22 +340,22 @@
                       <button onclick="downloadWordDoc(); hideQuickExportDropdown();" class="w-full px-3 py-2 text-left text-xs text-on-surface hover:bg-surface-container flex items-center gap-2.5 transition-colors cursor-pointer">
                         <span class="material-symbols-outlined text-primary text-base">description</span>
                         <div>
-                          <div class="font-bold text-on-surface">Tải Word (.docx)</div>
+                          <div class="font-bold text-on-surface">Tải Word</div>
                           <div class="text-[10px] text-outline">Bản mẫu chuẩn Vinmec</div>
                         </div>
                       </button>
                       <button onclick="printPDFDoc(); hideQuickExportDropdown();" class="w-full px-3 py-2 text-left text-xs text-on-surface hover:bg-surface-container flex items-center gap-2.5 transition-colors cursor-pointer">
                         <span class="material-symbols-outlined text-primary text-base">print</span>
                         <div>
-                          <div class="font-bold text-on-surface">In / Lưu PDF (.pdf)</div>
-                          <div class="text-[10px] text-outline">Chuẩn khổ A4 19 trang</div>
+                          <div class="font-bold text-on-surface">In, lưu PDF</div>
+                          <div class="text-[10px] text-outline">Khổ A4</div>
                         </div>
                       </button>
                       <button onclick="downloadJSONDoc(); hideQuickExportDropdown();" class="w-full px-3 py-2 text-left text-xs text-on-surface hover:bg-surface-container flex items-center gap-2.5 transition-colors cursor-pointer">
                         <span class="material-symbols-outlined text-primary text-base">data_object</span>
                         <div>
-                          <div class="font-bold text-on-surface">Tải JSON (.json)</div>
-                          <div class="text-[10px] text-outline">Chuẩn trao đổi EMR</div>
+                          <div class="font-bold text-on-surface">Tải JSON</div>
+                          <div class="text-[10px] text-outline">Chuẩn EMR</div>
                         </div>
                       </button>
                     </div>
@@ -362,7 +363,7 @@
 
                   <button onclick="painRecordApp.resetForm()" class="px-2.5 py-1 rounded-lg border border-error text-error text-xs font-bold hover:bg-error-container transition-colors flex items-center gap-1" title="Xóa trắng biểu mẫu">
                     <span class="material-symbols-outlined text-sm">delete_sweep</span>
-                    <span>Xóa Trắng</span>
+                    <span>Xóa trắng</span>
                   </button>
                 </div>
               </div>
@@ -374,7 +375,7 @@
               <div id="formA4PreviewContainer" style="display: none;" class="flex-1 overflow-hidden relative bg-surface-container-low/40 flex flex-col">
                 <div id="previewA4LoadingIndicator" class="absolute inset-0 bg-surface-container-lowest/80 backdrop-blur-xs flex flex-col items-center justify-center gap-2 z-20" style="display: none;">
                   <span class="material-symbols-outlined animate-spin text-2xl text-primary">sync</span>
-                  <span class="text-xs text-primary font-bold">Đang đồng bộ dữ liệu vào Bản in A4 Vinmec...</span>
+                  <span class="text-xs text-primary font-bold">Đang đồng bộ dữ liệu vào bản in A4...</span>
                 </div>
                 <iframe id="previewA4Iframe" class="w-full h-full border-0 bg-transparent" title="Bản in A4 Vinmec"></iframe>
               </div>
@@ -387,7 +388,7 @@
                 </button>
                 <button onclick="openFinalizeModal()" class="px-4 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-container transition-colors shadow-xs flex items-center gap-1.5 active:scale-95">
                   <span class="material-symbols-outlined text-sm">verified_user</span>
-                  <span>Hoàn Tất</span>
+                  <span>Hoàn tất</span>
                 </button>
               </div>
             </div>

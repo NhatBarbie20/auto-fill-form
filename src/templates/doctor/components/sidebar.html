@@ -1,7 +1,7 @@
 <nav class="bg-surface border-r border-outline-variant h-screen w-64 fixed left-0 top-0 flex flex-col py-4 px-3 z-50 shadow-sm" id="sidebar">
     
     <!-- Brand Header -->
-    <div class="flex items-center justify-between mb-4 px-1 shrink-0 gap-1" id="sidebarHeader" title="Menu MediAI Assist">
+    <div class="flex items-center justify-between mb-4 px-1 shrink-0 gap-1" id="sidebarHeader" title="Menu">
       <div class="flex items-center gap-2.5 overflow-hidden" id="sidebar-brand-wrapper">
         <div class="w-8 h-8 rounded-lg bg-primary text-on-primary flex items-center justify-center font-bold shrink-0 shadow-xs">
           <span class="material-symbols-outlined text-xl" data-icon="medical_services">medical_services</span>
@@ -30,9 +30,9 @@
         </button>
       </li>
       <li>
-        <button onclick="switchDoctorView('schedule')" id="nav_schedule" class="nav-tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant" title="Lịch hẹn phòng khám">
+        <button onclick="switchDoctorView('schedule')" id="nav_schedule" class="nav-tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant" title="Lịch hẹn">
           <span class="material-symbols-outlined text-xl shrink-0" data-icon="calendar_today">calendar_today</span>
-          <span class="text-xs sidebar-text whitespace-nowrap">Lịch hẹn phòng khám</span>
+          <span class="text-xs sidebar-text whitespace-nowrap">Lịch hẹn</span>
         </button>
       </li>
       <li>
@@ -47,13 +47,17 @@
         
         <!-- Settings & Help Shortcuts -->
         <div class="flex flex-col gap-1">
+          <a href="/m" class="w-full flex items-center gap-3 px-3 py-1.5 rounded-lg text-primary hover:bg-primary-fixed transition-all text-xs font-semibold" title="Bản di động">
+            <span class="material-symbols-outlined text-lg shrink-0" data-icon="smartphone">smartphone</span>
+            <span class="sidebar-text whitespace-nowrap">Bản di động</span>
+          </a>
           <button onclick="openSettingsModal()" class="w-full flex items-center gap-3 px-3 py-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-all text-xs" title="Cài đặt">
             <span class="material-symbols-outlined text-lg shrink-0" data-icon="settings">settings</span>
-            <span class="sidebar-text whitespace-nowrap">Cài đặt (Settings)</span>
+            <span class="sidebar-text whitespace-nowrap">Cài đặt</span>
           </button>
           <button onclick="openHelpModal()" class="w-full flex items-center gap-3 px-3 py-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-all text-xs" title="Trợ giúp">
             <span class="material-symbols-outlined text-lg shrink-0" data-icon="help">help</span>
-            <span class="sidebar-text whitespace-nowrap">Trợ giúp (Help)</span>
+            <span class="sidebar-text whitespace-nowrap">Trợ giúp</span>
           </button>
         </div>
 
@@ -66,12 +70,12 @@
               </div>
               <div class="overflow-hidden leading-tight sidebar-text">
                 <div class="text-xs font-bold text-on-surface truncate">BS. Nguyễn Minh Tuấn</div>
-                <div class="text-[10px] text-primary truncate font-medium">Khoa Nội Tổng Quát</div>
+                <div class="text-[10px] text-primary truncate font-medium">Khoa nội tổng quát</div>
               </div>
             </div>
 
             <div class="flex items-center gap-1 sidebar-text">
-              <button onclick="showToast('🔔 Không có thông báo mới.')" class="text-on-surface-variant hover:text-primary p-1 rounded hover:bg-surface-container cursor-pointer" title="Thông báo">
+              <button onclick="showToast('Không có thông báo mới.')" class="text-on-surface-variant hover:text-primary p-1 rounded hover:bg-surface-container cursor-pointer" title="Thông báo">
                 <span class="material-symbols-outlined text-base" data-icon="notifications">notifications</span>
               </button>
               <a href="/login" class="text-error hover:bg-error-container/60 p-1 rounded transition-colors" title="Đăng xuất">

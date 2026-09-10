@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
+  <title>MediAI — Bàn khám di động</title>
+  
+  <!-- Font chữ Inter sắc nét, hiện đại -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&family=Outfit:wght@600;700&display=swap" rel="stylesheet"/>
+
+  <!-- Stylesheet Mobile Độc Lập Hoàn Toàn -->
+  <link rel="stylesheet" href="/static/css/mobile_doctor.css?v=1.0"/>
+
+  <!-- Bộ Renderer Bệnh Án Chuẩn Vinmec (Dùng chung với Laptop) -->
+  <script src="/static/js/pain_record_renderer.js?v=10.0"></script>
+</head>
+
+<body>
+
+  <div class="m-app">
+    
+    <!-- ================= TOP HEADER ================= -->
+    <header class="m-header">
+      <div class="m-brand">
+        <span class="m-brand-name">MediAI</span>
+        <span class="m-brand-badge">Khám</span>
+      </div>
+      <div class="m-header-right">
+        <span class="m-doc-label">BS. Tuấn</span>
+        <a href="/doctor" class="m-link-btn" title="Chuyển sang giao diện máy tính">Bản máy tính</a>
+      </div>
+    </header>
+
+    <!-- ================= BODY VIEWS ================= -->
+    <main class="m-body">
+
+      <!-- ================= VIEW 1: HÀNG ĐỢI ================= -->
+      <section id="viewQueue" class="m-view">
+        
+        <!-- KPI Tối Giản -->
+        <div class="m-kpi-bar">
+          <div class="m-kpi-item active">
+            <span>Chờ:</span>
+            <span class="m-kpi-num" id="kpiWait">4</span>
+          </div>
+          <div class="m-kpi-item">
+            <span>Đang khám:</span>
+            <span class="m-kpi-num" id="kpiProg">1</span>
+          </div>
+          <div class="m-kpi-item">
+            <span>Đã xong:</span>
+            <span class="m-kpi-num" id="kpiComp">12</span>
+          </div>
+        </div>
+
+        <!-- Thanh Thao Tác Nhanh Tối Giản -->
+        <div class="m-action-bar">
+          <button class="m-btn-pill m-btn-pill-primary" onclick="mobileApp.startBlankExamNow()">+ Khám ngay</button>
+          <button class="m-btn-pill" onclick="mobileApp.openModalOldPatient()">+ BN cũ</button>
+          <button class="m-btn-pill" onclick="mobileApp.openModalNewPatient()">+ BN mới</button>
+        </div>
+
+        <!-- Ô Tìm Kiếm & Bộ Lọc Ngắn Gọn -->
+        <div class="m-search-box">
+          <input type="text" id="mSearchInput" class="m-search-input" placeholder="Tìm tên, SĐT, mã BN..."/>
+          <div class="m-filter-row">
+            <button class="m-chip active" onclick="mobileApp.filterByStatus('all', this)">Tất cả</button>
+            <button class="m-chip" onclick="mobileApp.filterByStatus('waiting', this)">Đang chờ</button>
+            <button class="m-chip" onclick="mobileApp.filterByStatus('progress', this)">Đang khám</button>
+            <button class="m-chip" onclick="mobileApp.filterByStatus('completed', this)">Đã xong</button>
+          </div>
+        </div>
+
+        <!-- Danh Sách Bệnh Nhân Dạng Thẻ Tinh Gọn -->
+        <div class="m-card-list" id="mPatientList">
+          <!-- Render tự động bởi mobile_doctor.js -->
+        </div>
+
+      </section>
+
+      <!-- ================= VIEW 2: BUỒNG KHÁM (STUDIO) ================= -->
+      <section id="viewStudio" class="m-studio hidden">
+        
+        <!-- Thanh Tiêu Đề Ca Khám -->
+        <div class="m-studio-bar">
+          <div class="m-studio-meta">
+            <span class="m-studio-name" id="mStudioName">Lê Văn An 48 tuổi • Nam</span>
+            <span class="m-studio-sub" id="mStudioSub">Đau khớp gối phải dữ dội</span>
+          </div>
+          <button class="m-btn-back" onclick="mobileApp.requestExitStudio('back')">Quay lại</button>
+        </div>
+
+        <!-- 2 TAB TỐI GIẢN: GHI ÂM ↔ BỆNH ÁN -->
+        <div class="m-tab-nav">
+          <button id="tabBtnAudio" class="m-tab-btn active" onclick="mobileApp.switchStudioTab('audio')">
+            <span class="m-tab-dot"></span>
+            <span>Ghi âm</span>
+          </button>
+          <button id="tabBtnForm" class="m-tab-btn" onclick="mobileApp.switchStudioTab('form')">
+            <span>Bệnh án</span>
+          </button>
+        </div>
+
+        <!-- Chữ Nổi Báo Tiến Trình Điền Bệnh Án Mobile -->
+        <div id="mMedicalStatusBar" class="m-medical-status-bar">
+          <span id="mMedicalStatusText">Đang điền thông tin...</span>
+        </div>
+
+        <!-- NỘI DUNG TAB -->
+        <div class="m-tab-content">
+          
+          <!-- TAB 1: GHI ÂM & HỘI THOẠI -->
+          <div id="paneAudio" class="m-pane-audio">
+            
+            <!-- Thanh Điều Khiển Âm Thanh Siêu Tinh Gọn (Compact Audio Bar) -->
+            <div class="m-compact-audio-bar">
+              <div class="m-audio-left">
+                <button id="btnMicMain" class="m-btn-mic-compact" onclick="mobileApp.toggleRecord()">Ghi</button>
+                <div class="m-wave-mini">
+                  <div class="m-bar"></div><div class="m-bar"></div><div class="m-bar"></div><div class="m-bar"></div><div class="m-bar"></div><div class="m-bar"></div>
+                </div>
+                <span class="m-timer-compact" id="recTimer">00:00</span>
+              </div>
+              <div class="m-audio-right">
+                <label class="m-btn-upload-compact" title="Tải tệp âm thanh khám bệnh">
+                  <input type="file" id="mAudioUploadInput" accept="audio/*" style="display:none;" onchange="mobileApp.handleAudioUploadMobile(event)"/>
+                  <span>Tải tệp</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Trình phát Audio mini khi đã nạp file (Thanh mảnh, tự ẩn khi không có file) -->
+            <div id="mAudioPlayerMini" class="m-audio-player-mini hidden">
+              <button id="mBtnPlayUploaded" class="m-btn-play-mini" onclick="mobileApp.togglePlayUploadedAudio()">▶</button>
+              <div class="m-audio-meta">
+                <span id="mAudioUploadedName" class="m-audio-title">recording.wav</span>
+                <span id="mAudioUploadedTimer" class="m-audio-time">00:00 / 00:00</span>
+              </div>
+              <button class="m-btn-outline" style="padding: 2px 8px; font-size: 10px; height: 24px;" onclick="mobileApp.clearUploadedAudio()">Xóa</button>
+            </div>
+
+            <!-- Dòng Hội Thoại Sạch Sẽ (Không Mock Data) -->
+            <div class="m-transcript-box" id="mTranscriptFeed">
+              <div class="m-empty-transcript" id="mEmptyTranscriptHint">
+                <span>Chưa có hội thoại.<br/>Bấm <b>Ghi</b> để thu âm trực tiếp hoặc bấm <b>Tải tệp</b> để AI xử lý.</span>
+              </div>
+            </div>
+
+            <!-- Ô Nhập Nhanh -->
+            <div class="m-chat-row">
+              <input type="text" id="mChatInput" class="m-chat-input" placeholder="Ghi chú lâm sàng, nhấn Enter để gửi AI..."/>
+              <button class="m-btn-send" onclick="mobileApp.sendChat()">Gửi</button>
+            </div>
+
+          </div>
+
+          <!-- TAB 2: BỆNH ÁN -->
+          <div id="paneForm" class="m-pane-form hidden">
+            
+            <!-- Thanh Công Cụ & Chuyển Chế Độ (Nhập Liệu ↔ Bản In A4) -->
+            <div class="m-toc-bar">
+              <button class="m-toc-select-btn" onclick="mobileApp.openTOC()">
+                <span id="mTOCLabel">Trang 1: Bệnh án đau, thông tin người bệnh</span>
+                <span>▾</span>
+              </button>
+              <div class="m-mode-switcher">
+                <button id="mModeBtnForm" class="m-mode-btn active" onclick="mobileApp.switchStudioRightMode('form')">Nhập liệu</button>
+                <button id="mModeBtnA4" class="m-mode-btn" onclick="mobileApp.switchStudioRightMode('a4')">Bản in A4</button>
+              </div>
+            </div>
+
+            <!-- VIEW 1: 19 Trang Bệnh Án Chuẩn Vinmec (Đồng Bộ 100% Trường Dữ Liệu Với Bản Laptop) -->
+            <div id="mFormScrollContainer" class="m-form-scroll">
+              <!-- Render tự động 19 trang bởi PainRecordRenderer (Trùng khớp 100% với bản máy tính) -->
+              <div class="p-4 text-center text-xs text-muted">Đang tải bệnh án 19 trang...</div>
+            </div>
+
+            <!-- VIEW 2: High-Fidelity Vinmec A4 Live Preview Sheet (API /api/pain-record/preview-html) -->
+            <div id="mA4PreviewPane" class="m-a4-preview-pane hidden">
+              <!-- Thanh Công Cụ Bản In A4 -->
+              <div class="m-preview-toolbar">
+                <button class="m-preview-close-btn" onclick="mobileApp.switchStudioRightMode('form')" title="Quay lại nhập liệu">✕ Đóng</button>
+                <div class="m-preview-action-group">
+                  <button class="m-preview-action-btn" onclick="mobileApp.exportWord()">Tải Word</button>
+                  <button class="m-preview-action-btn primary" onclick="mobileApp.printA4()">In PDF</button>
+                </div>
+              </div>
+
+              <div id="mA4ViewportBox" class="m-a4-viewport-container">
+                <iframe id="previewA4IframeMobile" class="m-a4-iframe" title="Bản in A4"></iframe>
+              </div>
+            </div>
+
+            <!-- Nút Micro Nổi (Khi cuộn đọc form) -->
+            <button id="btnFloatMic" class="m-floating-mic" onclick="mobileApp.toggleRecord()" title="Ghi âm">Ghi</button>
+
+          </div>
+
+        </div>
+
+        <!-- Thanh Điều Khiển Buồng Khám (Tối Giản Đúng 2 Nút Duy Nhất) -->
+        <div class="m-studio-footer">
+          <button class="m-btn-pill m-btn-danger" onclick="mobileApp.requestExitStudio('cancel')">Hủy</button>
+          <button class="m-btn-pill m-btn-pill-primary" onclick="mobileApp.openFinalizeModal()">Hoàn tất</button>
+        </div>
+
+      </section>
+
+      <!-- ================= VIEW 3: BỆNH NHÂN ================= -->
+      <section id="viewPatients" class="m-view hidden">
+        <div class="m-view-header">
+          <span class="m-view-title">Danh sách bệnh nhân</span>
+          <button class="m-btn-pill m-btn-pill-primary" style="flex: 0 0 auto; height: 28px;" onclick="mobileApp.openModalNewPatient()">+ Bệnh nhân mới</button>
+        </div>
+        <div class="m-search-box">
+          <input type="text" id="mPatSearch" class="m-search-input" placeholder="Tìm tên, SĐT, mã BN..." oninput="mobileApp.filterPatients(this.value)"/>
+          <div class="m-filter-row">
+            <button class="m-chip active" onclick="mobileApp.filterPatientsByAllergy('all', this)">Tất cả</button>
+            <button class="m-chip" onclick="mobileApp.filterPatientsByAllergy('allergy', this)">Có dị ứng</button>
+            <button class="m-chip" onclick="mobileApp.filterPatientsByAllergy('no_allergy', this)">Không dị ứng</button>
+          </div>
+        </div>
+        <div class="m-card-list" id="mPatientsContainer">
+          <!-- Render tự động bởi mobile_doctor.js -->
+        </div>
+      </section>
+
+      <!-- ================= VIEW 4: LỊCH HẸN ================= -->
+      <section id="viewSchedule" class="m-view hidden">
+        <div class="m-view-header">
+          <span class="m-view-title">Lịch hẹn khám</span>
+          <button class="m-btn-pill m-btn-pill-primary" style="flex: 0 0 auto; height: 28px;" onclick="mobileApp.openModalNewAppointment()">+ Thêm lịch hẹn</button>
+        </div>
+        <div class="m-search-box">
+          <input type="text" id="mSchedSearch" class="m-search-input" placeholder="Tìm tên BN, chuyên khoa..." oninput="mobileApp.filterSchedule(this.value)"/>
+          <div class="m-filter-row">
+            <button class="m-chip active" onclick="mobileApp.filterScheduleByDate('today', this)">Hôm nay</button>
+            <button class="m-chip" onclick="mobileApp.filterScheduleByDate('tomorrow', this)">Ngày mai</button>
+            <button class="m-chip" onclick="mobileApp.filterScheduleByDate('all', this)">Tất cả</button>
+          </div>
+        </div>
+        <div class="m-card-list" id="mScheduleContainer">
+          <!-- Render tự động bởi mobile_doctor.js -->
+        </div>
+      </section>
+
+      <!-- ================= VIEW 5: LỊCH SỬ ================= -->
+      <section id="viewHistory" class="m-view hidden">
+        <div class="m-search-box">
+          <input type="text" id="mHistSearch" class="m-search-input" placeholder="Tìm tên BN, mã ca, ICD-10..." oninput="mobileApp.filterHistory(this.value)"/>
+          <div class="m-filter-row">
+            <button class="m-chip active" onclick="mobileApp.filterHistoryByStatus('all', this)">Tất cả</button>
+            <button class="m-chip" onclick="mobileApp.filterHistoryByStatus('signed', this)">Đã ký số</button>
+            <button class="m-chip" onclick="mobileApp.filterHistoryByStatus('draft', this)">Bản nháp</button>
+          </div>
+        </div>
+        <div class="m-card-list" id="mHistoryContainer">
+          <!-- Render tự động bởi mobile_doctor.js -->
+        </div>
+      </section>
+
+
+    </main>
+
+    <!-- ================= BOTTOM NAVIGATION BAR ================= -->
+    <nav class="m-bottom-nav">
+      <button class="m-nav-item active" onclick="mobileApp.switchNav('queue')">Khám</button>
+      <button class="m-nav-item" onclick="mobileApp.switchNav('patients')">Bệnh nhân</button>
+      <button class="m-nav-item" onclick="mobileApp.switchNav('schedule')">Lịch hẹn</button>
+      <button class="m-nav-item" onclick="mobileApp.switchNav('history')">Lịch sử</button>
+    </nav>
+
+
+
+    <!-- ================= BOTTOM SHEET: KHÁM BỆNH NHÂN CŨ ================= -->
+    <div class="m-sheet-backdrop" id="mSheetOldPatient" onclick="mobileApp.closeModalOldPatient()">
+      <div class="m-sheet m-sheet-large" onclick="event.stopPropagation()">
+        <div class="m-sheet-head">
+          <span class="m-sheet-title">Khám bệnh nhân cũ</span>
+          <button class="m-sheet-close" onclick="mobileApp.closeModalOldPatient()">Đóng</button>
+        </div>
+        <div class="m-sheet-form">
+          <div class="m-field">
+            <label class="m-label">Tìm bệnh nhân</label>
+            <input type="text" id="mOldPatSearch" class="m-input" placeholder="Gõ tên, SĐT, mã BN..." oninput="mobileApp.searchOldPatient(this.value)"/>
+            <div id="mOldPatDropdown" class="m-autocomplete-dropdown hidden"></div>
+          </div>
+          <div id="mOldPatSelectedBox" class="m-section hidden">
+            <span class="m-section-title" id="mOldPatSelectedName">Tên BN</span>
+            <div style="font-size: 11px; color: var(--text-sub);" id="mOldPatSelectedMeta">Tuổi • Giới • SĐT</div>
+          </div>
+          <div class="m-field">
+            <label class="m-label">Lý do khám</label>
+            <input type="text" id="mOldPatReason" class="m-input" placeholder="Tái khám định kỳ, đau gối..."/>
+          </div>
+        </div>
+        <div class="m-sheet-foot">
+          <button class="m-btn-pill m-btn-pill-primary" onclick="mobileApp.submitOldPatient(true)">Vào khám</button>
+          <button class="m-btn-pill" onclick="mobileApp.submitOldPatient(false)">Vào hàng đợi</button>
+          <button class="m-btn-outline" onclick="mobileApp.closeModalOldPatient()">Hủy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= BOTTOM SHEET: TIẾP NHẬN BỆNH NHÂN MỚI (ĐẦY ĐỦ 4 PHẦN) ================= -->
+    <div class="m-sheet-backdrop" id="mSheetNewPatient" onclick="mobileApp.closeModalNewPatient()">
+      <div class="m-sheet m-sheet-large" onclick="event.stopPropagation()">
+        <div class="m-sheet-head">
+          <span class="m-sheet-title">Tiếp nhận bệnh nhân mới</span>
+          <button class="m-sheet-close" onclick="mobileApp.closeModalNewPatient()">Đóng</button>
+        </div>
+        <div class="m-sheet-form">
+          
+          <!-- Phần 1: Thông tin hành chính -->
+          <div class="m-section-card">
+            <div class="m-section-card-title">1. Thông tin hành chính, BHYT</div>
+            <div class="m-field">
+              <label class="m-label">Họ tên *</label>
+              <input type="text" id="mNewPatName" class="m-input" placeholder="Nguyễn Văn A"/>
+            </div>
+            <div class="m-grid-2">
+              <div class="m-field">
+                <label class="m-label">Giới tính *</label>
+                <select id="mNewPatGender" class="m-select">
+                  <option value="Nam">Nam</option>
+                  <option value="Nữ">Nữ</option>
+                </select>
+              </div>
+              <div class="m-field">
+                <label class="m-label">Năm sinh, tuổi *</label>
+                <input type="text" id="mNewPatDob" class="m-input" placeholder="1980" value="1980"/>
+              </div>
+            </div>
+            <div class="m-grid-2">
+              <div class="m-field">
+                <label class="m-label">Số điện thoại *</label>
+                <input type="tel" id="mNewPatPhone" class="m-input" placeholder="0912.xxx.xxx"/>
+              </div>
+              <div class="m-field">
+                <label class="m-label">Số CCCD</label>
+                <input type="text" id="mNewPatCccd" class="m-input" placeholder="001284xxxxxx"/>
+              </div>
+            </div>
+            <div class="m-grid-2">
+              <div class="m-field">
+                <label class="m-label">Mã thẻ BHYT</label>
+                <input type="text" id="mNewPatBhyt" class="m-input" placeholder="DN-4-01-23..."/>
+              </div>
+              <div class="m-field">
+                <label class="m-label">Nhóm máu</label>
+                <select id="mNewPatBlood" class="m-select">
+                  <option value="Chưa rõ">Chưa rõ</option>
+                  <option value="O+">O+</option>
+                  <option value="A+">A+</option>
+                  <option value="B+">B+</option>
+                  <option value="AB+">AB+</option>
+                  <option value="O-">O-</option>
+                </select>
+              </div>
+            </div>
+            <div class="m-grid-2">
+              <div class="m-field">
+                <label class="m-label">Tỉnh, thành phố</label>
+                <select id="mNewPatCity" class="m-select">
+                  <option value="Hà Nội">Hà Nội</option>
+                  <option value="TP. Hồ Chí Minh">TP. Hồ Chí Minh</option>
+                  <option value="Đà Nẵng">Đà Nẵng</option>
+                  <option value="Hải Phòng">Hải Phòng</option>
+                  <option value="Khác">Khác</option>
+                </select>
+              </div>
+              <div class="m-field">
+                <label class="m-label">Nghề nghiệp</label>
+                <input type="text" id="mNewPatJob" class="m-input" placeholder="Tự do, Cán bộ..."/>
+              </div>
+            </div>
+            <div class="m-field">
+              <label class="m-label">Địa chỉ chi tiết</label>
+              <input type="text" id="mNewPatAddress" class="m-input" placeholder="Số nhà, đường, phường/xã..."/>
+            </div>
+          </div>
+
+          <!-- Phần 2: Người thân / Liên hệ khẩn cấp -->
+          <div class="m-section-card">
+            <div class="m-section-card-title">2. Người thân, liên hệ khẩn cấp</div>
+            <div class="m-grid-2">
+              <div class="m-field">
+                <label class="m-label">Tên người thân</label>
+                <input type="text" id="mNewPatRelName" class="m-input" placeholder="Họ tên người thân"/>
+              </div>
+              <div class="m-field">
+                <label class="m-label">Số điện thoại</label>
+                <input type="tel" id="mNewPatRelPhone" class="m-input" placeholder="0903..."/>
+              </div>
+            </div>
+            <div class="m-grid-2">
+              <div class="m-field">
+                <label class="m-label">Mối quan hệ</label>
+                <select id="mNewPatRelRelation" class="m-select">
+                  <option value="Vợ/Chồng">Vợ, chồng</option>
+                  <option value="Bố/Mẹ">Bố, mẹ</option>
+                  <option value="Con">Con cái</option>
+                  <option value="Anh/Chị/Em">Anh, chị, em</option>
+                  <option value="Khác">Khác</option>
+                </select>
+              </div>
+              <div class="m-field">
+                <label class="m-label">Địa chỉ người thân</label>
+                <input type="text" id="mNewPatRelAddress" class="m-input" placeholder="Cùng địa chỉ hoặc mới"/>
+              </div>
+            </div>
+          </div>
+
+          <!-- Phần 3: Lượt khám & Chi phí -->
+          <div class="m-section-card">
+            <div class="m-section-card-title">3. Thông tin khám, chi phí</div>
+            <div class="m-grid-2">
+              <div class="m-field">
+                <label class="m-label">Ngày khám</label>
+                <input type="date" id="mNewPatExamDate" class="m-input"/>
+              </div>
+              <div class="m-field">
+                <label class="m-label">Chi phí khám</label>
+                <select id="mNewPatFee" class="m-select" style="font-weight: 700; color: var(--primary);">
+                  <option value="150.000 ₫">Khám chuyên khoa 150.000 ₫</option>
+                  <option value="200.000 ₫">Khám chuyên sâu 200.000 ₫</option>
+                  <option value="300.000 ₫">Khám VIP 300.000 ₫</option>
+                  <option value="0 ₫">Miễn phí</option>
+                </select>
+              </div>
+            </div>
+            <div class="m-field">
+              <label class="m-label">Lý do khám bệnh</label>
+              <input type="text" id="mNewPatReason" class="m-input" placeholder="Đau đầu, tức ngực, đau khớp..."/>
+            </div>
+            <div class="m-field">
+              <label class="m-label">Triệu chứng ban đầu</label>
+              <textarea id="mNewPatSymptoms" class="m-input" rows="2" style="height: auto;" placeholder="Mô tả cụ thể triệu chứng khi tiếp nhận..."></textarea>
+            </div>
+            <div class="m-field">
+              <label class="m-label" style="color: var(--danger);">Tiền sử dị ứng thuốc</label>
+              <input type="text" id="mNewPatAllergy" class="m-input" placeholder="Không có hoặc ghi tên thuốc dị ứng..."/>
+            </div>
+          </div>
+
+          <!-- Phần 4: Chỉ số sinh hiệu (Vitals & BMI) -->
+          <div class="m-section-card">
+            <div class="m-section-card-title">4. Sinh hiệu ban đầu</div>
+            <div class="m-grid-2">
+              <div class="m-field">
+                <label class="m-label">Chiều cao cm</label>
+                <input type="number" id="mNewPatHeight" class="m-input" placeholder="168" value="168" oninput="mobileApp.calculateBMI()"/>
+              </div>
+              <div class="m-field">
+                <label class="m-label">Cân nặng kg</label>
+                <input type="number" id="mNewPatWeight" class="m-input" placeholder="65" value="65" oninput="mobileApp.calculateBMI()"/>
+              </div>
+            </div>
+            <div class="m-field">
+              <label class="m-label">Chỉ số BMI</label>
+              <input type="text" id="mNewPatBmi" class="m-input" value="23.0 - Bình thường" readonly style="font-weight: 700; color: var(--primary); background: var(--card-subtle);"/>
+            </div>
+            <div class="m-grid-2">
+              <div class="m-field">
+                <label class="m-label">Thân nhiệt °C</label>
+                <input type="number" step="0.1" id="mNewPatTemp" class="m-input" value="36.8"/>
+              </div>
+              <div class="m-field">
+                <label class="m-label">Mạch nhịp/phút</label>
+                <input type="number" id="mNewPatHr" class="m-input" value="78"/>
+              </div>
+            </div>
+            <div class="m-grid-2">
+              <div class="m-field">
+                <label class="m-label">Huyết áp mmHg</label>
+                <input type="text" id="mNewPatBp" class="m-input" value="120/80" placeholder="120/80"/>
+              </div>
+              <div class="m-field">
+                <label class="m-label">SpO2 %</label>
+                <input type="number" id="mNewPatSpo2" class="m-input" value="98"/>
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <div class="m-sheet-foot" style="flex-wrap: wrap;">
+          <button class="m-btn-outline" onclick="mobileApp.closeModalNewPatient()">Hủy</button>
+          <button class="m-btn-pill" onclick="mobileApp.submitComprehensiveNewPatient('save_only')">Lưu hồ sơ</button>
+          <button class="m-btn-pill" onclick="mobileApp.submitComprehensiveNewPatient('queue')">Vào hàng đợi</button>
+          <button class="m-btn-pill m-btn-pill-primary" onclick="mobileApp.submitComprehensiveNewPatient('exam_now')">Vào khám ngay</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= BOTTOM SHEET: ĐẶT LỊCH HẸN MỚI ================= -->
+    <div class="m-sheet-backdrop" id="mSheetNewAppointment" onclick="mobileApp.closeModalNewAppointment()">
+      <div class="m-sheet m-sheet-large" onclick="event.stopPropagation()">
+        <div class="m-sheet-head">
+          <span class="m-sheet-title">Đặt lịch hẹn mới</span>
+          <button class="m-sheet-close" onclick="mobileApp.closeModalNewAppointment()">Đóng</button>
+        </div>
+        <div class="m-sheet-form">
+          <div class="m-field">
+            <label class="m-label">Tên bệnh nhân *</label>
+            <input type="text" id="mApptPatName" class="m-input" placeholder="Nhập tên bệnh nhân"/>
+          </div>
+          <div class="m-grid-2">
+            <div class="m-field">
+              <label class="m-label">Ngày hẹn</label>
+              <select id="mApptDate" class="m-select">
+                <option value="today">Hôm nay</option>
+                <option value="tomorrow">Ngày mai</option>
+              </select>
+            </div>
+            <div class="m-field">
+              <label class="m-label">Giờ hẹn</label>
+              <input type="time" id="mApptTime" class="m-input" value="09:00"/>
+            </div>
+          </div>
+          <div class="m-field">
+            <label class="m-label">Chuyên khoa</label>
+            <select id="mApptSpecialty" class="m-select">
+              <option value="Nội tổng quát">Nội tổng quát</option>
+              <option value="Nội cơ xương khớp">Nội cơ xương khớp</option>
+              <option value="Nội thần kinh">Nội thần kinh</option>
+              <option value="Tim mạch">Tim mạch</option>
+              <option value="Nội hô hấp">Nội hô hấp</option>
+              <option value="Nội tiêu hóa">Nội tiêu hóa</option>
+            </select>
+          </div>
+          <div class="m-field">
+            <label class="m-label">Lý do hẹn</label>
+            <input type="text" id="mApptReason" class="m-input" placeholder="Tái khám, kiểm tra định kỳ..."/>
+          </div>
+        </div>
+        <div class="m-sheet-foot">
+          <button class="m-btn-pill m-btn-pill-primary" onclick="mobileApp.submitNewAppointment()">Lưu lịch hẹn</button>
+          <button class="m-btn-outline" onclick="mobileApp.closeModalNewAppointment()">Hủy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= BOTTOM SHEET: HỒ SƠ BỆNH NHÂN ================= -->
+    <div class="m-sheet-backdrop" id="mSheetPatientProfile" onclick="mobileApp.closePatientProfile()">
+      <div class="m-sheet m-sheet-large" onclick="event.stopPropagation()">
+        <div class="m-sheet-head">
+          <span class="m-sheet-title">Hồ sơ bệnh nhân</span>
+          <button class="m-sheet-close" onclick="mobileApp.closePatientProfile()">Đóng</button>
+        </div>
+        <div class="m-sheet-form" id="mProfileContent">
+          <!-- Render thông tin chi tiết qua JS -->
+        </div>
+        <div class="m-sheet-foot">
+          <button class="m-btn-pill m-btn-pill-primary" id="mBtnProfileExam">Khám bệnh</button>
+          <button class="m-btn-outline" onclick="mobileApp.closePatientProfile()">Đóng</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= BOTTOM SHEET: CHI TIẾT CA KHÁM EMR ================= -->
+    <div class="m-sheet-backdrop" id="mSheetEncounterDetail" onclick="mobileApp.closeEncounterDetail()">
+      <div class="m-sheet m-sheet-large" onclick="event.stopPropagation()">
+        <div class="m-sheet-head">
+          <span class="m-sheet-title">Chi tiết ca khám EMR</span>
+          <button class="m-sheet-close" onclick="mobileApp.closeEncounterDetail()">Đóng</button>
+        </div>
+        <div class="m-sheet-form" id="mEncounterContent">
+          <!-- Render thông tin qua JS -->
+        </div>
+        <div class="m-sheet-foot">
+          <button class="m-btn-pill m-btn-pill-primary" onclick="mobileApp.exportWord()">Tải Word</button>
+          <button class="m-btn-outline" onclick="mobileApp.closeEncounterDetail()">Đóng</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= BOTTOM SHEET: CẢNH BÁO XÁC NHẬN THOÁT CA KHÁM ================= -->
+    <div class="m-sheet-backdrop" id="mSheetConfirmExit" onclick="mobileApp.dismissExitConfirm()">
+      <div class="m-sheet m-sheet-alert" style="max-width: 360px; margin: auto; border-radius: var(--radius-md);" onclick="event.stopPropagation()">
+        <div class="m-sheet-head" style="background: var(--danger-light);">
+          <span class="m-sheet-title" id="mExitModalTitle" style="color: var(--danger); font-weight: 700;">Xác nhận rời ca khám</span>
+          <button class="m-sheet-close" onclick="mobileApp.dismissExitConfirm()">✕</button>
+        </div>
+        <div id="mExitModalBody" style="padding: 14px 16px; font-size: 12.5px; line-height: 1.5; color: var(--text);">
+          Bạn có chắc muốn rời ca khám của bệnh nhân? Dữ liệu chưa lưu sẽ bị hủy bỏ.
+        </div>
+        <div class="m-sheet-foot">
+          <button class="m-btn-pill" onclick="mobileApp.dismissExitConfirm()">Ở lại</button>
+          <button id="mExitConfirmBtn" class="m-btn-pill m-btn-danger" onclick="mobileApp.confirmExitStudio()">Rời khỏi</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= BOTTOM SHEET: MỤC LỤC 19 TRANG BỆNH ÁN ================= -->
+    <div class="m-sheet-backdrop" id="mSheetTOC" onclick="mobileApp.closeTOC()">
+      <div class="m-sheet" style="max-height: 85vh;" onclick="event.stopPropagation()">
+        <div class="m-sheet-head">
+          <span class="m-sheet-title">Mục lục bệnh án 19 trang</span>
+          <button class="m-sheet-close" onclick="mobileApp.closeTOC()">Đóng</button>
+        </div>
+        <div class="m-sheet-form" id="mSheetTOCBody" style="display: flex; flex-direction: column; gap: 5px;">
+          <button class="m-btn-pill" style="justify-content: flex-start; text-align: left;" onclick="mobileApp.jumpPage(1, 'Trang 1: Bệnh án đau, thông tin người bệnh')">Trang 1: Bệnh án đau, thông tin người bệnh</button>
+          <button class="m-btn-pill" style="justify-content: flex-start; text-align: left;" onclick="mobileApp.jumpPage(2, 'Trang 2: Tiền sử bệnh, thuốc, cơn đau')">Trang 2: Tiền sử bệnh, thuốc, cơn đau</button>
+          <button class="m-btn-pill" style="justify-content: flex-start; text-align: left;" onclick="mobileApp.jumpPage(3, 'Trang 3: Bệnh sử đau, miêu tả cơn đau')">Trang 3: Bệnh sử đau, miêu tả cơn đau</button>
+          <button class="m-btn-pill" style="justify-content: flex-start; text-align: left;" onclick="mobileApp.jumpPage(4, 'Trang 4: Cuộc sống hàng ngày, chất lượng sống')">Trang 4: Cuộc sống hàng ngày, chất lượng sống</button>
+          <button class="m-btn-pill" style="justify-content: flex-start; text-align: left;" onclick="mobileApp.jumpPage(5, 'Trang 5: Đo cường độ đau thang điểm VAS')">Trang 5: Đo cường độ đau thang điểm VAS</button>
+          <button class="m-btn-pill" style="justify-content: flex-start; text-align: left;" onclick="mobileApp.jumpPage(6, 'Trang 6: Đánh giá đặc tính cơn đau')">Trang 6: Đánh giá đặc tính cơn đau</button>
+          <button class="m-btn-pill" style="justify-content: flex-start; text-align: left;" onclick="mobileApp.jumpPage(7, 'Trang 7: Diễn tiến đau, thước đo, sơ đồ đau')">Trang 7: Diễn tiến đau, thước đo, sơ đồ đau</button>
+          <button class="m-btn-pill" style="justify-content: flex-start; text-align: left;" onclick="mobileApp.jumpPage(8, 'Trang 8: Bảng câu hỏi DN4 đau thần kinh')">Trang 8: Bảng câu hỏi DN4 đau thần kinh</button>
+          <button class="m-btn-pill" style="justify-content: flex-start; text-align: left;" onclick="mobileApp.jumpPage(9, 'Trang 9: Tiêu chuẩn chẩn đoán CRPS Budapest')">Trang 9: Tiêu chuẩn chẩn đoán CRPS Budapest</button>
+          <button class="m-btn-pill" style="justify-content: flex-start; text-align: left;" onclick="mobileApp.jumpPage(10, 'Trang 10: Thang trầm cảm Beck phần 1 A-G')">Trang 10: Thang trầm cảm Beck phần 1 A-G</button>
+          <button class="m-btn-pill" style="justify-content: flex-start; text-align: left;" onclick="mobileApp.jumpPage(11, 'Trang 11: Thang trầm cảm Beck phần 2 H-M')">Trang 11: Thang trầm cảm Beck phần 2 H-M</button>
+          <button class="m-btn-pill" style="justify-content: flex-start; text-align: left;" onclick="mobileApp.jumpPage(12, 'Trang 12: Khám cảm giác thần kinh toàn thân')">Trang 12: Khám cảm giác thần kinh toàn thân</button>
+          <button class="m-btn-pill" style="justify-content: flex-start; text-align: left;" onclick="mobileApp.jumpPage(13, 'Trang 13: Khám cảm giác toàn thân mặt nghiêng')">Trang 13: Khám cảm giác toàn thân mặt nghiêng</button>
+          <button class="m-btn-pill" style="justify-content: flex-start; text-align: left;" onclick="mobileApp.jumpPage(14, 'Trang 14: Khám cảm giác cục bộ mặt, tay, vùng kín')">Trang 14: Khám cảm giác cục bộ mặt, tay, vùng kín</button>
+          <button class="m-btn-pill" style="justify-content: flex-start; text-align: left;" onclick="mobileApp.jumpPage(15, 'Trang 15: Quan sát lâm sàng, lịch sử điều trị')">Trang 15: Quan sát lâm sàng, lịch sử điều trị</button>
+          <button class="m-btn-pill" style="justify-content: flex-start; text-align: left;" onclick="mobileApp.jumpPage(16, 'Trang 16: Tổng hợp kết quả, căn nguyên')">Trang 16: Tổng hợp kết quả, căn nguyên</button>
+          <button class="m-btn-pill" style="justify-content: flex-start; text-align: left;" onclick="mobileApp.jumpPage(17, 'Trang 17: Điều trị can thiệp, cam kết thủ thuật')">Trang 17: Điều trị can thiệp, cam kết thủ thuật</button>
+          <button class="m-btn-pill" style="justify-content: flex-start; text-align: left;" onclick="mobileApp.jumpPage(18, 'Trang 18: Chẩn đoán định hướng, kế hoạch')">Trang 18: Chẩn đoán định hướng, kế hoạch</button>
+          <button class="m-btn-pill" style="justify-content: flex-start; text-align: left;" onclick="mobileApp.jumpPage(19, 'Trang 19: Theo dõi định kỳ, tái khám')">Trang 19: Theo dõi định kỳ, tái khám</button>
+        </div>
+        <div class="m-sheet-foot">
+          <button class="m-btn-outline" onclick="mobileApp.closeTOC()">Đóng</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= BOTTOM SHEET: HOÀN TẤT CA KHÁM ================= -->
+    <div class="m-sheet-backdrop" id="mSheetFinalize" onclick="mobileApp.closeFinalizeModal()">
+      <div class="m-sheet" style="max-width: 380px; margin: auto; border-radius: var(--radius-md);" onclick="event.stopPropagation()">
+        <div class="m-sheet-head">
+          <span class="m-sheet-title">Hoàn tất ca khám</span>
+          <button class="m-sheet-close" onclick="mobileApp.closeFinalizeModal()">Đóng</button>
+        </div>
+        <div class="m-sheet-form">
+          <div style="font-size: 12px; color: var(--text); line-height: 1.45;">
+            Xác nhận hoàn tất ca khám cho bệnh nhân <b id="mFinPatName">Lê Văn An</b>.<br/>
+            Hồ sơ sẽ được chuyển sang trạng thái <b>Đã ký số</b>, lưu vào danh sách lịch sử EMR.
+          </div>
+          <div class="m-field" style="margin-top: 6px;">
+            <label class="m-label">Bác sĩ ký duyệt</label>
+            <input type="text" class="m-input" value="BS. Nguyễn Minh Tuấn" readonly/>
+          </div>
+        </div>
+        <div class="m-sheet-foot">
+          <button class="m-btn-outline" onclick="mobileApp.closeFinalizeModal()">Hủy</button>
+          <button class="m-btn-pill m-btn-pill-primary" onclick="mobileApp.confirmFinalizeExam()">Hoàn tất</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Thông Báo Nhỏ (Toast) -->
+    <div id="mToast" class="m-toast">Thông báo</div>
+
+  </div>
+
+  <!-- Scripts Mobile Độc Lập -->
+  <script src="/static/js/mobile/mobile_doctor.js?v=1.0"></script>
+</body>
+</html>

@@ -113,8 +113,20 @@ app.include_router(appointments_router)
 app.include_router(doctor_stream_router)
 app.include_router(settings_router)
 
-from fastapi import HTTPException
-from fastapi.responses import FileResponse
+from fastapi import HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.exceptions import RequestValidationError
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    errors = exc.errors()
+    print(f"\n[FASTAPI 422 VALIDATION ERROR] URL: {request.method} {request.url}")
+    for err in errors:
+        loc = " -> ".join(str(x) for x in err.get("loc", []))
+        msg = err.get("msg", "")
+        print(f"  [X] Trường '{loc}': {msg}")
+    return JSONResponse(status_code=422, content={"detail": errors})
+
 @app.get("/api/image/{image_name}", summary="Phục vụ ảnh y khoa trực tiếp")
 async def get_root_medical_image(image_name: str):
     for candidate in [

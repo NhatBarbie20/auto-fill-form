@@ -1,9 +1,10 @@
 import os
 from pathlib import Path
-from typing import Dict, Any, List, Optional
+import json
+from typing import Dict, Any, List, Optional, Union
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict, field_validator
 
 from src.services.db_manager import (
     get_all_encounters,
@@ -19,31 +20,65 @@ router = APIRouter(prefix="/api/v1/encounters", tags=["Encounters & Clinical Rec
 
 
 class DraftEncounterRequest(BaseModel):
+    model_config = ConfigDict(coerce_numbers_to_str=True, extra="ignore")
+
     encounter_id: str
-    patient_id: Optional[str] = None
+    patient_id: Optional[Union[str, int]] = None
     patient_name: Optional[str] = None
     doctor_name: Optional[str] = "BS. Nguyễn Minh Tuấn"
     diagnosis: Optional[str] = None
     icd10: Optional[str] = None
-    form_data: Optional[Dict[str, Any]] = None
+    form_data: Optional[Union[Dict[str, Any], str]] = None
     transcript_turns: Optional[List[Dict[str, Any]]] = None
     audio_path: Optional[str] = None
     audio_duration: Optional[str] = None
 
+    @field_validator("patient_id", mode="before")
+    @classmethod
+    def coerce_patient_id(cls, v):
+        return str(v) if v is not None else None
+
+    @field_validator("form_data", mode="before")
+    @classmethod
+    def parse_form_data(cls, v):
+        if isinstance(v, str):
+            try:
+                return json.loads(v)
+            except Exception:
+                return {}
+        return v or {}
+
 
 class FinalizeEncounterRequest(BaseModel):
-    patient_id: Optional[str] = None
+    model_config = ConfigDict(coerce_numbers_to_str=True, extra="ignore")
+
+    patient_id: Optional[Union[str, int]] = None
     patient_name: Optional[str] = None
     is_new_patient: Optional[bool] = False
     doctor_name: Optional[str] = "BS. Nguyễn Minh Tuấn"
     diagnosis: Optional[str] = "Đã hoàn tất ca khám y khoa"
     icd10: Optional[str] = "Z00"
-    form_data: Dict[str, Any]
-    vitals: Optional[Dict[str, Any]] = None
+    form_data: Optional[Union[Dict[str, Any], str]] = Field(default_factory=dict)
+    vitals: Optional[Union[Dict[str, Any], str]] = None
     medications: Optional[str] = None
     fee: Optional[str] = "150.000 ₫"
     audio_path: Optional[str] = None
     audio_duration: Optional[str] = None
+
+    @field_validator("patient_id", mode="before")
+    @classmethod
+    def coerce_patient_id(cls, v):
+        return str(v) if v is not None else None
+
+    @field_validator("form_data", "vitals", mode="before")
+    @classmethod
+    def parse_dict_field(cls, v):
+        if isinstance(v, str):
+            try:
+                return json.loads(v)
+            except Exception:
+                return {}
+        return v or {}
 
 
 class RelinkEncounterRequest(BaseModel):

@@ -9,8 +9,8 @@
             <span class="material-symbols-outlined text-lg" data-icon="person_search">person_search</span>
           </div>
           <div>
-            <h3 class="text-sm font-bold text-on-surface">Tiếp Nhận Khám Bệnh Nhân Cũ</h3>
-            <div class="text-[11px] text-on-surface-variant">Tìm kiếm hồ sơ bệnh nhân để đưa vào Hàng Đợi hoặc Vào Khám Ngay</div>
+            <h3 class="text-sm font-bold text-on-surface">Tiếp nhận khám bệnh nhân cũ</h3>
+            <div class="text-[11px] text-on-surface-variant">Tìm hồ sơ để đưa vào hàng đợi hoặc khám ngay</div>
           </div>
         </div>
         <button onclick="closeModal('modalAddEncounterPrompt')" class="text-outline hover:text-on-surface p-1 rounded-full hover:bg-surface-container">
@@ -26,12 +26,12 @@
           <label class="font-bold text-on-surface block">Tìm kiếm bệnh nhân <span class="text-error">*</span></label>
           <div class="relative">
             <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-primary text-base">search</span>
-            <input id="inp_search_existing_pat" type="text" oninput="onSearchExistingPatient(this.value)" placeholder="Gõ tên bệnh nhân (vd: Lê Văn A), SĐT (0912...), Mã hồ sơ (BN-2026...)" class="w-full pl-9 pr-3 py-2 bg-surface-container-lowest rounded-lg border border-outline-variant text-xs font-medium focus:ring-1 focus:ring-primary focus:border-primary placeholder:text-outline"/>
+            <input id="inp_search_existing_pat" type="text" oninput="onSearchExistingPatient(this.value)" placeholder="Nhập tên, số điện thoại, mã bệnh nhân..." class="w-full pl-9 pr-3 py-2 bg-surface-container-lowest rounded-lg border border-outline-variant text-xs font-medium focus:ring-1 focus:ring-primary focus:border-primary placeholder:text-outline"/>
             
             <!-- Live Results Dropdown List -->
             <div id="existingPatientResultsDropdown" style="display: none;" class="absolute top-full left-0 right-0 mt-1 bg-surface-container-lowest border border-outline-variant rounded-xl shadow-xl max-h-52 overflow-y-auto z-30 divide-y divide-outline-variant"></div>
           </div>
-          <p class="text-[10px] text-on-surface-variant">Gợi ý: Nhập ít nhất 1 chữ cái hoặc số để tìm nhanh hồ sơ đã lưu</p>
+          <p class="text-[10px] text-on-surface-variant">Nhập ít nhất 1 ký tự để tìm kiếm</p>
         </div>
 
         <!-- Selected Patient Details Card (Auto-filled) -->
@@ -44,7 +44,7 @@
                 <div class="text-[10px] text-on-surface-variant font-mono" id="selPatMeta">BN-2026-089 • 48 tuổi • Nam • 0912.345.678</div>
               </div>
             </div>
-            <span class="text-[10px] bg-primary text-on-primary px-2.5 py-0.5 rounded-full font-bold shadow-2xs">Đã Chọn</span>
+            <span class="text-[10px] bg-primary text-on-primary px-2.5 py-0.5 rounded-full font-bold shadow-2xs">Đã chọn</span>
           </div>
         </div>
 
@@ -58,10 +58,10 @@
           <div>
             <label class="font-bold text-on-surface block mb-1">Chi phí ca khám</label>
             <select id="inp_enc_fee" class="w-full bg-surface-container-lowest rounded-lg border-outline-variant py-1.5 pl-3 pr-8 text-xs font-bold text-primary focus:ring-1 focus:ring-primary">
-              <option value="150.000 ₫">Khám Bệnh Ban Đầu (150.000 ₫)</option>
-              <option value="200.000 ₫">Khám Chuyên Sâu / Tái Khám (200.000 ₫)</option>
-              <option value="300.000 ₫">Khám VIP Yêu Cầu (300.000 ₫)</option>
-              <option value="0 ₫">Khám Miễn Phí / BHYT (0 ₫)</option>
+              <option value="150.000 ₫">Khám ban đầu 150.000 ₫</option>
+              <option value="200.000 ₫">Khám chuyên sâu, tái khám 200.000 ₫</option>
+              <option value="300.000 ₫">Khám VIP 300.000 ₫</option>
+              <option value="0 ₫">Khám miễn phí, BHYT 0 ₫</option>
             </select>
           </div>
         </div>
@@ -71,20 +71,20 @@
       <!-- Modal Footer -->
       <div class="bg-surface-container-low px-6 py-3 border-t border-outline-variant flex justify-between items-center shrink-0">
         <button type="button" onclick="closeModal('modalAddEncounterPrompt')" class="px-4 py-2 rounded-lg border border-outline text-xs font-bold text-on-surface-variant hover:bg-surface-container">
-          Hủy Bỏ
+          Hủy
         </button>
 
         <div class="flex items-center gap-2">
           <!-- Thêm Vào Hàng Đợi -->
           <button type="button" onclick="submitExistingPatientEncounter(false)" class="px-4.5 py-2 rounded-lg border border-primary text-primary hover:bg-primary-fixed text-xs font-bold transition-all shadow-2xs flex items-center gap-1.5">
             <span class="material-symbols-outlined text-sm">playlist_add</span>
-            <span>Thêm Vào Hàng Đợi</span>
+            <span>Thêm vào hàng đợi</span>
           </button>
 
           <!-- Vào Khám Ngay -->
           <button type="button" onclick="submitExistingPatientEncounter(true)" class="px-5 py-2 rounded-lg bg-primary text-on-primary hover:bg-primary-container text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 active:scale-95">
             <span class="material-symbols-outlined text-sm">stethoscope</span>
-            <span>Vào Khám Ngay</span>
+            <span>Khám ngay</span>
           </button>
         </div>
       </div>

@@ -68,10 +68,11 @@ class ExamRecordRequest(BaseModel):
 async def get_patients_list(
     search: Optional[str] = Query(None, description="Tìm kiếm họ tên, mã BN, SĐT, CCCD"),
     gender: Optional[str] = Query(None, description="Lọc theo giới tính"),
-    allergy: Optional[str] = Query(None, description="Lọc dị ứng (allergy / no_allergy)")
+    allergy: Optional[str] = Query(None, description="Lọc dị ứng (allergy / no_allergy)"),
+    profile_status: Optional[str] = Query("complete", description="Trạng thái hồ sơ: complete / all / walk_in_pending")
 ):
     """Lấy danh sách hồ sơ bệnh nhân từ cơ sở dữ liệu SQLite."""
-    return get_all_patients(search=search, gender=gender, allergy=allergy)
+    return get_all_patients(search=search, gender=gender, allergy=allergy, profile_status=profile_status)
 
 
 @router.post("/", summary="Tạo mới hoặc cập nhật hồ sơ bệnh nhân")

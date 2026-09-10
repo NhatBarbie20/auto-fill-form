@@ -11,6 +11,11 @@ from typing import Dict, Any, List, Optional
 import numpy as np
 import soundfile as sf
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect, Query
+from starlette.websockets import WebSocketState
+try:
+    from uvicorn.protocols.utils import ClientDisconnected
+except ImportError:
+    ClientDisconnected = WebSocketDisconnect
 
 from src.services.asr_service import ASRService
 from src.services.pain_record_llm import PainRecordLLMService
@@ -137,6 +142,16 @@ async def doctor_live_exam_ws(
             audio_duration=duration_str
         )
 
+    async def safe_send_json(data: dict) -> bool:
+        """Gửi gói tin JSON an toàn qua WebSocket; trả về False nếu Client đã ngắt kết nối."""
+        if websocket.client_state != WebSocketState.CONNECTED:
+            return False
+        try:
+            await websocket.send_json(data)
+            return True
+        except (WebSocketDisconnect, ClientDisconnected, RuntimeError):
+            return False
+
     async def execute_form_extraction(trigger_reason: str):
         nonlocal last_extracted_turn_count, last_pipeline_run_time, accumulated_form_data, is_extracting
 
@@ -151,7 +166,7 @@ async def doctor_live_exam_ws(
         logger.info(f"[Doctor Live WS] Triggering extraction ({trigger_reason}) with {len(session_transcript)} cumulative turns...")
 
         try:
-            await websocket.send_json({
+            await safe_send_json({
                 "event": "extraction_started",
                 "total_turns": len(session_transcript),
                 "reason": trigger_reason
@@ -192,7 +207,7 @@ async def doctor_live_exam_ws(
             # Autosave bản nháp vào SQLite
             _save_draft_snapshot()
 
-            await websocket.send_json({
+            sent = await safe_send_json({
                 "event": "form_extracted",
                 "encounter_id": active_enc_id,
                 "updates": delta_updates,
@@ -200,11 +215,16 @@ async def doctor_live_exam_ws(
                 "total_turns": len(session_transcript),
                 "message": res.get("message", "Đã cập nhật bệnh án")
             })
-            logger.info(f"[Doctor Live WS] Extraction completed: {len(delta_updates)} delta fields updated & drafted.")
+            if sent:
+                logger.info(f"[Doctor Live WS] Extraction completed: {len(delta_updates)} delta fields updated & drafted.")
+            else:
+                logger.info(f"[Doctor Live WS] Extraction completed ({len(delta_updates)} delta fields drafted), client already disconnected.")
 
+        except (WebSocketDisconnect, ClientDisconnected):
+            logger.info(f"[Doctor Live WS] Client disconnected during extraction ({trigger_reason}). Draft preserved.")
         except Exception as exc:
             logger.error(f"[Doctor Live WS] Extraction error: {exc}", exc_info=True)
-            await websocket.send_json({
+            await safe_send_json({
                 "event": "extraction_error",
                 "error": str(exc)
             })
@@ -213,7 +233,7 @@ async def doctor_live_exam_ws(
 
     try:
         # Thông báo ban đầu cho Client biết encounter_id đang phục vụ
-        await websocket.send_json({
+        await safe_send_json({
             "event": "session_ready",
             "session_id": session_id,
             "patient_id": active_pat_id,
@@ -264,16 +284,16 @@ async def doctor_live_exam_ws(
                         last_pipeline_run_time = time.time()
 
                     # Gửi câu thoại về ngay lập tức để hiển thị trên màn hình
-                    await websocket.send_json({
+                    await safe_send_json({
                         "event": "turn_finalized",
                         "turn": turn
                     })
 
-                    # Kiểm tra điều kiện tự động kích hoạt mẻ
+                    # Kiểm tra điều kiện tự động kích hoạt mẻ (5 turns hoặc 20s kể từ lần gần nhất)
                     new_turns = len(session_transcript) - last_extracted_turn_count
                     elapsed_time = time.time() - last_pipeline_run_time
 
-                    should_trigger = (new_turns >= 3) or (elapsed_time >= 20.0 and new_turns >= 1)
+                    should_trigger = (new_turns >= 5) or (elapsed_time >= 20.0 and new_turns >= 1)
                     if should_trigger and not is_extracting:
                         asyncio.create_task(execute_form_extraction("auto_batch"))
 
@@ -302,7 +322,7 @@ async def doctor_live_exam_ws(
                         _save_draft_snapshot()
 
                         duration_str = format_seconds_to_time(audio_time_offset)
-                        await websocket.send_json({
+                        await safe_send_json({
                             "event": "exam_completed",
                             "encounter_id": active_enc_id,
                             "audio_duration": duration_str,
@@ -311,12 +331,12 @@ async def doctor_live_exam_ws(
                         })
 
                     elif action == "ping":
-                        await websocket.send_json({"event": "pong"})
+                        await safe_send_json({"event": "pong"})
 
                 except Exception as ex:
                     logger.warning(f"[Doctor Live WS] JSON handling error: {ex}")
 
-    except (WebSocketDisconnect, RuntimeError):
+    except (WebSocketDisconnect, ClientDisconnected, RuntimeError):
         logger.info(f"[Doctor Live WS] Session {session_id} closed normally.")
     except Exception as e:
         logger.error(f"[Doctor Live WS] Unexpected session error: {e}", exc_info=True)

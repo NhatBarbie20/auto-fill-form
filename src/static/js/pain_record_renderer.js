@@ -4,9 +4,10 @@
  */
 
 class PainRecordRenderer {
-  constructor(containerId = 'formContentArea', navContainerId = 'pageNavList') {
+  constructor(containerId = 'formContentArea', navContainerId = 'pageNavList', maxPages = 19) {
     this.containerId = containerId;
     this.navContainerId = navContainerId;
+    this.maxPages = maxPages || 19;
     this.container = document.getElementById(containerId) || document.getElementById('formContentArea') || document.getElementById('painRecordFormContent');
     this.navContainer = document.getElementById(navContainerId) || document.getElementById('pageNavList') || document.getElementById('pageJumpNav');
     this.schema = null;
@@ -26,6 +27,12 @@ class PainRecordRenderer {
       if (res.ok) {
         this.schema = await res.json();
       }
+    } catch (e) {
+      // Offline / standalone preview mode: schema is optional since renderPageContent has full built-in templates
+      console.warn('Schema endpoint not available, rendering from built-in template definitions:', e);
+    }
+
+    try {
       this.renderNavigation();
       this.renderAllPages();
       this.setupScrollSpy();
@@ -41,9 +48,9 @@ class PainRecordRenderer {
         });
       }
     } catch (e) {
-      console.error('Failed to load pain record schema:', e);
+      console.error('Failed to render pain record pages:', e);
       if (this.container) {
-        this.container.innerHTML = `<div class="p-6 text-error text-center font-bold">❌ Không thể tải dữ liệu Bệnh Án Đau 19 Trang: ${e.message}</div>`;
+        this.container.innerHTML = `<div class="p-6 text-error text-center font-bold">❌ Không thể tải dữ liệu Bệnh Án Đau: ${e.message}</div>`;
       }
     }
   }
@@ -53,28 +60,29 @@ class PainRecordRenderer {
     this.navContainer.innerHTML = '';
 
     const titles = [
-      "Trang 1: Bệnh án đau & Thông tin người bệnh",
-      "Trang 2: Tiền sử bệnh, Thuốc & Cơn đau",
-      "Trang 3: Bệnh sử đau & Miêu tả cơn đau",
-      "Trang 4: Cuộc sống hàng ngày & Chất lượng sống",
-      "Trang 5: Đo cường độ đau (Thang điểm VAS)",
-      "Trang 6: Đánh giá các đặc tính cơn đau",
-      "Trang 7: Diễn tiến đau, Thước đo & Body Map",
-      "Trang 8: Bảng câu hỏi DN4 (Đau thần kinh)",
+      "Trang 1: Bệnh án đau, thông tin người bệnh",
+      "Trang 2: Tiền sử bệnh, thuốc, cơn đau",
+      "Trang 3: Bệnh sử đau, miêu tả cơn đau",
+      "Trang 4: Cuộc sống hàng ngày, chất lượng sống",
+      "Trang 5: Đo cường độ đau thang điểm VAS",
+      "Trang 6: Đánh giá đặc tính cơn đau",
+      "Trang 7: Diễn tiến đau, thước đo, sơ đồ đau",
+      "Trang 8: Bảng câu hỏi DN4 đau thần kinh",
       "Trang 9: Tiêu chuẩn chẩn đoán CRPS Budapest",
-      "Trang 10: Thang trầm cảm Beck (Phần 1: A-G)",
-      "Trang 11: Thang trầm cảm Beck (Phần 2: H-M)",
+      "Trang 10: Thang trầm cảm Beck phần 1 A-G",
+      "Trang 11: Thang trầm cảm Beck phần 2 H-M",
       "Trang 12: Khám cảm giác thần kinh toàn thân",
       "Trang 13: Khám cảm giác toàn thân mặt nghiêng",
-      "Trang 14: Khám cảm giác cục bộ (Mặt, Tay, Vùng kín)",
-      "Trang 15: Quan sát lâm sàng & Lịch sử điều trị",
-      "Trang 16: Tổng hợp kết quả & Căn nguyên",
-      "Trang 17: Điều trị có xâm lấn & Cam kết thủ thuật",
-      "Trang 18: Chẩn đoán định hướng & Kế hoạch",
-      "Trang 19: Theo dõi định kỳ (Tái khám)"
+      "Trang 14: Khám cảm giác cục bộ mặt, tay, vùng kín",
+      "Trang 15: Quan sát lâm sàng, lịch sử điều trị",
+      "Trang 16: Tổng hợp kết quả, căn nguyên",
+      "Trang 17: Điều trị can thiệp, cam kết thủ thuật",
+      "Trang 18: Chẩn đoán định hướng, kế hoạch",
+      "Trang 19: Theo dõi định kỳ, tái khám"
     ];
 
-    for (let i = 1; i <= 19; i++) {
+    const totalPages = Math.min(titles.length, this.maxPages || 19);
+    for (let i = 1; i <= totalPages; i++) {
       const btn = document.createElement('button');
       btn.id = `nav_page_btn_${i}`;
       btn.className = `w-full text-left p-2 rounded-lg text-xs font-semibold flex items-center gap-2 transition-all hover:bg-surface-container ${i === 1 ? 'bg-primary text-on-primary font-bold shadow-xs' : 'text-on-surface-variant'}`;
@@ -100,7 +108,7 @@ class PainRecordRenderer {
     }
 
     // Nếu đang ở chế độ Xem trước Bản in A4, cuộn iframe trực tiếp đến trang tương ứng
-    const iframe = document.getElementById('previewA4Iframe');
+    const iframe = document.getElementById('previewA4Iframe') || document.getElementById('previewA4IframeMobile');
     if (iframe && iframe.contentWindow) {
       try {
         const doc = iframe.contentDocument || iframe.contentWindow.document;
@@ -132,12 +140,39 @@ class PainRecordRenderer {
     }
 
     const currentTitleEl = document.getElementById('activePageTitleHeader');
-    const pageIndicator = document.getElementById('pageNumberIndicator');
+    const pageIndicator = document.getElementById('pageIndicatorBadge');
+    const mobileTOCLabel = document.getElementById('mTOCLabel');
     if (currentTitleEl) {
-      currentTitleEl.innerHTML = `Đang xem: <span class="text-primary font-bold">Trang ${pageNum} / 19</span>`;
+      currentTitleEl.innerHTML = `Đang xem: <span class="text-primary font-bold">Trang ${pageNum} / ${this.maxPages}</span>`;
     }
     if (pageIndicator) {
-      pageIndicator.textContent = `P.${pageNum} / 19`;
+      pageIndicator.textContent = `P.${pageNum} / ${this.maxPages}`;
+    }
+    if (mobileTOCLabel) {
+      const titles = [
+        "Trang 1: Bệnh án đau & Thông tin người bệnh",
+        "Trang 2: Tiền sử bệnh, Thuốc & Cơn đau",
+        "Trang 3: Bệnh sử đau & Miêu tả cơn đau",
+        "Trang 4: Cuộc sống hàng ngày & Chất lượng sống",
+        "Trang 5: Đo cường độ đau (Thang điểm VAS)",
+        "Trang 6: Đánh giá các đặc tính cơn đau",
+        "Trang 7: Diễn tiến đau, Thước đo & Body Map",
+        "Trang 8: Bảng câu hỏi DN4 (Đau thần kinh)",
+        "Trang 9: Tiêu chuẩn chẩn đoán CRPS Budapest",
+        "Trang 10: Thang trầm cảm Beck (Phần 1: A-G)",
+        "Trang 11: Thang trầm cảm Beck (Phần 2: H-M)",
+        "Trang 12: Khám cảm giác thần kinh toàn thân",
+        "Trang 13: Khám cảm giác toàn thân mặt nghiêng",
+        "Trang 14: Khám cảm giác cục bộ (Mặt, Tay, Vùng kín)",
+        "Trang 15: Quan sát lâm sàng & Lịch sử điều trị",
+        "Trang 16: Tổng hợp kết quả & Căn nguyên",
+        "Trang 17: Điều trị có xâm lấn & Cam kết thủ thuật",
+        "Trang 18: Chẩn đoán định hướng & Kế hoạch",
+        "Trang 19: Theo dõi định kỳ (Tái khám)"
+      ];
+      if (titles[pageNum - 1]) {
+        mobileTOCLabel.textContent = titles[pageNum - 1];
+      }
     }
   }
 
@@ -209,7 +244,8 @@ class PainRecordRenderer {
     if (!this.container) return;
     this.container.innerHTML = '';
 
-    for (let p = 1; p <= 19; p++) {
+    const totalPages = this.maxPages || 19;
+    for (let p = 1; p <= totalPages; p++) {
       const sheet = document.createElement('div');
       sheet.className = 'page-block-container font-sans select-text';
       sheet.id = `page_section_${p}`;
@@ -232,7 +268,7 @@ class PainRecordRenderer {
     if (p === 1) {
       h += `
         <div class="page-block-header">
-          <h2>TRANG 1: BỆNH ÁN ĐAU & THÔNG TIN NGƯỜI BỆNH</h2>
+          <h2>Trang 1: Bệnh án đau, thông tin người bệnh</h2>
           <span class="page-tag">PAIN RECORD & PATIENT INFO</span>
         </div>
 
@@ -364,7 +400,7 @@ class PainRecordRenderer {
     else if (p === 2) {
       h += `
         <div class="page-block-header">
-          <h2>TRANG 2: TIỀN SỬ BỆNH & THUỐC</h2>
+          <h2>Trang 2: Tiền sử bệnh, thuốc, cơn đau</h2>
           <span class="page-tag">ANTECEDENTS / ASSOCIATED DISEASES</span>
         </div>
 
@@ -458,7 +494,7 @@ class PainRecordRenderer {
     else if (p === 3) {
       h += `
         <div class="page-block-header">
-          <h2>TRANG 3: BỆNH SỬ ĐAU & MIÊU TẢ CƠN ĐAU HIỆN TẠI</h2>
+          <h2>Trang 3: Bệnh sử đau, miêu tả cơn đau</h2>
           <span class="page-tag">HISTORY OF THE PAIN & DESCRIPTION</span>
         </div>
 
@@ -600,7 +636,7 @@ class PainRecordRenderer {
 
       h += `
         <div class="page-block-header">
-          <h2>TRANG 4: CUỘC SỐNG HÀNG NGÀY</h2>
+          <h2>Trang 4: Cuộc sống hàng ngày, chất lượng sống</h2>
           <span class="page-tag">DAILY LIFE IMPACT (14 ITEMS)</span>
         </div>
 
@@ -627,7 +663,7 @@ class PainRecordRenderer {
     else if (p === 5) {
       h += `
         <div class="page-block-header">
-          <h2>TRANG 5: ĐO CƯỜNG ĐỘ ĐAU (THANG ĐIỂM VAS 0 - 10)</h2>
+          <h2>Trang 5: Đo cường độ đau thang điểm VAS</h2>
           <span class="page-tag">MEASURING THE INTENSITY OF PAIN</span>
         </div>
 
@@ -751,7 +787,7 @@ class PainRecordRenderer {
 
       h += `
         <div class="page-block-header">
-          <h2>TRANG 6: BẢNG ĐÁNH GIÁ CÁC ĐẶC TÍNH CƠN ĐAU</h2>
+          <h2>Trang 6: Đánh giá đặc tính cơn đau</h2>
           <span class="page-tag">PAIN CHARACTERISTICS EVALUATION (7 QUESTIONS)</span>
         </div>
 
@@ -801,7 +837,7 @@ class PainRecordRenderer {
     else if (p === 7) {
       h += `
         <div class="page-block-header">
-          <h2>TRANG 7: DIỄN TIẾN CƠN ĐAU, THƯỚC PHÂN LOẠI & SƠ ĐỒ CƠ THỂ</h2>
+          <h2>Trang 7: Diễn tiến đau, thước đo, sơ đồ đau</h2>
           <span class="page-tag">PAIN COURSE & RULER SCALE 0-38</span>
         </div>
 
@@ -943,7 +979,7 @@ class PainRecordRenderer {
     else if (p === 8) {
       h += `
         <div class="page-block-header">
-          <h2>TRANG 8: BẢNG CÂU HỎI DN4 (CHẨN ĐOÁN ĐAU THẦN KINH)</h2>
+          <h2>Trang 8: Bảng câu hỏi DN4 đau thần kinh</h2>
           <span class="page-tag">QUESTIONNAIRE DN4 (10 ITEMS)</span>
         </div>
 
@@ -1001,7 +1037,7 @@ class PainRecordRenderer {
     else if (p === 9) {
       h += `
         <div class="page-block-header">
-          <h2>TRANG 9: TIÊU CHUẨN CHẨN ĐOÁN HỘI CHỨNG ĐAU VÙNG PHỨC TẠP BUDAPEST</h2>
+          <h2>Trang 9: Tiêu chuẩn chẩn đoán CRPS Budapest</h2>
           <span class="page-tag">BUDAPEST CRITERIA FOR CRPS</span>
         </div>
 
@@ -1108,7 +1144,7 @@ class PainRecordRenderer {
 
       h += `
         <div class="page-block-header">
-          <h2>TRANG 10: THANG ĐÁNH GIÁ TRẦM CẢM BECK - PHẦN 1 (NHÓM A - G)</h2>
+          <h2>Trang 10: Thang trầm cảm Beck phần 1 A-G</h2>
           <span class="page-tag">BECK BDI PART 1 (GROUPS A - G)</span>
         </div>
         <div class="section-subheading">BẢNG ĐÁNH GIÁ TRẦM CẢM BECK (NHÓM A - G) <em>BECK DEPRESSION INVENTORY (PART 1)</em></div>
@@ -1180,7 +1216,7 @@ class PainRecordRenderer {
 
       h += `
         <div class="page-block-header">
-          <h2>TRANG 11: THANG ĐÁNH GIÁ TRẦM CẢM BECK - PHẦN 2 (NHÓM H - M)</h2>
+          <h2>Trang 11: Thang trầm cảm Beck phần 2 H-M</h2>
           <span class="page-tag">BECK BDI PART 2 (GROUPS H - M)</span>
         </div>
         <div class="section-subheading">BẢNG ĐÁNH GIÁ TRẦM CẢM BECK (NHÓM H - M) <em>BECK DEPRESSION INVENTORY (PART 2)</em></div>
@@ -1214,7 +1250,7 @@ class PainRecordRenderer {
     else if (p === 12) {
       h += `
         <div class="page-block-header">
-          <h2>TRANG 12: SƠ ĐỒ DERMATOME CẢM GIÁC TOÀN THÂN</h2>
+          <h2>Trang 12: Khám cảm giác thần kinh toàn thân</h2>
           <span class="page-tag">DERMATOME SENSORY MAP (ANTERIOR / POSTERIOR)</span>
         </div>
 
@@ -1244,7 +1280,7 @@ class PainRecordRenderer {
     else if (p === 13) {
       h += `
         <div class="page-block-header">
-          <h2>TRANG 13: SƠ ĐỒ CẢM GIÁC TOÀN THÂN (TƯ THẾ NGHIÊNG)</h2>
+          <h2>Trang 13: Khám cảm giác toàn thân mặt nghiêng</h2>
           <span class="page-tag">FULL BODY SENSORY PROFILE (LATERAL VIEW)</span>
         </div>
 
@@ -1263,7 +1299,7 @@ class PainRecordRenderer {
     else if (p === 14) {
       h += `
         <div class="page-block-header">
-          <h2>TRANG 14: SƠ ĐỒ KHÁM CẢM GIÁC CỤC BỘ</h2>
+          <h2>Trang 14: Khám cảm giác cục bộ mặt, tay, vùng kín</h2>
           <span class="page-tag">FOCAL SENSORY MAPS (FACE, HANDS, PERINEAL)</span>
         </div>
 
@@ -1282,7 +1318,7 @@ class PainRecordRenderer {
     else if (p === 15) {
       h += `
         <div class="page-block-header">
-          <h2>TRANG 15: QUAN SÁT LÂM SÀNG & BẢNG THEO DÕI ĐIỀU TRỊ</h2>
+          <h2>Trang 15: Quan sát lâm sàng, lịch sử điều trị</h2>
           <span class="page-tag">OBSERVATION & TREATMENT LOG (TABLE FORMAT)</span>
         </div>
 
@@ -1387,7 +1423,7 @@ class PainRecordRenderer {
     else if (p === 16) {
       h += `
         <div class="page-block-header">
-          <h2>TRANG 16: TỔNG HỢP KẾT QUẢ & CĂN NGUYÊN</h2>
+          <h2>Trang 16: Tổng hợp kết quả, căn nguyên</h2>
           <span class="page-tag">SYNTHESIS & ETIOLOGY</span>
         </div>
 
@@ -1440,7 +1476,7 @@ class PainRecordRenderer {
     else if (p === 17) {
       h += `
         <div class="page-block-header">
-          <h2>TRANG 17: ĐIỀU TRỊ CÓ XÂM LẤN</h2>
+          <h2>Trang 17: Điều trị can thiệp, cam kết thủ thuật</h2>
           <span class="page-tag">INVASIVE TREATMENT & CONSENT</span>
         </div>
 
@@ -1536,7 +1572,7 @@ class PainRecordRenderer {
     else if (p === 18) {
       h += `
         <div class="page-block-header">
-          <h2>TRANG 18: CHẨN ĐOÁN ĐỊNH HƯỚNG & KẾ HOẠCH</h2>
+          <h2>Trang 18: Chẩn đoán định hướng, kế hoạch</h2>
           <span class="page-tag">DIAGNOSTIC ORIENTATION & STRATEGY</span>
         </div>
 
@@ -1606,7 +1642,7 @@ class PainRecordRenderer {
     else if (p === 19) {
       h += `
         <div class="page-block-header">
-          <h2>TRANG 19: THEO DÕI ĐỊNH KỲ (TÁI KHÁM)</h2>
+          <h2>Trang 19: Theo dõi định kỳ, tái khám</h2>
           <span class="page-tag">FOLLOW-UP / RE-EXAMINATION</span>
         </div>
 
@@ -2322,6 +2358,9 @@ class PainRecordRenderer {
     inputEl.value = '';
 
     if (liveIndicator) liveIndicator.style.display = 'flex';
+    if (typeof window.showFloatingFillingStatus === 'function') {
+      window.showFloatingFillingStatus('Đang điền thông tin...');
+    }
 
     try {
       const currentData = this.collectCurrentFormData();
@@ -2358,13 +2397,26 @@ class PainRecordRenderer {
             showToast(`✨ AI đã tự động điền ${result.updates.length} trường thông tin lâm sàng!`);
           }
         }
+
+        if (typeof window.hideFloatingFillingStatus === 'function') {
+          const count = (result.updates && result.updates.length > 0)
+            ? `Đã điền xong ${result.updates.length} thông tin!`
+            : 'Đã điền xong thông tin!';
+          window.hideFloatingFillingStatus(count);
+        }
       } else {
+        if (typeof window.hideFloatingFillingStatus === 'function') {
+          window.hideFloatingFillingStatus('⚠️ Không thể điền thông tin');
+        }
         if (typeof showToast === 'function') {
           showToast('⚠️ Không thể kết nối AI điền biểu mẫu.');
         }
       }
     } catch (err) {
       console.error('Chat error:', err);
+      if (typeof window.hideFloatingFillingStatus === 'function') {
+        window.hideFloatingFillingStatus('⚠️ Lỗi gửi tin nhắn đến AI');
+      }
       if (typeof showToast === 'function') {
         showToast('⚠️ Lỗi gửi tin nhắn đến AI.');
       }
@@ -2399,11 +2451,15 @@ class PainRecordRenderer {
   }
 }
 
-// Global App Instance
-window.painRecordApp = new PainRecordRenderer('formContentArea', 'pageNavList');
+// Global App Export & Auto Instance
+window.PainRecordRenderer = PainRecordRenderer;
+
+if (typeof window.painRecordApp === 'undefined') {
+  window.painRecordApp = new PainRecordRenderer('formContentArea', 'pageNavList', 19);
+}
 
 document.addEventListener('DOMContentLoaded', () => {
-  if (window.painRecordApp) {
+  if (document.getElementById('formContentArea') && window.painRecordApp) {
     window.painRecordApp.init();
   }
 });

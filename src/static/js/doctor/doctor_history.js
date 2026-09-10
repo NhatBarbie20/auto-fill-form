@@ -61,12 +61,12 @@ function renderHistoryTable(encounters) {
           ${isSigned ? `
             <span class="bg-primary-fixed/60 text-primary text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-0.5">
               <span class="material-symbols-outlined text-xs">verified</span>
-              Đã Ký Số
+              Đã ký số
             </span>
           ` : `
             <span class="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-0.5">
               <span class="material-symbols-outlined text-xs">edit_note</span>
-              Bản Nháp
+              Bản nháp
             </span>
           `}
         </td>
@@ -74,7 +74,7 @@ function renderHistoryTable(encounters) {
           <div class="flex items-center justify-end gap-1.5">
             <button onclick="viewHistoricalPainForm('${e.id}', '${e.patient_id}')" class="px-2.5 py-1 bg-primary text-on-primary hover:bg-primary-container rounded-lg text-xs font-bold transition-all shadow-xs flex items-center gap-1">
               <span class="material-symbols-outlined text-xs">clinical_notes</span>
-              <span>Xem Form</span>
+              <span>Xem bệnh án</span>
             </button>
             <button onclick="openPatientExamHistory('${e.patient_id}')" class="text-on-surface-variant hover:text-primary p-1.5 rounded hover:bg-surface-container" title="Xem chi tiết lịch sử ca khám">
               <span class="material-symbols-outlined text-base">visibility</span>
@@ -120,7 +120,7 @@ async function openPatientExamHistory(code) {
     historyList = patientHistoryDatabase[code] || [];
   }
 
-  document.getElementById('histModalCountBadge').textContent = `${historyList.length} Lượt khám lưu trữ`;
+  document.getElementById('histModalCountBadge').textContent = `${historyList.length} lượt khám`;
 
   const container = document.getElementById('histModalTimelineContainer');
   if (!historyList || historyList.length === 0) {
@@ -153,7 +153,7 @@ async function openPatientExamHistory(code) {
               <span class="text-on-surface-variant text-[11px] font-medium">• ${h.visit_date ? h.visit_date.replace('T', ' ').substring(0, 16) : h.date}</span>
               <span class="bg-primary-fixed/60 text-primary text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-0.5">
                 <span class="material-symbols-outlined text-xs">verified</span>
-                ${h.status === 'signed' ? 'Đã Ký Số' : 'Bản Nháp'}
+                ${h.status === 'signed' ? 'Đã ký số' : 'Bản nháp'}
               </span>
             </div>
             <span class="text-xs font-bold text-primary font-mono">${h.fee || '150.000 ₫'}</span>
@@ -229,11 +229,11 @@ function toggleRealHistoryAudio(audioId, audioSrc) {
     if (currentAudioPlayer.paused) {
       currentAudioPlayer.play();
       if (icon) icon.textContent = 'pause';
-      showToast('▶️ Đang phát tiếp ghi âm ca khám...');
+      showToast('Đang phát tiếp ghi âm ca khám...');
     } else {
       currentAudioPlayer.pause();
       if (icon) icon.textContent = 'play_arrow';
-      showToast('⏸️ Đã tạm dừng ghi âm ca khám.');
+      showToast('Đã tạm dừng ghi âm ca khám.');
     }
     return;
   }
@@ -268,22 +268,22 @@ function toggleRealHistoryAudio(audioId, audioSrc) {
     if (icon) icon.textContent = 'play_arrow';
     currentPlayingAudioId = null;
     currentAudioPlayer = null;
-    showToast('✅ Đã phát xong đoạn ghi âm hội thoại.');
+    showToast('Đã phát xong đoạn ghi âm hội thoại.');
   };
 
   currentAudioPlayer.onerror = () => {
     if (icon) icon.textContent = 'play_arrow';
     currentPlayingAudioId = null;
     currentAudioPlayer = null;
-    showToast('⚠️ Không tìm thấy file ghi âm cho ca khám này.');
+    showToast('Không tìm thấy tệp ghi âm cho ca khám này.');
   };
 
   currentAudioPlayer.play().then(() => {
     if (icon) icon.textContent = 'pause';
-    showToast('▶️ Đang phát đoạn ghi âm thực tế của phiên khám...');
+    showToast('Đang phát đoạn ghi âm phiên khám...');
   }).catch(e => {
     console.warn('Play error:', e);
-    showToast('⚠️ Chưa có file âm thanh ghi âm thực tế cho ca khám này.');
+    showToast('Chưa có tệp âm thanh ghi âm cho ca khám này.');
   });
 }
 window.toggleRealHistoryAudio = toggleRealHistoryAudio;
@@ -323,10 +323,10 @@ async function viewHistoricalPainForm(emrId, patCode) {
 
     switchHistFormTab('t1');
     document.getElementById('modalHistoricalFormViewer').style.display = 'flex';
-    showToast(`📋 Đang mở chi tiết Form Bệnh Án Đau 19 Trang: ${emrId}`);
+    showToast(`Đang mở bệnh án 19 trang: ${emrId}`);
   } catch (err) {
     console.error('Lỗi tải form lịch sử:', err);
-    showToast('⚠️ Không thể tải dữ liệu form bệnh án lịch sử.');
+    showToast('Không thể tải dữ liệu bệnh án lịch sử.');
   }
 }
 
@@ -443,7 +443,7 @@ function selectPatientForRelink(patientId, patientName) {
   if (btn) btn.disabled = false;
 
   renderRelinkPatientResults(document.getElementById('relinkPatientSearchInput')?.value || '');
-  showToast(`🎯 Đã chọn ghép vào: ${patientName} (${patientId})`);
+  showToast(`Đã chọn ghép vào: ${patientName} - ${patientId}`);
 }
 
 async function confirmRelinkEncounter() {
@@ -451,7 +451,7 @@ async function confirmRelinkEncounter() {
   if (!currentRelinkEncounterId || !targetPid) return;
 
   closeModal('modalRelinkEncounter');
-  showToast(`🔄 Đang chuyển và ghép ca khám vào hồ sơ ${targetPid}...`);
+  showToast(`Đang chuyển, ghép ca khám vào hồ sơ ${targetPid}...`);
 
   try {
     const res = await fetch(`/api/v1/encounters/${currentRelinkEncounterId}/relink`, {
@@ -461,17 +461,17 @@ async function confirmRelinkEncounter() {
     });
 
     if (res.ok) {
-      showToast(`✅ Đã ghép thành công ca khám vào hồ sơ ${targetPid}!`);
+      showToast(`Đã ghép thành công ca khám vào hồ sơ ${targetPid}.`);
       if (window.DataManager) {
         await window.DataManager.loadAllInitialData();
       }
     } else {
       const err = await res.json();
-      showToast(`⚠️ Không thể ghép ca: ${err.detail || 'Lỗi hệ thống'}`);
+      showToast(`Không thể ghép ca: ${err.detail || 'Lỗi hệ thống'}`);
     }
   } catch (e) {
     console.error('Relink error:', e);
-    showToast('⚠️ Lỗi kết nối khi ghép ca khám.');
+    showToast('Lỗi kết nối khi ghép ca khám.');
   }
 }
 

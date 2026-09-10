@@ -2,9 +2,8 @@
   <div id="modalSettings" style="display: none;" class="fixed inset-0 bg-black/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
     <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant p-6 max-w-md w-full shadow-2xl flex flex-col gap-4 animate-in fade-in zoom-in-95 duration-150">
       <div class="flex items-center justify-between border-b border-outline-variant pb-3">
-        <div class="flex items-center gap-2 text-primary font-bold text-base">
-          <span class="material-symbols-outlined" data-icon="settings">settings</span>
-          Cài Đặt Bàn Khám & Cấu Hình AI
+        <div class="text-primary font-bold text-base">
+          Cài đặt bàn khám, cấu hình AI
         </div>
         <button onclick="closeModal('modalSettings')" class="text-outline hover:text-on-surface">✕</button>
       </div>
@@ -12,16 +11,15 @@
         <!-- ASR Engine Selector -->
         <div class="bg-surface-container-low p-3 rounded-xl border border-outline-variant/60 flex flex-col gap-2">
           <div class="flex items-center justify-between">
-            <label class="font-bold text-on-surface flex items-center gap-1.5 text-xs">
-              <span class="material-symbols-outlined text-primary text-sm">record_voice_over</span>
-              Mô hình nhận diện giọng nói (ASR Engine)
+            <label class="font-bold text-on-surface text-xs">
+              Mô hình nhận diện giọng nói
             </label>
             <span id="asrActiveBadge" class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-primary/10 text-primary border border-primary/20">
               Zipformer-30M
             </span>
           </div>
           <p class="text-[11px] text-on-surface-variant leading-tight">
-            Chọn thuật toán ASR xử lý giọng nói cho cả luồng Live Micro và tải tệp âm thanh:
+            Chọn mô hình nhận diện giọng nói cho micro trực tiếp, tệp âm thanh:
           </p>
 
           <div class="grid grid-cols-1 gap-2 mt-1">
@@ -30,11 +28,11 @@
               <input type="radio" id="radioAsrZipformer" name="setting_asr_engine" value="zipformer" class="mt-0.5 accent-primary" onchange="onAsrModelRadioChange('zipformer')">
               <div class="flex-1">
                 <div class="flex items-center justify-between">
-                  <span class="font-bold text-on-surface text-xs">⚡ Zipformer-30M (RNNT)</span>
+                  <span class="font-bold text-on-surface text-xs">Zipformer-30M</span>
                   <span class="text-[9px] px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 font-bold border border-emerald-200">Khuyến nghị</span>
                 </div>
                 <div class="text-[10px] text-on-surface-variant mt-0.5">
-                  Siêu nhẹ 28MB • Tốc độ &gt;46x realtime • Phản hồi tức thì, tiết kiệm CPU
+                  Nhẹ 28MB, tốc độ nhanh, phản hồi tức thì
                 </div>
               </div>
             </label>
@@ -44,35 +42,33 @@
               <input type="radio" id="radioAsrGipformer" name="setting_asr_engine" value="gipformer" class="mt-0.5 accent-primary" onchange="onAsrModelRadioChange('gipformer')">
               <div class="flex-1">
                 <div class="flex items-center justify-between">
-                  <span class="font-bold text-on-surface text-xs">🎯 Gipformer-65M (RNNT)</span>
+                  <span class="font-bold text-on-surface text-xs">Gipformer-65M</span>
                   <span class="text-[9px] px-1.5 py-0.2 rounded bg-blue-100 text-blue-800 font-bold border border-blue-200">Chuẩn 65M</span>
                 </div>
                 <div class="text-[10px] text-on-surface-variant mt-0.5">
-                  G-Group AI Lab (70MB) • Tối ưu nhận diện đàm thoại lâm sàng sâu
+                  Nhận diện sâu đàm thoại lâm sàng
                 </div>
               </div>
             </label>
           </div>
-          <div id="asrSwitchSpinner" style="display: none;" class="text-[11px] text-primary flex items-center gap-1.5 font-medium mt-1">
-            <span class="material-symbols-outlined text-xs animate-spin">progress_activity</span>
-            Đang kích hoạt và nạp mô hình vào bộ nhớ...
+          <div id="asrSwitchSpinner" style="display: none;" class="text-[11px] text-primary font-medium mt-1">
+            Đang kích hoạt mô hình...
           </div>
         </div>
 
         <div>
-          <label class="font-bold text-on-surface-variant block mb-1">Thiết bị thu âm (Microphone)</label>
+          <label class="font-bold text-on-surface-variant block mb-1">Thiết bị thu âm</label>
           <select class="w-full bg-surface-container rounded-md border-outline-variant py-1.5 px-3 text-xs">
-            <option>Microphone mặc định (Default Built-in)</option>
-            <option>Wireless Headset / Bluetooth Mic</option>
-            <option>USB Studio Microphone (16kHz PCM)</option>
+            <option>Microphone mặc định</option>
+            <option>Tai nghe không dây</option>
+            <option>Microphone ngoài</option>
           </select>
         </div>
         <!-- VAD Threshold Slider with Live Number Badge & Description -->
         <div class="bg-surface-container-low p-3 rounded-xl border border-outline-variant/60 flex flex-col gap-2">
           <div class="flex items-center justify-between">
-            <label class="font-bold text-on-surface flex items-center gap-1.5 text-xs">
-              <span class="material-symbols-outlined text-primary text-sm">graphic_eq</span>
-              Độ nhạy nhận diện giọng nói (VAD Threshold)
+            <label class="font-bold text-on-surface text-xs">
+              Độ nhạy nhận diện giọng nói
             </label>
             <div class="flex items-center gap-1.5">
               <span id="vadValueBadge" class="font-mono text-xs font-bold text-primary bg-primary/10 px-2.5 py-0.5 rounded-full border border-primary/20 shadow-2xs">
@@ -93,33 +89,33 @@
               class="w-full accent-primary cursor-pointer h-2 bg-surface-container rounded-lg transition-all"
             />
             <div class="flex justify-between text-[10px] text-outline mt-1 font-mono">
-              <span class="hover:text-primary cursor-pointer" onclick="setVadSliderQuickVal(20)">0% (Rất nhạy)</span>
+              <span class="hover:text-primary cursor-pointer" onclick="setVadSliderQuickVal(20)">0% Rất nhạy</span>
               <span class="hover:text-primary cursor-pointer" onclick="setVadSliderQuickVal(50)">50%</span>
-              <span class="hover:text-primary cursor-pointer font-bold text-primary" onclick="setVadSliderQuickVal(75)">75% (Chuẩn)</span>
-              <span class="hover:text-primary cursor-pointer" onclick="setVadSliderQuickVal(95)">100% (Lọc ồn cao)</span>
+              <span class="hover:text-primary cursor-pointer font-bold text-primary" onclick="setVadSliderQuickVal(75)">75% Chuẩn</span>
+              <span class="hover:text-primary cursor-pointer" onclick="setVadSliderQuickVal(95)">100% Lọc ồn</span>
             </div>
           </div>
 
           <div class="flex items-center justify-between pt-1 border-t border-outline-variant/40 text-[11px]">
             <span class="text-on-surface-variant text-[10px]">Trạng thái môi trường:</span>
-            <span id="vadStatusDesc" class="font-semibold text-primary flex items-center gap-1">
-              🎯 Chuẩn phòng khám (Khuyến nghị)
+            <span id="vadStatusDesc" class="font-semibold text-primary">
+              Chuẩn phòng khám
             </span>
           </div>
         </div>
         <div>
-          <label class="font-bold text-on-surface-variant block mb-1">Mẫu bệnh án mặc định khi vào ca</label>
+          <label class="font-bold text-on-surface-variant block mb-1">Mẫu bệnh án mặc định</label>
           <select class="w-full bg-surface-container rounded-md border-outline-variant py-1.5 px-3 text-xs">
-            <option>Bệnh án SOAP Nội Khoa Chuẩn</option>
-            <option>Bệnh án Tim Mạch Chuyên Sâu</option>
-            <option>Bệnh án Tai Mũi Họng</option>
+            <option>Bệnh án SOAP nội khoa</option>
+            <option>Bệnh án tim mạch</option>
+            <option>Bệnh án tai mũi họng</option>
           </select>
         </div>
       </div>
       <div class="flex justify-end gap-2 pt-2 border-t border-outline-variant">
         <button onclick="closeModal('modalSettings')" class="px-4 py-2 rounded-full border border-outline text-xs font-bold hover:bg-surface-container text-on-surface-variant">Đóng</button>
-        <button id="btnSaveSettings" onclick="saveDoctorSettings()" class="px-5 py-2 rounded-full bg-primary text-on-primary text-xs font-bold hover:bg-primary-container shadow-xs flex items-center gap-1.5">
-          <span>Lưu Thay Đổi</span>
+        <button id="btnSaveSettings" onclick="saveDoctorSettings()" class="px-5 py-2 rounded-full bg-primary text-on-primary text-xs font-bold hover:bg-primary-container shadow-xs">
+          <span>Lưu thay đổi</span>
         </button>
       </div>
     </div>
@@ -129,44 +125,31 @@
   <div id="modalHelp" style="display: none;" class="fixed inset-0 bg-black/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
     <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant p-6 max-w-lg w-full shadow-2xl flex flex-col gap-4 animate-in fade-in zoom-in-95 duration-150">
       <div class="flex items-center justify-between border-b border-outline-variant pb-3">
-        <div class="flex items-center gap-2 text-primary font-bold text-base">
-          <span class="material-symbols-outlined" data-icon="help">help</span>
-          Hướng Dẫn Sử Dụng Bàn Khám MediAI Assist
+        <div class="text-primary font-bold text-base">
+          Hướng dẫn sử dụng
         </div>
         <button onclick="closeModal('modalHelp')" class="text-outline hover:text-on-surface">✕</button>
       </div>
       <div class="flex flex-col gap-3 text-xs text-on-surface-variant leading-relaxed">
-        <div class="p-3 bg-surface-container rounded-xl flex items-start gap-2.5">
-          <span class="material-symbols-outlined text-primary text-lg shrink-0 mt-0.5" data-icon="mic">mic</span>
-          <div>
-            <strong class="text-on-surface">1. Bật Micro ghi âm cuộc khám:</strong>
-            <p>Bác sĩ trao đổi tự nhiên với bệnh nhân. Hệ thống AI tự động phân vai thoại và trích xuất SOAP theo thời gian thực.</p>
-          </div>
+        <div class="p-3 bg-surface-container rounded-xl flex flex-col gap-1">
+          <strong class="text-on-surface">1. Bật micro ghi âm:</strong>
+          <p>Bác sĩ trao đổi tự nhiên cùng bệnh nhân. Hệ thống tự động phân vai thoại, trích xuất dữ liệu lâm sàng theo thời gian thực.</p>
         </div>
-        <div class="p-3 bg-surface-container rounded-xl flex items-start gap-2.5">
-          <span class="material-symbols-outlined text-primary text-lg shrink-0 mt-0.5" data-icon="auto_awesome">auto_awesome</span>
-          <div>
-            <strong class="text-on-surface">2. Rà soát & Tự động điền:</strong>
-            <p>Các trường có viền phát sáng xanh (<span class="text-primary font-semibold">AI Glow</span>) là thông tin được AI tự động trích xuất. Bác sĩ có thể chỉnh sửa trực tiếp bất kỳ lúc nào.</p>
-          </div>
+        <div class="p-3 bg-surface-container rounded-xl flex flex-col gap-1">
+          <strong class="text-on-surface">2. Tự động điền dữ liệu:</strong>
+          <p>Các trường có viền phát sáng xanh là thông tin được AI tự động trích xuất. Bác sĩ có thể chỉnh sửa trực tiếp bất cứ lúc nào.</p>
         </div>
-        <div class="p-3 bg-surface-container rounded-xl flex items-start gap-2.5">
-          <span class="material-symbols-outlined text-primary text-lg shrink-0 mt-0.5" data-icon="drag_indicator">drag_indicator</span>
-          <div>
-            <strong class="text-on-surface">3. Tùy chỉnh độ rộng 2 khung hình:</strong>
-            <p>Đặt chuột vào vạch ngăn giữa màn hình để kéo sang trái/phải tùy ý hoặc nhấp đúp để chia đều 50:50.</p>
-          </div>
+        <div class="p-3 bg-surface-container rounded-xl flex flex-col gap-1">
+          <strong class="text-on-surface">3. Tùy chỉnh độ rộng khung hình:</strong>
+          <p>Kéo vạch ngăn giữa màn hình sang trái, phải hoặc nhấp đúp để chia đều 50:50.</p>
         </div>
-        <div class="p-3 bg-surface-container rounded-xl flex items-start gap-2.5">
-          <span class="material-symbols-outlined text-primary text-lg shrink-0 mt-0.5" data-icon="verified_user">verified_user</span>
-          <div>
-            <strong class="text-on-surface">4. Hoàn tất & Ký số:</strong>
-            <p>Bấm nút <strong>"Hoàn Tất & Ký Số"</strong> ở góc dưới biểu mẫu để ký chứng thư và đồng bộ bệnh án lên hệ thống EMR.</p>
-          </div>
+        <div class="p-3 bg-surface-container rounded-xl flex flex-col gap-1">
+          <strong class="text-on-surface">4. Hoàn tất ca khám:</strong>
+          <p>Bấm nút Hoàn tất ở góc dưới biểu mẫu để ký chứng thư, lưu hồ sơ vào cơ sở dữ liệu.</p>
         </div>
       </div>
       <div class="flex justify-end pt-2 border-t border-outline-variant">
-        <button onclick="closeModal('modalHelp')" class="px-5 py-2 rounded-full bg-primary text-on-primary text-xs font-bold hover:bg-primary-container shadow-xs">Đã Hiểu</button>
+        <button onclick="closeModal('modalHelp')" class="px-5 py-2 rounded-full bg-primary text-on-primary text-xs font-bold hover:bg-primary-container shadow-xs">Đã hiểu</button>
       </div>
     </div>
   </div>
@@ -175,20 +158,18 @@
   <div id="modalFinalize" style="display: none;" class="fixed inset-0 bg-black/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
     <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant p-6 max-w-md w-full shadow-2xl flex flex-col gap-4 animate-in fade-in zoom-in-95 duration-150">
       <div class="flex items-center justify-between border-b border-outline-variant pb-3">
-        <div class="flex items-center gap-2 text-primary font-bold text-base">
-          <span class="material-symbols-outlined" data-icon="verified_user">verified_user</span>
-          Xác Nhận Ký Số & Lưu Bệnh Án
+        <div class="text-primary font-bold text-base">
+          Ký số, lưu bệnh án
         </div>
         <button onclick="closeModal('modalFinalize')" class="text-outline hover:text-on-surface">✕</button>
       </div>
       <div class="text-xs text-on-surface-variant leading-relaxed">
-        Bạn sắp xác nhận hoàn tất ca khám cho: <strong class="text-on-surface font-bold text-sm" id="modalPatName">Bệnh nhân</strong>. Toàn bộ nội dung biểu mẫu 19 trang Vinmec và âm thanh sẽ được ký số và lưu vĩnh viễn vào CSDL EMR.
+        Xác nhận hoàn tất ca khám cho <strong class="text-on-surface font-bold text-sm" id="modalPatName">Bệnh nhân</strong>. Biểu mẫu bệnh án, âm thanh sẽ được ký số, lưu vào hệ thống.
       </div>
 
       <!-- Khối định danh hồ sơ bệnh nhân (Hiển thị linh hoạt cho ca Khám Nhanh) -->
       <div id="finalizePatientResolutionBox" style="display: none;" class="bg-surface-container-low border border-outline-variant p-3 rounded-xl flex flex-col gap-2 text-xs">
-        <div class="font-bold text-on-surface flex items-center gap-1.5">
-          <span class="material-symbols-outlined text-sm text-primary">manage_accounts</span>
+        <div class="font-bold text-on-surface">
           <span>Phương thức lưu hồ sơ:</span>
         </div>
         <div id="finalizePatientOptions" class="flex flex-col gap-2">
@@ -204,9 +185,8 @@
       </div>
       <div class="flex justify-end gap-2 pt-2">
         <button onclick="closeModal('modalFinalize')" class="px-4 py-2 rounded-full border border-outline text-xs font-bold hover:bg-surface-container text-on-surface-variant">Hủy</button>
-        <button onclick="confirmFinalizeExam()" class="px-5 py-2 rounded-full bg-primary text-on-primary text-xs font-bold hover:bg-primary-container shadow-xs flex items-center gap-1.5">
-          <span class="material-symbols-outlined text-sm" data-icon="edit_document">edit_document</span>
-          Ký Số & Hoàn Tất
+        <button onclick="confirmFinalizeExam()" class="px-5 py-2 rounded-full bg-primary text-on-primary text-xs font-bold hover:bg-primary-container shadow-xs">
+          Ký số, hoàn tất
         </button>
       </div>
     </div>
@@ -216,35 +196,32 @@
   <div id="modalConfirmAbortExam" style="display: none;" class="fixed inset-0 bg-black/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
     <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant p-6 max-w-md w-full shadow-2xl flex flex-col gap-4 animate-in fade-in zoom-in-95 duration-150">
       <div class="flex items-center justify-between border-b border-outline-variant pb-3">
-        <div class="flex items-center gap-2 text-error font-bold text-base">
-          <span class="material-symbols-outlined text-error" data-icon="warning">warning</span>
-          Xác Nhận Hủy / Rời Phiên Khám
+        <div class="text-error font-bold text-base">
+          Hủy hoặc rời ca khám
         </div>
         <button onclick="closeModal('modalConfirmAbortExam')" class="text-outline hover:text-on-surface">✕</button>
       </div>
       <div class="text-xs text-on-surface-variant leading-relaxed">
-        Bạn đang trong phiên khám của bệnh nhân <strong class="text-on-surface" id="abortPatInfo">Lê Văn A (BN-2026-089)</strong>.
+        Bạn đang trong ca khám của bệnh nhân <strong class="text-on-surface" id="abortPatInfo">Lê Văn A</strong>.
       </div>
       <div class="p-3 bg-surface-container rounded-xl text-xs text-on-surface flex flex-col gap-1.5">
-        <p class="font-medium text-amber-800">⚠️ Dữ liệu chưa ký số sẽ bị xóa bỏ:</p>
+        <p class="font-medium text-amber-800">Dữ liệu chưa ký số sẽ bị xóa bỏ:</p>
         <ul class="list-disc list-inside text-[11px] text-on-surface-variant space-y-0.5">
-          <li>Toàn bộ bóng chat & lượt thoại nhận diện</li>
-          <li>Các trường thông tin đã điền trên biểu mẫu 19 trang</li>
-          <li>File âm thanh hoặc luồng ghi âm đang thực hiện</li>
+          <li>Hội thoại nhận diện</li>
+          <li>Thông tin trên biểu mẫu</li>
+          <li>Ghi âm đang thực hiện</li>
         </ul>
       </div>
       <!-- Cảnh báo nếu micro đang bật -->
-      <div id="abortMicWarning" style="display: none;" class="p-2.5 rounded-lg bg-error-container/40 border border-error/30 text-error text-xs flex items-center gap-2">
-        <span class="material-symbols-outlined text-sm animate-pulse">mic</span>
-        <span class="font-bold">Micro đang ghi âm trực tiếp! Thao tác này sẽ ngắt ghi âm ngay lập tức.</span>
+      <div id="abortMicWarning" style="display: none;" class="p-2.5 rounded-lg bg-error-container/40 border border-error/30 text-error text-xs font-bold">
+        Micro đang ghi âm trực tiếp. Thao tác này sẽ ngắt ghi âm ngay lập tức.
       </div>
       <div class="flex justify-end gap-2 pt-2 border-t border-outline-variant">
         <button onclick="closeModal('modalConfirmAbortExam')" class="px-4 py-2 rounded-full border border-outline text-xs font-bold hover:bg-surface-container text-on-surface-variant transition-colors">
-          Tiếp Tục Khám
+          Tiếp tục khám
         </button>
-        <button onclick="confirmAbortExam()" class="px-5 py-2 rounded-full bg-error text-on-error text-xs font-bold hover:bg-error/90 shadow-xs flex items-center gap-1.5 transition-all active:scale-95">
-          <span class="material-symbols-outlined text-sm" data-icon="cancel">cancel</span>
-          Xác Nhận Hủy Ca
+        <button onclick="confirmAbortExam()" class="px-5 py-2 rounded-full bg-error text-on-error text-xs font-bold hover:bg-error/90 shadow-xs transition-all active:scale-95">
+          Hủy ca khám
         </button>
       </div>
     </div>
@@ -254,36 +231,32 @@
   <div id="modalRelinkEncounter" style="display: none;" class="fixed inset-0 bg-black/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
     <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant p-6 max-w-md w-full shadow-2xl flex flex-col gap-4 animate-in fade-in zoom-in-95 duration-150">
       <div class="flex items-center justify-between border-b border-outline-variant pb-3">
-        <div class="flex items-center gap-2 text-primary font-bold text-base">
-          <span class="material-symbols-outlined">move_up</span>
-          Ghép Ca Khám Vào Hồ Sơ Bệnh Nhân Cũ
+        <div class="text-primary font-bold text-base">
+          Ghép ca khám vào hồ sơ cũ
         </div>
         <button onclick="closeModal('modalRelinkEncounter')" class="text-outline hover:text-on-surface">✕</button>
       </div>
 
       <div class="text-xs text-on-surface-variant leading-relaxed">
-        Bạn đang ghép ca khám <strong class="text-primary font-mono" id="relinkModalEncId">EMR-xxx</strong> của <strong class="text-on-surface" id="relinkModalCurrentName">Bệnh nhân</strong> vào một hồ sơ bệnh nhân đã có trong hệ thống.
+        Bạn đang ghép ca khám <strong class="text-primary font-mono" id="relinkModalEncId">EMR-xxx</strong> của <strong class="text-on-surface" id="relinkModalCurrentName">Bệnh nhân</strong> vào một hồ sơ đã có trong hệ thống.
       </div>
 
       <div class="flex flex-col gap-2">
-        <label class="text-xs font-bold text-on-surface">Chọn bệnh nhân đích cần ghép:</label>
+        <label class="text-xs font-bold text-on-surface">Chọn bệnh nhân cần ghép:</label>
         <div class="relative">
-          <input type="text" id="relinkPatientSearchInput" oninput="searchPatientsForRelink(this.value)" class="w-full bg-surface-container rounded-lg border border-outline-variant p-2 text-xs focus:ring-1 focus:ring-primary focus:border-primary" placeholder="Tìm theo tên, SĐT hoặc mã BN..." />
+          <input type="text" id="relinkPatientSearchInput" oninput="searchPatientsForRelink(this.value)" class="w-full bg-surface-container rounded-lg border border-outline-variant p-2 text-xs focus:ring-1 focus:ring-primary focus:border-primary" placeholder="Tìm tên, số điện thoại, mã bệnh nhân..." />
         </div>
         <div id="relinkPatientResultsList" class="max-h-48 overflow-y-auto border border-outline-variant rounded-lg divide-y divide-outline-variant/60 bg-surface-container-lowest">
-          <div class="p-3 text-center text-outline text-xs">Gõ tên hoặc SĐT để tìm hồ sơ bệnh nhân...</div>
+          <div class="p-3 text-center text-outline text-xs">Nhập tên hoặc số điện thoại để tìm...</div>
         </div>
         <input type="hidden" id="relinkSelectedPatientId" value="" />
       </div>
 
       <div class="flex justify-end gap-2 pt-2 border-t border-outline-variant">
         <button onclick="closeModal('modalRelinkEncounter')" class="px-4 py-2 rounded-full border border-outline text-xs font-bold hover:bg-surface-container text-on-surface-variant">Hủy</button>
-        <button id="btnConfirmRelink" onclick="confirmRelinkEncounter()" disabled class="px-5 py-2 rounded-full bg-primary text-on-primary text-xs font-bold hover:bg-primary-container shadow-xs disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5">
-          <span class="material-symbols-outlined text-sm">link</span>
-          Xác Nhận Ghép
+        <button id="btnConfirmRelink" onclick="confirmRelinkEncounter()" disabled class="px-5 py-2 rounded-full bg-primary text-on-primary text-xs font-bold hover:bg-primary-container shadow-xs disabled:opacity-40 disabled:cursor-not-allowed">
+          Ghép hồ sơ
         </button>
       </div>
     </div>
   </div>
-
-

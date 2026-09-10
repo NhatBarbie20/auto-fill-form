@@ -5,13 +5,13 @@
           <div>
             <h2 class="text-sm font-bold text-on-surface flex items-center gap-2">
               <span class="material-symbols-outlined text-primary text-base" data-icon="history_edu">history_edu</span>
-              Lịch Sử Ca Khám & Hồ Sơ Bệnh Án Điện Tử (EMR)
+              Lịch sử ca khám
             </h2>
-            <div class="text-xs text-on-surface-variant">Tổng hợp hồ sơ ca khám đã hoàn tất, ký số số hóa chuẩn HL7/FHIR và đồng bộ EHR</div>
+            <div class="text-xs text-on-surface-variant">Tổng hợp hồ sơ ca khám đã hoàn tất, ký số, đồng bộ</div>
           </div>
           <div class="flex items-center gap-2 text-xs font-medium text-primary bg-primary-fixed/40 px-3 py-1.5 rounded-lg shrink-0">
             <span class="material-symbols-outlined text-sm">verified_user</span>
-            <span>100% Đã Ký Số Hợp Lệ</span>
+            <span>Đã ký số hợp lệ</span>
           </div>
         </div>
 
@@ -22,7 +22,7 @@
             <!-- Search Input on LEFT -->
             <div class="relative flex-1 min-w-[240px]">
               <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm" data-icon="search">search</span>
-              <input id="historyFilterSearch" oninput="applyHistoryFilters()" class="pl-9 pr-3 py-1.5 bg-surface-container-lowest text-xs rounded-lg border border-outline-variant focus:ring-1 focus:ring-primary w-full placeholder:text-outline" placeholder="Tìm theo tên BN, mã BN, mã ICD-10, bác sĩ điều trị..." type="text"/>
+              <input id="historyFilterSearch" oninput="applyHistoryFilters()" class="pl-9 pr-3 py-1.5 bg-surface-container-lowest text-xs rounded-lg border border-outline-variant focus:ring-1 focus:ring-primary w-full placeholder:text-outline" placeholder="Tìm tên, mã bệnh nhân, ICD-10, bác sĩ..." type="text"/>
             </div>
 
             <!-- Filters Group on RIGHT -->
@@ -35,15 +35,15 @@
               <!-- ICD / Group Filter -->
               <select id="histFilterICD" onchange="applyHistoryFilters()" class="bg-surface-container-lowest text-xs py-1.5 pl-3 pr-8 rounded-lg border border-outline-variant text-on-surface focus:ring-1 focus:ring-primary min-w-[180px] shrink-0">
                 <option value="all">Tất cả nhóm bệnh</option>
-                <option value="respiratory">Hô hấp (J00-J99)</option>
-                <option value="cardio">Tim mạch (I00-I99)</option>
-                <option value="endocrine">Nội tiết (E00-E90)</option>
+                <option value="respiratory">Hô hấp</option>
+                <option value="cardio">Tim mạch</option>
+                <option value="endocrine">Nội tiết</option>
               </select>
 
               <!-- Status Filter -->
               <select id="histFilterStatus" onchange="applyHistoryFilters()" class="bg-surface-container-lowest text-xs py-1.5 pl-3 pr-8 rounded-lg border border-outline-variant text-on-surface focus:ring-1 focus:ring-primary min-w-[150px] shrink-0">
                 <option value="all">Tất cả trạng thái</option>
-                <option value="signed">Đã Ký Số EMR</option>
+                <option value="signed">Đã ký số</option>
                 <option value="draft">Bản nháp</option>
               </select>
             </div>
@@ -52,16 +52,16 @@
           <!-- History Table -->
           <div class="flex-1 overflow-y-auto">
             <table class="w-full text-xs text-left">
-              <thead class="bg-surface-container-low text-on-surface-variant uppercase font-bold text-[11px] border-b border-outline-variant sticky top-0 z-10">
+              <thead class="bg-surface-container-low text-on-surface-variant font-bold text-[11px] border-b border-outline-variant sticky top-0 z-10">
                 <tr>
-                  <th class="px-4 py-3 w-28">Mã Ca Khám</th>
-                  <th class="px-4 py-3 w-36">Thời Gian</th>
-                  <th class="px-4 py-3">Bệnh Nhân</th>
-                  <th class="px-4 py-3">Chẩn Đoán (ICD-10)</th>
-                  <th class="px-4 py-3 w-32">Chi Phí</th>
-                  <th class="px-4 py-3 w-40">Bác Sĩ Khám</th>
-                  <th class="px-4 py-3 w-36">Trạng Thái</th>
-                  <th class="px-4 py-3 text-right w-28">Bệnh Án</th>
+                  <th class="px-4 py-3 w-28">Mã ca khám</th>
+                  <th class="px-4 py-3 w-36">Thời gian</th>
+                  <th class="px-4 py-3">Bệnh nhân</th>
+                  <th class="px-4 py-3">Chẩn đoán ICD-10</th>
+                  <th class="px-4 py-3 w-32">Chi phí</th>
+                  <th class="px-4 py-3 w-40">Bác sĩ khám</th>
+                  <th class="px-4 py-3 w-36">Trạng thái</th>
+                  <th class="px-4 py-3 text-right w-28">Bệnh án</th>
                 </tr>
               </thead>
               <tbody id="historyTableBody" class="divide-y divide-outline-variant">

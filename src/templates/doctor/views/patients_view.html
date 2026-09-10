@@ -5,13 +5,13 @@
           <div>
             <h2 class="text-sm font-bold text-on-surface flex items-center gap-2">
               <span class="material-symbols-outlined text-primary text-base" data-icon="groups">groups</span>
-              Danh Mục Quản Lý Bệnh Nhân
+              Quản lý bệnh nhân
             </h2>
-            <div class="text-xs text-on-surface-variant">Hồ sơ thông tin bệnh nhân, tiền sử bệnh lý và lịch sử khám bệnh số hóa EMR</div>
+            <div class="text-xs text-on-surface-variant">Danh sách hồ sơ bệnh nhân đầy đủ, tiền sử bệnh lý, lịch sử khám bệnh</div>
           </div>
           <button onclick="openComprehensiveIntakeModal('patients')" class="bg-primary hover:bg-primary-container text-on-primary text-xs font-bold px-3.5 py-2 rounded-lg flex items-center gap-1.5 shadow-xs shrink-0 transition-all">
             <span class="material-symbols-outlined text-sm" data-icon="person_add">person_add</span>
-            Khám Bệnh Nhân Mới
+            Khám bệnh nhân mới
           </button>
         </div>
 
@@ -22,7 +22,7 @@
             <!-- Search Input on LEFT (Flexible & Wide) -->
             <div class="relative flex-1 min-w-[240px]">
               <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm" data-icon="search">search</span>
-              <input id="patientFilterInput" oninput="applyPatientFilters()" class="pl-9 pr-3 py-1.5 bg-surface-container-lowest text-xs rounded-lg border border-outline-variant focus:ring-1 focus:ring-primary w-full placeholder:text-outline" placeholder="Tìm kiếm theo họ tên, số điện thoại, mã hồ sơ BN, CCCD..." type="text"/>
+              <input id="patientFilterInput" oninput="applyPatientFilters()" class="pl-9 pr-3 py-1.5 bg-surface-container-lowest text-xs rounded-lg border border-outline-variant focus:ring-1 focus:ring-primary w-full placeholder:text-outline" placeholder="Tìm họ tên, số điện thoại, mã bệnh nhân, CCCD..." type="text"/>
             </div>
 
             <!-- Filters Group on RIGHT -->
@@ -51,15 +51,15 @@
           <!-- Patients Table -->
           <div class="flex-1 overflow-y-auto">
             <table class="w-full text-xs text-left">
-              <thead class="bg-surface-container-low text-on-surface-variant uppercase font-bold text-[11px] border-b border-outline-variant sticky top-0 z-10">
+              <thead class="bg-surface-container-low text-on-surface-variant font-bold text-[11px] border-b border-outline-variant sticky top-0 z-10">
                 <tr>
-                  <th class="px-4 py-3 w-28">Mã BN</th>
-                  <th class="px-4 py-3">Họ và Tên</th>
-                  <th class="px-4 py-3 w-32">Tuổi & Giới tính</th>
-                  <th class="px-4 py-3 w-36">Số Điện Thoại</th>
-                  <th class="px-4 py-3 w-36">Tiền Sử Dị Ứng</th>
-                  <th class="px-4 py-3 w-40 text-center">Lịch Sử Khám</th>
-                  <th class="px-4 py-3 text-right w-44">Thao Tác</th>
+                  <th class="px-4 py-3 w-28">Mã bệnh nhân</th>
+                  <th class="px-4 py-3">Họ tên</th>
+                  <th class="px-4 py-3 w-32">Tuổi, giới tính</th>
+                  <th class="px-4 py-3 w-36">Số điện thoại</th>
+                  <th class="px-4 py-3 w-36">Tiền sử dị ứng</th>
+                  <th class="px-4 py-3 w-40 text-center">Lịch sử khám</th>
+                  <th class="px-4 py-3 text-right w-44">Thao tác</th>
                 </tr>
               </thead>
               <tbody id="patientsViewTableBody" class="divide-y divide-outline-variant">

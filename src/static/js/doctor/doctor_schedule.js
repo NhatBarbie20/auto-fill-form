@@ -28,13 +28,13 @@ function renderScheduleTable(appointments) {
     const isDone = a.status === 'done';
     const isCancelled = a.status === 'cancelled';
 
-    let statusBadge = `<span class="bg-primary-fixed/60 text-primary text-[10px] font-bold px-2 py-0.5 rounded-full inline-block">Đã Xác Nhận</span>`;
+    let statusBadge = `<span class="bg-primary-fixed/60 text-primary text-[10px] font-bold px-2 py-0.5 rounded-full inline-block">Đã xác nhận</span>`;
     if (isPending) {
-      statusBadge = `<span class="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full inline-block">Chờ Xác Nhận</span>`;
+      statusBadge = `<span class="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full inline-block">Chờ xác nhận</span>`;
     } else if (isDone) {
-      statusBadge = `<span class="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full inline-block">Đã Khám</span>`;
+      statusBadge = `<span class="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full inline-block">Đã khám</span>`;
     } else if (isCancelled) {
-      statusBadge = `<span class="bg-error-container/30 text-error text-[10px] font-bold px-2 py-0.5 rounded-full inline-block">Đã Hủy</span>`;
+      statusBadge = `<span class="bg-error-container/30 text-error text-[10px] font-bold px-2 py-0.5 rounded-full inline-block">Đã hủy</span>`;
     }
 
     return `
@@ -157,7 +157,7 @@ function clearSelectedApptPatient() {
 function routeToNewPatientFromAppt() {
   closeModal('modalNewAppt');
   openComprehensiveIntakeModal('queue');
-  showToast('📋 Đang mở form tiếp nhận tạo hồ sơ bệnh nhân mới...');
+  showToast('Đang mở biểu mẫu tiếp nhận bệnh nhân mới...');
 }
 
 async function submitNewAppointment() {
@@ -193,10 +193,10 @@ async function submitNewAppointment() {
     const updatedList = await DataManager.fetchAppointments();
     renderScheduleTable(updatedList);
 
-    showToast('📅 Đã lưu lịch hẹn khám mới thành công vào cơ sở dữ liệu!');
+    showToast('Đã lưu lịch hẹn khám.');
   } catch (err) {
     console.error('Lỗi tạo lịch hẹn:', err);
-    showToast('⚠️ Lỗi khi lưu lịch hẹn vào CSDL.');
+    showToast('Lỗi khi lưu lịch hẹn vào cơ sở dữ liệu.');
   }
 }
 
@@ -209,10 +209,10 @@ async function cancelAppointmentItem(apptId) {
 
     const updatedList = await DataManager.fetchAppointments();
     renderScheduleTable(updatedList);
-    showToast(`🗑️ Đã hủy lịch hẹn ${apptId} thành công.`);
+    showToast(`Đã hủy lịch hẹn ${apptId}.`);
   } catch (err) {
     console.error('Lỗi hủy lịch hẹn:', err);
-    showToast('⚠️ Lỗi khi hủy lịch hẹn.');
+    showToast('Lỗi khi hủy lịch hẹn.');
   }
 }
 window.cancelAppointmentItem = cancelAppointmentItem;

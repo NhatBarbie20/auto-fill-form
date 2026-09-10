@@ -16,7 +16,7 @@ function calculateBMI() {
       else if (bmi >= 23 && bmi < 25) category = 'Thừa cân';
       else if (bmi >= 25) category = 'Béo phì';
 
-      bmiInput.value = `${bmi} (${category})`;
+      bmiInput.value = `${bmi} • ${category}`;
     } else {
       bmiInput.value = '--';
     }
@@ -74,7 +74,7 @@ function updateASRUI(activeId, activeName, models) {
 function onAsrModelRadioChange(modelId) {
   const activeBadge = document.getElementById('asrActiveBadge');
   if (activeBadge) {
-    activeBadge.textContent = modelId === 'zipformer' ? 'Zipformer-30M (Chờ lưu)' : 'Gipformer-65M (Chờ lưu)';
+    activeBadge.textContent = modelId === 'zipformer' ? 'Zipformer-30M • Chờ lưu' : 'Gipformer-65M • Chờ lưu';
   }
 }
 
@@ -89,13 +89,13 @@ function onVadSliderInput(val) {
 
   if (desc) {
     if (num < 40) {
-      desc.innerHTML = '<span class="text-emerald-600 font-semibold">🟢 Rất nhạy (Thu tiếng thì thầm / Phòng kín)</span>';
+      desc.innerHTML = '<span class="text-emerald-600 font-semibold">🟢 Rất nhạy, phòng kín thu tiếng thì thầm</span>';
     } else if (num < 70) {
       desc.innerHTML = '<span class="text-blue-600 font-semibold">🔵 Phòng khám yên tĩnh</span>';
     } else if (num <= 85) {
-      desc.innerHTML = '<span class="text-primary font-bold">🎯 Chuẩn phòng khám (Khuyến nghị)</span>';
+      desc.innerHTML = '<span class="text-primary font-bold">🎯 Chuẩn phòng khám khuyến nghị</span>';
     } else {
-      desc.innerHTML = '<span class="text-amber-700 font-semibold">🟠 Lọc ồn cao (Môi trường ồn / Máy lạnh to)</span>';
+      desc.innerHTML = '<span class="text-amber-700 font-semibold">🟠 Lọc ồn cao cho môi trường ồn</span>';
     }
   }
 }
@@ -158,13 +158,13 @@ async function saveDoctorSettings() {
         updateASRUI(data.active_model, data.active_model_name);
         try { localStorage.setItem('mediai_asr_model', data.active_model); } catch (e) {}
         closeModal('modalSettings');
-        showToast(`⚙️ Đã lưu cài đặt: ASR ${data.active_model_name} & VAD ${vadSlider ? vadSlider.value : 75}%!`);
+        showToast(`Đã lưu cài đặt ASR ${data.active_model_name}, VAD ${vadSlider ? vadSlider.value : 75}%.`);
       } else {
-        showToast(`❌ Lỗi chuyển đổi mô hình: ${data.detail || 'Không thể đổi model'}`);
+        showToast(`Lỗi chuyển đổi mô hình: ${data.detail || 'Không thể đổi model'}`);
       }
     } catch (err) {
       console.error('Save ASR settings failed:', err);
-      showToast('❌ Lỗi kết nối máy chủ khi lưu cài đặt!');
+      showToast('Lỗi kết nối máy chủ khi lưu cài đặt.');
     } finally {
       if (spinner) spinner.style.display = 'none';
       if (btnSave) {
@@ -174,7 +174,7 @@ async function saveDoctorSettings() {
     }
   } else {
     closeModal('modalSettings');
-    showToast(`⚙️ Đã lưu cấu hình cài đặt (Độ nhạy VAD: ${vadSlider ? vadSlider.value : 75}%)!`);
+    showToast(`Đã lưu cấu hình cài đặt, độ nhạy VAD ${vadSlider ? vadSlider.value : 75}%.`);
   }
 }
 
@@ -202,7 +202,7 @@ function closeModal(id) {
 
 async function confirmFinalizeExam() {
   closeModal('modalFinalize');
-  showToast('✍️ Đang thực hiện Ký số & đồng bộ hồ sơ lên cơ sở dữ liệu EMR...');
+  showToast('Đang thực hiện ký số, đồng bộ hồ sơ lên cơ sở dữ liệu EMR...');
 
   try {
     const formData = typeof painRecordApp !== 'undefined' ? painRecordApp.collectCurrentFormData() : {};
@@ -231,6 +231,7 @@ async function confirmFinalizeExam() {
         : (formData['inp_patient_name'] || formData['patient_name'] || 'Bệnh Nhân').trim();
       isNewPatient = (patCode === 'NEW_PATIENT');
     }
+    patCode = String(patCode);
 
     const encId = (typeof currentSessionId !== 'undefined' && currentSessionId) 
       ? currentSessionId 
@@ -293,7 +294,7 @@ async function confirmFinalizeExam() {
     if (res.ok) {
       const data = await res.json();
       const savedEnc = data.encounter || {};
-      showToast(`✅ Ký số thành công! Hồ sơ ca khám của ${savedEnc.patient_name || patName} đã lưu trữ vĩnh viễn.`);
+      showToast(`Ký số thành công. Hồ sơ ca khám của ${savedEnc.patient_name || patName} đã lưu trữ.`);
     }
 
     // Dọn cờ audio tạm
@@ -306,7 +307,7 @@ async function confirmFinalizeExam() {
     }
   } catch (e) {
     console.error('Finalize exam error:', e);
-    showToast('✅ Đã ký số và hoàn tất ca khám.');
+    showToast('Đã ký số, hoàn tất ca khám.');
   }
 
   setTimeout(() => {
