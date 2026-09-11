@@ -166,6 +166,16 @@ def init_db():
 
         conn.commit()
 
+        # Đồng bộ chính xác encounters_count cho tất cả bệnh nhân
+        cursor.execute("""
+            UPDATE patients
+            SET encounters_count = COALESCE(
+                (SELECT COUNT(*) FROM encounters e WHERE e.patient_id = patients.id),
+                0
+            );
+        """)
+        conn.commit()
+
         # Kiểm tra và nạp Seed Data nếu bảng patients đang trống
         cursor.execute("SELECT COUNT(*) FROM patients;")
         count = cursor.fetchone()[0]
@@ -321,24 +331,29 @@ def get_all_patients(
     profile_status: Optional[str] = "complete"
 ) -> List[Dict[str, Any]]:
     with get_db_connection() as conn:
-        query = "SELECT * FROM patients WHERE 1=1"
+        query = """
+            SELECT p.*,
+                   COALESCE((SELECT COUNT(*) FROM encounters e WHERE e.patient_id = p.id), 0) AS encounters_count
+            FROM patients p
+            WHERE 1=1
+        """
         params = []
         if profile_status and profile_status != "all":
-            query += " AND profile_status = ?"
+            query += " AND p.profile_status = ?"
             params.append(profile_status)
         if search:
             s = f"%{search.strip().lower()}%"
-            query += " AND (LOWER(name) LIKE ? OR LOWER(id) LIKE ? OR phone LIKE ? OR cccd LIKE ?)"
+            query += " AND (LOWER(p.name) LIKE ? OR LOWER(p.id) LIKE ? OR p.phone LIKE ? OR p.cccd LIKE ?)"
             params.extend([s, s, s, s])
         if gender and gender != "all":
-            query += " AND gender = ?"
+            query += " AND p.gender = ?"
             params.append(gender)
         if allergy == "allergy":
-            query += " AND allergies != 'Không có' AND allergies IS NOT NULL"
+            query += " AND p.allergies != 'Không có' AND p.allergies IS NOT NULL"
         elif allergy == "no_allergy":
-            query += " AND (allergies = 'Không có' OR allergies IS NULL)"
+            query += " AND (p.allergies = 'Không có' OR p.allergies IS NULL)"
 
-        query += " ORDER BY id ASC;"
+        query += " ORDER BY p.id ASC;"
         rows = conn.execute(query, params).fetchall()
         result = []
         for r in rows:
@@ -354,7 +369,12 @@ def get_all_patients(
 
 def get_patient_by_id(patient_id: str) -> Optional[Dict[str, Any]]:
     with get_db_connection() as conn:
-        row = conn.execute("SELECT * FROM patients WHERE id = ?;", (patient_id,)).fetchone()
+        row = conn.execute("""
+            SELECT p.*,
+                   COALESCE((SELECT COUNT(*) FROM encounters e WHERE e.patient_id = p.id), 0) AS encounters_count
+            FROM patients p
+            WHERE p.id = ?;
+        """, (patient_id,)).fetchone()
         if not row:
             return None
         d = dict(row)
@@ -456,9 +476,16 @@ def upsert_patient(patient_data: Dict[str, Any]) -> Dict[str, Any]:
 
 
 # --- QUEUE REPOSITORY ---
-def get_queue_items() -> List[Dict[str, Any]]:
+def get_queue_items(today_only: bool = True) -> List[Dict[str, Any]]:
+    today_str = datetime.now().strftime("%Y-%m-%d")
     with get_db_connection() as conn:
-        rows = conn.execute("""
+        where_clause = ""
+        params = []
+        if today_only:
+            where_clause = "WHERE q.status IN ('waiting', 'in_progress') OR (q.status = 'completed' AND substr(q.updated_at, 1, 10) = ?)"
+            params.append(today_str)
+
+        sql = f"""
             SELECT q.*, p.name as patient_name, p.age as patient_age, p.gender as patient_gender,
                    p.phone as patient_phone, p.allergies as patient_allergy, p.city as patient_city,
                    p.vitals_latest as patient_vitals,
@@ -468,6 +495,7 @@ def get_queue_items() -> List[Dict[str, Any]]:
             FROM queue_items q
             LEFT JOIN patients p ON q.patient_id = p.id
             LEFT JOIN encounters e ON q.encounter_id = e.id
+            {where_clause}
             ORDER BY 
                 CASE 
                     WHEN q.status = 'in_progress' THEN 1
@@ -479,7 +507,8 @@ def get_queue_items() -> List[Dict[str, Any]]:
                     ELSE 999999
                 END ASC,
                 q.updated_at DESC;
-        """).fetchall()
+        """
+        rows = conn.execute(sql, params).fetchall()
         result = []
         for r in rows:
             d = dict(r)
@@ -681,6 +710,18 @@ def save_or_update_draft_encounter(
                 INSERT INTO patients (id, name, gender, dob, age, profile_status, created_at, updated_at)
                 VALUES (?, ?, 'Nam', '1985-01-01', 40, 'walk_in_pending', ?, ?);
             """, (target_pid, actual_name, now_iso, now_iso))
+        elif p_name and pat_check[1] and pat_check[1] != "Bệnh Nhân Vãng Lai" and p_name.strip().lower() != pat_check[1].strip().lower():
+            # Tên ca khám khác hoàn toàn tên bệnh nhân cũ -> cấp mã mới cho draft
+            row = conn.execute("SELECT COUNT(*) FROM patients;").fetchone()
+            new_num = row[0] + 95
+            target_pid = f"BN-2026-{new_num:03d}"
+            while conn.execute("SELECT id FROM patients WHERE id = ?;", (target_pid,)).fetchone():
+                new_num += 1
+                target_pid = f"BN-2026-{new_num:03d}"
+            conn.execute("""
+                INSERT INTO patients (id, name, gender, dob, age, profile_status, created_at, updated_at)
+                VALUES (?, ?, 'Nam', '1985-01-01', 40, 'walk_in_pending', ?, ?);
+            """, (target_pid, p_name, now_iso, now_iso))
         elif p_name and pat_check[1] == "Bệnh Nhân Vãng Lai":
             # Cập nhật tên nếu trước đó là tạm
             conn.execute("UPDATE patients SET name = ?, updated_at = ? WHERE id = ?;", (p_name, now_iso, target_pid))
@@ -757,6 +798,9 @@ def finalize_encounter(
             # Kiểm tra xem mã này có thật trong CSDL chưa
             pat_row = conn.execute("SELECT id, name FROM patients WHERE id = ?;", (target_pid,)).fetchone()
             if not pat_row:
+                should_create_new = True
+            elif p_name and pat_row[1] and pat_row[1] != "Bệnh Nhân Vãng Lai" and p_name.strip().lower() != pat_row[1].strip().lower():
+                # Tên ca khám khác tên bệnh nhân trong CSDL của target_pid -> tạo hồ sơ bệnh nhân mới
                 should_create_new = True
 
         if should_create_new:
@@ -872,6 +916,12 @@ def finalize_encounter(
                 next_order, target_pid, encounter_id, diagnosis or "Khám ngay (Vãng lai)", fee or "150.000 ₫", now_iso, now_iso
             ))
 
+        conn.execute("""
+            UPDATE patients
+            SET encounters_count = COALESCE((SELECT COUNT(*) FROM encounters e WHERE e.patient_id = patients.id), 0),
+                updated_at = ?
+            WHERE id = ?;
+        """, (now_iso, target_pid))
         conn.commit()
         return get_encounter_by_id(encounter_id)
 
@@ -896,9 +946,13 @@ def relink_encounter(encounter_id: str, target_patient_id: str) -> Dict[str, Any
             WHERE id = ?;
         """, (target_patient_id, new_name, now_iso, encounter_id))
 
-        # Điều chỉnh số lượng ca khám của 2 bệnh nhân
-        conn.execute("UPDATE patients SET encounters_count = MAX(0, encounters_count - 1), updated_at = ? WHERE id = ?;", (now_iso, old_pid))
-        conn.execute("UPDATE patients SET encounters_count = encounters_count + 1, updated_at = ? WHERE id = ?;", (now_iso, target_patient_id))
+        # Điều chỉnh số lượng ca khám của 2 bệnh nhân theo thực tế
+        conn.execute("""
+            UPDATE patients
+            SET encounters_count = COALESCE((SELECT COUNT(*) FROM encounters e WHERE e.patient_id = patients.id), 0),
+                updated_at = ?
+            WHERE id IN (?, ?);
+        """, (now_iso, old_pid, target_patient_id))
         conn.commit()
         return get_encounter_by_id(encounter_id)
 
@@ -964,3 +1018,17 @@ def update_appointment(appt_id: str, data: Dict[str, Any]):
             WHERE id = ?;
         """, (data.get("appt_date"), data.get("appt_time"), data.get("status"), data.get("notes"), now_iso, appt_id))
         conn.commit()
+
+
+def sync_all_patient_encounter_counts():
+    """Đồng bộ chính xác số lượng ca khám thực tế vào cột encounters_count của bảng patients."""
+    with get_db_connection() as conn:
+        conn.execute("""
+            UPDATE patients
+            SET encounters_count = COALESCE(
+                (SELECT COUNT(*) FROM encounters e WHERE e.patient_id = patients.id),
+                0
+            );
+        """)
+        conn.commit()
+

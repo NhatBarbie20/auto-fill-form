@@ -961,12 +961,12 @@
         <!-- Queue State (Danh sách chờ khám) -->
         <div id="queueStateContainer" class="flex-1 flex flex-col gap-3 overflow-y-auto">
           
-          <!-- KPI Metrics Row -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0">
+          <!-- KPI Metrics Row (3 thẻ cốt lõi) -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 shrink-0">
             <div class="bg-surface-container-lowest border border-outline-variant p-3.5 rounded-xl shadow-xs flex items-center justify-between">
               <div>
                 <div class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Chờ Khám</div>
-                <div id="kpiQueueCount" class="text-2xl font-bold text-primary mt-0.5">4 <span class="text-xs text-on-surface-variant font-normal">BN</span></div>
+                <div id="kpiQueueCount" class="text-2xl font-bold text-primary mt-0.5">0 <span class="text-xs text-on-surface-variant font-normal">BN</span></div>
               </div>
               <div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-primary">
                 <span class="material-symbols-outlined" data-icon="hourglass_top">hourglass_top</span>
@@ -976,7 +976,7 @@
             <div class="bg-surface-container-lowest border border-outline-variant p-3.5 rounded-xl shadow-xs flex items-center justify-between">
               <div>
                 <div class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Đang Khám</div>
-                <div class="text-2xl font-bold text-primary-container mt-0.5">1 <span class="text-xs text-on-surface-variant font-normal">BN</span></div>
+                <div id="kpiQueueInProgress" class="text-2xl font-bold text-primary-container mt-0.5">0 <span class="text-xs text-on-surface-variant font-normal">BN</span></div>
               </div>
               <div class="w-9 h-9 rounded-lg bg-primary-fixed flex items-center justify-center text-primary">
                 <span class="material-symbols-outlined" data-icon="medical_information">medical_information</span>
@@ -986,20 +986,10 @@
             <div class="bg-surface-container-lowest border border-outline-variant p-3.5 rounded-xl shadow-xs flex items-center justify-between">
               <div>
                 <div class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Đã Hoàn Tất</div>
-                <div class="text-2xl font-bold text-on-surface mt-0.5">12 <span class="text-xs text-on-surface-variant font-normal">BN</span></div>
+                <div id="kpiQueueCompleted" class="text-2xl font-bold text-on-surface mt-0.5">0 <span class="text-xs text-on-surface-variant font-normal">BN</span></div>
               </div>
               <div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant">
                 <span class="material-symbols-outlined" data-icon="check_circle">check_circle</span>
-              </div>
-            </div>
-
-            <div class="bg-surface-container-lowest border border-outline-variant p-3.5 rounded-xl shadow-xs flex items-center justify-between">
-              <div>
-                <div class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Thời Gian TB / Ca</div>
-                <div class="text-2xl font-bold text-primary mt-0.5">8.5 <span class="text-xs text-on-surface-variant font-normal">phút</span></div>
-              </div>
-              <div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-primary">
-                <span class="material-symbols-outlined" data-icon="timer">timer</span>
               </div>
             </div>
           </div>
@@ -2634,26 +2624,30 @@
           <label class="font-bold text-on-surface block">Tìm kiếm bệnh nhân <span class="text-error">*</span></label>
           <div class="relative">
             <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-primary text-base">search</span>
-            <input id="inp_search_existing_pat" type="text" oninput="onSearchExistingPatient(this.value)" placeholder="Gõ tên bệnh nhân (vd: Lê Văn A), SĐT (0912...), Mã hồ sơ (BN-2026...)" class="w-full pl-9 pr-3 py-2 bg-surface-container-lowest rounded-lg border border-outline-variant text-xs font-medium focus:ring-1 focus:ring-primary focus:border-primary placeholder:text-outline"/>
+            <input id="inp_search_existing_pat" type="text" oninput="onSearchExistingPatient(this.value)" placeholder="Nhập tên, số điện thoại, mã bệnh nhân..." class="w-full pl-9 pr-3 py-2 bg-surface-container-lowest rounded-lg border border-outline-variant text-xs font-medium focus:ring-1 focus:ring-primary focus:border-primary placeholder:text-outline"/>
             
             <!-- Live Results Dropdown List -->
             <div id="existingPatientResultsDropdown" style="display: none;" class="absolute top-full left-0 right-0 mt-1 bg-surface-container-lowest border border-outline-variant rounded-xl shadow-xl max-h-52 overflow-y-auto z-30 divide-y divide-outline-variant"></div>
           </div>
-          <p class="text-[10px] text-on-surface-variant">Gợi ý: Nhập ít nhất 1 chữ cái hoặc số để tìm nhanh hồ sơ đã lưu</p>
+          <p class="text-[10px] text-on-surface-variant">Nhập ít nhất 1 ký tự để tìm kiếm</p>
         </div>
 
         <!-- Selected Patient Details Card (Auto-filled) -->
-        <div id="selectedPatientCard" style="display: none;" class="bg-surface-container-low p-3.5 rounded-xl border border-primary/40 space-y-2.5 animate-in fade-in duration-150">
+        <div id="selectedPatientCard" style="display: none;" class="bg-surface-container-low p-3.5 rounded-xl border border-primary/40 space-y-2 animate-in fade-in duration-150">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2.5">
               <span class="w-9 h-9 rounded-full bg-primary text-on-primary font-bold flex items-center justify-center text-sm shadow-2xs" id="selPatAvatar">BN</span>
               <div>
-                <div class="font-bold text-on-surface text-xs" id="selPatName">Lê Văn A</div>
-                <div class="text-[10px] text-on-surface-variant font-mono" id="selPatMeta">BN-2026-089 • 48 tuổi • Nam • 0912.345.678</div>
+                <div class="font-bold text-on-surface text-xs" id="selPatName">--</div>
+                <div class="text-[10px] text-on-surface-variant font-mono" id="selPatMeta">--</div>
               </div>
             </div>
-            <span class="text-[10px] bg-primary text-on-primary px-2.5 py-0.5 rounded-full font-bold shadow-2xs">Đã Chọn</span>
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] bg-primary text-on-primary px-2.5 py-0.5 rounded-full font-bold shadow-2xs">Đã chọn</span>
+              <button type="button" onclick="deselectExistingPatient()" class="text-[11px] text-primary hover:underline cursor-pointer">Đổi bệnh nhân</button>
+            </div>
           </div>
+          <div class="text-[10px] text-on-surface-variant border-t border-outline-variant/50 pt-1.5" id="selPatAllergy">Dị ứng: Không ghi nhận</div>
         </div>
 
         <!-- Encounter Specific Inputs -->
@@ -4016,17 +4010,57 @@
       if (!p) return;
 
       selectedExistingPatientCode = code;
-      document.getElementById('existingPatientResultsDropdown').style.display = 'none';
-      document.getElementById('inp_search_existing_pat').value = p.name;
+      const dropdown = document.getElementById('existingPatientResultsDropdown');
+      if (dropdown) dropdown.style.display = 'none';
+
+      const patName = p.name || p.patient_name || 'Bệnh nhân';
+      const inpSearch = document.getElementById('inp_search_existing_pat');
+      if (inpSearch) inpSearch.value = patName;
       
       const card = document.getElementById('selectedPatientCard');
-      document.getElementById('selPatAvatar').textContent = p.name.charAt(0);
-      document.getElementById('selPatName').textContent = p.name;
-      document.getElementById('selPatMeta').textContent = `${p.code} • ${p.age} • ${p.gender} • ${p.phone} (${p.city})`;
-      card.style.display = 'block';
+      const selAvatar = document.getElementById('selPatAvatar');
+      const selName = document.getElementById('selPatName');
+      const selMeta = document.getElementById('selPatMeta');
+      const selAllergy = document.getElementById('selPatAllergy');
+
+      if (selAvatar) selAvatar.textContent = patName.charAt(0);
+      if (selName) selName.textContent = patName;
+
+      const ageVal = p.age ?? p.patient_age;
+      const ageDisplay = ageVal ? (String(ageVal).includes('tuổi') ? String(ageVal) : `${ageVal} tuổi`) : '';
+      const codeVal = p.code || p.id || code;
+      const genderVal = p.gender || p.patient_gender || '';
+      const phoneVal = p.phone || p.patient_phone || '';
+      const cityVal = p.city || p.address || '';
+      const metaParts = [codeVal, ageDisplay, genderVal, phoneVal ? `SĐT: ${phoneVal}` : '', cityVal].filter(Boolean);
+      if (selMeta) selMeta.textContent = metaParts.join(' • ');
+
+      const allergyVal = p.allergy || p.allergies || p.patient_allergy || '';
+      if (selAllergy) {
+        if (allergyVal && allergyVal.toLowerCase() !== 'không có' && allergyVal.toLowerCase() !== 'không' && allergyVal.toLowerCase() !== 'none') {
+          selAllergy.textContent = `Dị ứng: ${allergyVal}`;
+          selAllergy.className = 'text-[10px] text-error font-bold border-t border-outline-variant/50 pt-1.5';
+        } else {
+          selAllergy.textContent = 'Dị ứng: Không ghi nhận';
+          selAllergy.className = 'text-[10px] text-on-surface-variant border-t border-outline-variant/50 pt-1.5';
+        }
+      }
+
+      if (card) card.style.display = 'block';
 
       if (p.reason) document.getElementById('inp_enc_reason').value = p.reason;
       if (p.fee) document.getElementById('inp_enc_fee').value = p.fee;
+    }
+
+    function deselectExistingPatient() {
+      selectedExistingPatientCode = null;
+      const card = document.getElementById('selectedPatientCard');
+      const inpSearch = document.getElementById('inp_search_existing_pat');
+      if (card) card.style.display = 'none';
+      if (inpSearch) {
+        inpSearch.value = '';
+        inpSearch.focus();
+      }
     }
 
     function submitExistingPatientEncounter(startImmediately = false) {
@@ -4221,7 +4255,7 @@
         <td class="px-4 py-3 text-center">
           <button onclick="openPatientExamHistory('${code}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary-fixed/60 hover:bg-primary text-primary hover:text-on-primary rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer group" title="Bấm để xem lịch sử khám, form bệnh án 19 trang, file ghi âm...">
             <span class="material-symbols-outlined text-sm group-hover:scale-110 transition-transform">history_edu</span>
-            <span>1 lần khám</span>
+            <span>0 lần khám</span>
             <span class="material-symbols-outlined text-xs">arrow_forward</span>
           </button>
         </td>

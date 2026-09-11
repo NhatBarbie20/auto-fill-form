@@ -107,6 +107,12 @@ class PainRecordRenderer {
       targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
+    // Tự động đóng modal Mục lục (Bottom Sheet) nếu đang mở trên Mobile
+    const mSheetTOC = document.getElementById('mSheetTOC');
+    if (mSheetTOC && mSheetTOC.classList.contains('show')) {
+      mSheetTOC.classList.remove('show');
+    }
+
     // Nếu đang ở chế độ Xem trước Bản in A4, cuộn iframe trực tiếp đến trang tương ứng
     const iframe = document.getElementById('previewA4Iframe') || document.getElementById('previewA4IframeMobile');
     if (iframe && iframe.contentWindow) {
@@ -2124,49 +2130,79 @@ class PainRecordRenderer {
       'patient_acceptance_yes': 'patient_agreed'
     };
 
+    const updatedPages = new Set();
+
     updates.forEach(up => {
       let rawId = (up.field_id || '').replace(/^(inp_|chk_)/, '');
       const cleanId = ALIAS_MAP[rawId] || rawId;
       const inputEl = document.getElementById(`inp_${cleanId}`) || document.getElementById(cleanId);
       const chkEl = document.getElementById(`chk_${cleanId}`) || document.getElementById(cleanId);
 
+      const markElementPage = (el) => {
+        if (!el) return;
+        const pageAttr = el.getAttribute('data-page');
+        if (pageAttr) {
+          updatedPages.add(parseInt(pageAttr, 10));
+        } else {
+          const section = el.closest('.page-block-container') || el.closest('[id^="page_section_"]');
+          if (section) {
+            const m = section.id.match(/\d+/);
+            if (m) updatedPages.add(parseInt(m[0], 10));
+          }
+        }
+      };
+
       if (up.type === 'checkbox' || typeof up.checked === 'boolean') {
         if (chkEl) {
           chkEl.checked = !!up.checked;
           this.triggerGlow(chkEl);
+          markElementPage(chkEl);
         }
       } else if (up.type === 'vas' || cleanId.startsWith('vas_')) {
         const val = up.value !== undefined ? parseInt(up.value) : (up.level !== undefined ? parseInt(up.level) : 0);
         this.selectVasLevel(cleanId, val);
+        updatedPages.add(5);
       } else if (cleanId.startsWith('p6_q')) {
         const qNum = parseInt(cleanId.replace('p6_q', ''));
         const val = parseInt(up.value !== undefined ? up.value : (up.level !== undefined ? up.level : 0));
         if (qNum >= 1 && qNum <= 7) {
           this.selectP6Option(qNum, val);
+          updatedPages.add(6);
         }
       } else if (cleanId === 'pain_scale_score' || cleanId === 'pain_scale') {
         this.selectPainScaleScore(up.value !== undefined ? up.value : up.level);
+        updatedPages.add(7);
       } else if (cleanId.startsWith('course_')) {
         const cNum = parseInt(cleanId.replace('course_', ''));
         if (cNum >= 1 && cNum <= 4) {
           this.selectPainCourse(cNum);
+          updatedPages.add(7);
         }
       } else if (up.type === 'beck_score' || up.group_id) {
         const grp = (up.group_id || cleanId.replace(/^(beck_group_|beck_)/, '')).toLowerCase();
         const scoreVal = parseInt(up.score !== undefined ? up.score : (up.value !== undefined ? up.value : (up.level !== undefined ? up.level : 0)));
         this.selectBeckOption(grp, scoreVal);
         const card = document.getElementById(`beck_card_${grp}`) || document.getElementById(`beck_group_card_${grp}`);
-        if (card) this.triggerGlow(card);
+        if (card) {
+          this.triggerGlow(card);
+          markElementPage(card);
+        }
+        updatedPages.add(grp <= 'g' ? 10 : 11);
       } else if (cleanId.startsWith('beck_group_') || (cleanId.startsWith('beck_') && cleanId.length === 6)) {
         const grp = cleanId.replace(/^(beck_group_|beck_)/, '').toLowerCase();
         const val = parseInt(up.value !== undefined ? up.value : (up.level !== undefined ? up.level : 0));
         this.selectBeckOption(grp, val);
         const card = document.getElementById(`beck_card_${grp}`) || document.getElementById(`beck_group_card_${grp}`);
-        if (card) this.triggerGlow(card);
+        if (card) {
+          this.triggerGlow(card);
+          markElementPage(card);
+        }
+        updatedPages.add(grp <= 'g' ? 10 : 11);
       } else {
         if (inputEl) {
           inputEl.value = up.value !== undefined ? up.value : (up.level !== undefined ? up.level : '');
           this.triggerGlow(inputEl);
+          markElementPage(inputEl);
         }
       }
     });
@@ -2174,6 +2210,21 @@ class PainRecordRenderer {
     this.calculateP6Score();
     this.calculateDN4Score();
     this.calculateBeckScore();
+
+    // Auto-scroll to the first page with updates
+    if (updatedPages.size > 0) {
+      const sortedPages = Array.from(updatedPages).filter(p => !isNaN(p) && p >= 1 && p <= 19).sort((a, b) => a - b);
+      if (sortedPages.length > 0) {
+        const firstPage = sortedPages[0];
+        // Switch to form mode if on A4 preview
+        if (typeof switchExamRightPaneMode === 'function') {
+          switchExamRightPaneMode('form');
+        }
+        setTimeout(() => {
+          this.scrollToPage(firstPage);
+        }, 100);
+      }
+    }
 
     if (typeof window.onFormChange === 'function') {
       window.onFormChange();
@@ -2282,7 +2333,7 @@ class PainRecordRenderer {
     this.clearAllFormData(false);
   }
 
-  autoFillFromEncounter(code, name, ageGender, allergy, bp, hr, reason, symptoms, spo2, temp, fee) {
+  autoFillFromEncounter(code, name, ageGender, allergy, bp, hr, reason, symptoms, spo2, temp, fee, nurse = '') {
     const updates = [];
     if (code) updates.push({ field_id: "pid", value: code, type: "text" });
     if (name) updates.push({ field_id: "patient_name", value: name, type: "text" });
@@ -2293,35 +2344,23 @@ class PainRecordRenderer {
       const parts = ageGender.split('•').map(s => s.trim());
       parts.forEach(p => {
         if (p.includes('tuổi')) {
-          updates.push({ field_id: "age", value: p.replace(/\D/g, ''), type: "text" });
+          const cleanAge = p.replace(/\D/g, '');
+          if (cleanAge) updates.push({ field_id: "age", value: cleanAge, type: "text" });
         } else if (p.toLowerCase() === 'nam' || p.toLowerCase() === 'nữ') {
           updates.push({ field_id: "gender", value: p, type: "text" });
         }
       });
     }
     
-    if (allergy) updates.push({ field_id: "allergies", value: allergy, type: "text" });
+    if (allergy && allergy !== 'Không' && allergy !== 'Không có') {
+      updates.push({ field_id: "allergies", value: allergy, type: "text" });
+    }
     
     const todayStr = new Date().toISOString().split('T')[0];
     updates.push({ field_id: "date_of_first_visit", value: todayStr, type: "text" });
     updates.push({ field_id: "physician_name", value: "BS. Nguyễn Minh Tuấn", type: "text" });
-    updates.push({ field_id: "nurse_name", value: "ĐD. Phạm Thị Hoa", type: "text" });
-    
-    // Page 3 defaults if symptoms present
-    if (reason && reason.toLowerCase().includes('tức ngực')) {
-      updates.push({ field_id: "primary_location", value: "Vùng trước ngực / Sau xương ức", type: "text" });
-      updates.push({ field_id: "crushed", checked: true, type: "checkbox" });
-      updates.push({ field_id: "continuous_pain", checked: true, type: "checkbox" });
-      updates.push({ field_id: "continuous_pain_min", value: "3", type: "text" });
-      updates.push({ field_id: "continuous_pain_max", value: "7", type: "text" });
-      updates.push({ field_id: "movement", checked: true, type: "checkbox" });
-    } else if (reason && reason.toLowerCase().includes('đau đầu')) {
-      updates.push({ field_id: "primary_location", value: "Vùng thái dương và trán", type: "text" });
-      updates.push({ field_id: "stabbing", checked: true, type: "checkbox" });
-      updates.push({ field_id: "pain_by_crisis", checked: true, type: "checkbox" });
-      updates.push({ field_id: "pain_by_crisis_min", value: "4", type: "text" });
-      updates.push({ field_id: "pain_by_crisis_max", value: "8", type: "text" });
-      updates.push({ field_id: "stress", checked: true, type: "checkbox" });
+    if (nurse) {
+      updates.push({ field_id: "nurse_name", value: nurse, type: "text" });
     }
 
     this.applyFormUpdates(updates);
@@ -2364,7 +2403,7 @@ class PainRecordRenderer {
 
     try {
       const currentData = this.collectCurrentFormData();
-      const res = await fetch('/api/pain-record/chat', {
+      const res = await fetch('/api/pain-record/extract', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

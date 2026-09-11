@@ -223,13 +223,21 @@ async function confirmFinalizeExam() {
       patName = (formData['inp_patient_name'] || formData['patient_name'] || activeCurrentPatientName || 'Bệnh Nhân Vãng Lai').trim();
       isNewPatient = true;
     } else {
-      patCode = (typeof activeCurrentPatientCode !== 'undefined' && activeCurrentPatientCode)
-        ? activeCurrentPatientCode
-        : (formData['inp_pid'] || 'NEW_PATIENT');
-      patName = (typeof activeCurrentPatientName !== 'undefined' && activeCurrentPatientName)
-        ? activeCurrentPatientName
-        : (formData['inp_patient_name'] || formData['patient_name'] || 'Bệnh Nhân').trim();
-      isNewPatient = (patCode === 'NEW_PATIENT');
+      const formPatName = (formData['inp_patient_name'] || formData['patient_name'] || '').trim();
+      const currentPatName = (typeof activeCurrentPatientName !== 'undefined' && activeCurrentPatientName) ? activeCurrentPatientName.trim() : '';
+
+      if (formPatName && currentPatName && formPatName.toLowerCase() !== currentPatName.toLowerCase()) {
+        // Tên trên form đã bị sửa thành người khác -> Tách thành bệnh nhân mới để tránh làm sai lệch hồ sơ cũ
+        patCode = 'NEW_PATIENT';
+        patName = formPatName;
+        isNewPatient = true;
+      } else {
+        patCode = (typeof activeCurrentPatientCode !== 'undefined' && activeCurrentPatientCode)
+          ? activeCurrentPatientCode
+          : (formData['inp_pid'] || 'NEW_PATIENT');
+        patName = formPatName || currentPatName || 'Bệnh Nhân';
+        isNewPatient = (patCode === 'NEW_PATIENT');
+      }
     }
     patCode = String(patCode);
 

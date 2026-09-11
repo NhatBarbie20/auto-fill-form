@@ -26,9 +26,9 @@ class UpdateQueueStatusRequest(BaseModel):
 
 
 @router.get("/", summary="Danh sách bệnh nhân trong Hàng Đợi khám hôm nay")
-async def list_queue():
+async def list_queue(today_only: bool = True):
     """Lấy danh sách hàng đợi cùng số liệu KPI thời gian thực từ CSDL."""
-    items = get_queue_items()
+    items = get_queue_items(today_only=today_only)
 
     waiting_count = sum(1 for i in items if i.get("status") == "waiting")
     in_progress_count = sum(1 for i in items if i.get("status") == "in_progress")
@@ -38,8 +38,7 @@ async def list_queue():
         "kpi": {
             "waiting": waiting_count,
             "in_progress": in_progress_count,
-            "completed": completed_count,
-            "avg_time": "8.5"
+            "completed": completed_count
         },
         "items": items
     }

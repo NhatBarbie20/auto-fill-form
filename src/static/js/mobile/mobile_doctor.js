@@ -89,13 +89,15 @@ class MobileDoctorApp {
       const res = await fetch('/api/v1/queue/');
       if (res.ok) {
         const data = await res.json();
-        const items = data.items || data;
-        if (Array.isArray(items) && items.length > 0) {
-          this.queueData = items;
-          this.renderQueueCards(items);
+        const items = Array.isArray(data.items) ? data.items : (Array.isArray(data) ? data : []);
+        this.queueData = items;
+        this.renderQueueCards(items);
+        if (data.kpi) {
+          this.updateKPIsFromBackend(data.kpi);
+        } else {
           this.updateKPIs(items);
-          return;
         }
+        return;
       }
     } catch (e) {
       console.warn('[Mobile] Khong the lay du lieu queue tu server, dung mock:', e);
@@ -142,17 +144,30 @@ class MobileDoctorApp {
     if (!listEl) return;
 
     listEl.innerHTML = '';
+    if (!items || items.length === 0) {
+      listEl.innerHTML = `
+        <div class="m-empty-state" style="padding: 32px 16px; text-align: center; color: var(--color-on-surface-variant, #6b7280);">
+          <div style="font-size: 24px; margin-bottom: 8px;">⏳</div>
+          <div style="font-weight: 600; font-size: 13px;">Hiện tại không có bệnh nhân nào trong hàng đợi.</div>
+        </div>
+      `;
+      return;
+    }
+
     items.forEach(item => {
       const name = item.patient_name || item.name || "Bệnh nhân";
-      const age = item.age || 45;
-      const gender = item.gender || "Nam";
-      const code = item.medical_record_code || item.patient_code || "BN-2026";
-      const reason = item.reason || item.chief_complaint || "Khám đau";
+      const age = item.patient_age ?? item.age ?? null;
+      const ageStr = age ? `${age} tuổi` : 'Chưa rõ tuổi';
+      const gender = item.patient_gender || item.gender || "";
+      const code = item.patient_id || item.code || item.medical_record_code || item.patient_code || "";
+      const reason = item.reason || item.chief_complaint || "Khám tổng quát";
       const status = item.status || "waiting";
       
       const tagText = status === 'in_progress' ? 'Đang khám' : status === 'completed' ? 'Đã xong' : 'Chờ khám';
       const tagClass = status === 'in_progress' ? 'm-tag-progress' : status === 'completed' ? 'm-tag-done' : 'm-tag-waiting';
       const timeStr = item.wait_time || "Vừa tiếp nhận";
+
+      const subMeta = [ageStr, gender, code].filter(Boolean).join(' • ');
 
       const card = document.createElement('div');
       card.className = 'm-pat-card';
@@ -162,7 +177,7 @@ class MobileDoctorApp {
           <span class="m-pat-name">${name}</span>
           <span class="m-pat-tag ${tagClass}">${tagText}</span>
         </div>
-        <div class="m-pat-sub">${age} tuổi • ${gender} • ${code}</div>
+        <div class="m-pat-sub">${subMeta || 'Chưa cập nhật'}</div>
         <div class="m-pat-desc">${reason}</div>
         <div class="m-pat-foot">
           <span class="m-pat-time">${timeStr}</span>
@@ -173,17 +188,21 @@ class MobileDoctorApp {
     });
   }
 
+  updateKPIsFromBackend(kpi) {
+    if (!kpi) return;
+    const kpiW = document.getElementById('kpiWait');
+    const kpiP = document.getElementById('kpiProg');
+    const kpiC = document.getElementById('kpiComp');
+    if (kpiW) kpiW.textContent = kpi.waiting ?? 0;
+    if (kpiP) kpiP.textContent = kpi.in_progress ?? 0;
+    if (kpiC) kpiC.textContent = kpi.completed ?? 0;
+  }
+
   updateKPIs(items) {
     const waiting = items.filter(i => (i.status || 'waiting') === 'waiting').length;
     const progress = items.filter(i => i.status === 'in_progress').length;
     const completed = items.filter(i => i.status === 'completed').length;
-    
-    const kpiW = document.getElementById('kpiWait');
-    const kpiP = document.getElementById('kpiProg');
-    const kpiC = document.getElementById('kpiComp');
-    if (kpiW) kpiW.textContent = waiting;
-    if (kpiP) kpiP.textContent = progress;
-    if (kpiC) kpiC.textContent = completed;
+    this.updateKPIsFromBackend({ waiting, in_progress: progress, completed });
   }
 
   filterQueue(query) {
@@ -215,11 +234,9 @@ class MobileDoctorApp {
   // Quick Action 1: Khám Ngay (Dữ liệu để trống)
   startBlankExamNow() {
     const blankPat = {
-      patient_name: "Khám Nhanh",
-      age: 40,
-      gender: "Nam",
-      medical_record_code: "CK-" + Date.now().toString().slice(-4),
-      reason: "Khám bệnh nhanh"
+      patient_name: "Khám nhanh",
+      medical_record_code: "KN-" + Date.now().toString().slice(-6),
+      reason: "Khám tổng quát / vãng lai"
     };
     this.openStudio(blankPat, true);
     this.toast('Đã mở buồng khám.');
@@ -280,7 +297,7 @@ class MobileDoctorApp {
         <div>
           <b>${p.name || p.patient_name}</b> 
           <span style="font-size: 10.5px; color: var(--text-muted);">${p.code || p.id}</span>
-          <div style="font-size: 10px; color: var(--text-sub);">${p.phone || 'Không có SĐT'} • ${p.age || 40}t • ${p.gender || 'Nam'}</div>
+          <div style="font-size: 10px; color: var(--text-sub);">${p.phone || 'Không có SĐT'}${p.age ? ` • ${p.age}t` : ''}${p.gender ? ` • ${p.gender}` : ''}</div>
         </div>
         <button class="m-btn-outline" style="height: 24px; padding: 0 8px; font-size: 10.5px;">Chọn</button>
       `;
@@ -294,15 +311,53 @@ class MobileDoctorApp {
     this.selectedOldPatient = p;
     const dropdown = document.getElementById('mOldPatDropdown');
     const selBox = document.getElementById('mOldPatSelectedBox');
-    const selName = document.getElementById('mOldPatSelName');
-    const selMeta = document.getElementById('mOldPatSelMeta');
+    const selName = document.getElementById('mOldPatSelName') || document.getElementById('mOldPatSelectedName');
+    const selCode = document.getElementById('mOldPatSelCode') || document.getElementById('mOldPatSelectedCode');
+    const selMeta = document.getElementById('mOldPatSelMeta') || document.getElementById('mOldPatSelectedMeta');
+    const selAllergy = document.getElementById('mOldPatSelAllergy') || document.getElementById('mOldPatSelectedAllergy');
+    const inpSearch = document.getElementById('mOldPatSearch');
     const inpReason = document.getElementById('mOldPatReason');
 
     if (dropdown) dropdown.classList.add('hidden');
-    if (selName) selName.textContent = p.name || p.patient_name;
-    if (selMeta) selMeta.textContent = `${p.age || 40} tuổi • ${p.gender || 'Nam'} • SĐT: ${p.phone || 'Chưa cập nhật'}`;
+    const patName = p.name || p.patient_name || 'Bệnh nhân';
+    if (inpSearch) inpSearch.value = patName;
+    if (selName) selName.textContent = patName;
+    if (selCode) selCode.textContent = `Mã BN: ${p.code || p.id || 'Chưa cấp'}`;
+
+    const ageVal = p.age ?? p.patient_age;
+    const ageText = ageVal ? (String(ageVal).includes('tuổi') ? String(ageVal) : `${ageVal} tuổi`) : '';
+    const genderText = p.gender || p.patient_gender || '';
+    const phoneText = p.phone || p.patient_phone || '';
+    const cityText = p.city || p.address || '';
+    const metaParts = [ageText, genderText, phoneText ? `SĐT: ${phoneText}` : '', cityText].filter(Boolean);
+    if (selMeta) selMeta.textContent = metaParts.length > 0 ? metaParts.join(' • ') : 'Chưa có thông tin phụ';
+
+    const allergyVal = p.allergies || p.allergy || p.patient_allergy || '';
+    if (selAllergy) {
+      if (allergyVal && allergyVal.toLowerCase() !== 'không có' && allergyVal.toLowerCase() !== 'không' && allergyVal.toLowerCase() !== 'none') {
+        selAllergy.textContent = `Dị ứng: ${allergyVal}`;
+        selAllergy.style.color = '#b91c1c';
+        selAllergy.style.fontWeight = '600';
+      } else {
+        selAllergy.textContent = 'Dị ứng: Không ghi nhận';
+        selAllergy.style.color = 'var(--text-sub)';
+        selAllergy.style.fontWeight = 'normal';
+      }
+    }
+
     if (selBox) selBox.classList.remove('hidden');
     if (inpReason) inpReason.value = p.reason || 'Tái khám định kỳ';
+  }
+
+  deselectOldPatient() {
+    this.selectedOldPatient = null;
+    const selBox = document.getElementById('mOldPatSelectedBox');
+    const inpSearch = document.getElementById('mOldPatSearch');
+    if (selBox) selBox.classList.add('hidden');
+    if (inpSearch) {
+      inpSearch.value = '';
+      inpSearch.focus();
+    }
   }
 
   async submitOldPatient(startNow = true) {
@@ -316,14 +371,26 @@ class MobileDoctorApp {
 
     if (startNow) {
       this.closeModalOldPatient();
-      this.startExamForPatient(p.name || p.patient_name, p.age || 40, p.gender || 'Nam', reason);
+      const patientObj = {
+        patient_name: p.name || p.patient_name || '',
+        patient_age: p.age || p.patient_age || null,
+        patient_gender: p.gender || p.patient_gender || '',
+        patient_id: p.code || p.id || p.patient_id || '',
+        patient_phone: p.phone || p.patient_phone || '',
+        patient_allergy: p.allergies || p.patient_allergy || '',
+        patient_city: p.city || p.address || '',
+        reason: reason
+      };
+      this.openStudio(patientObj);
     } else {
       const queueItem = {
         id: Date.now(),
-        patient_name: p.name || p.patient_name,
-        age: p.age || 40,
-        gender: p.gender || 'Nam',
-        medical_record_code: p.code || p.id || 'BN-2026',
+        patient_name: p.name || p.patient_name || 'Bệnh nhân',
+        patient_age: p.age || p.patient_age || null,
+        patient_gender: p.gender || p.patient_gender || '',
+        patient_id: p.code || p.id || p.patient_id || '',
+        patient_phone: p.phone || p.patient_phone || '',
+        patient_allergy: p.allergies || p.patient_allergy || '',
         reason: reason,
         status: 'waiting',
         wait_time: 'Vừa tiếp nhận'
@@ -519,7 +586,16 @@ class MobileDoctorApp {
       } catch (e) {}
 
     } else if (action === 'exam_now') {
-      this.startExamForPatient(name, age, gender, reason);
+      this.openStudio({
+        patient_name: name,
+        patient_age: age,
+        patient_gender: gender,
+        patient_id: newCode,
+        patient_phone: phone,
+        patient_allergy: allergies,
+        patient_city: address,
+        reason: reason
+      });
     }
   }
 
@@ -575,11 +651,10 @@ class MobileDoctorApp {
         <div class="m-pat-desc" style="font-size: 11px; color: ${hasAllergy ? '#dc2626' : '#475569'};">
           Tiền sử dị ứng: ${allergies}
         </div>
-        <div class="m-pat-foot">
-          <span class="m-pat-time">Đã khám ${p.visits || 1} lần</span>
+          <span class="m-pat-time">Đã khám ${(p.encounters_count !== undefined && p.encounters_count !== null) ? Number(p.encounters_count) : 0} lần</span>
           <div style="display: flex; gap: 6px;">
             <button class="m-btn-outline" onclick="mobileApp.viewPatientProfile('${p.id || code}')">Hồ sơ</button>
-            <button class="m-btn-exam" onclick="mobileApp.startExamForPatient('${name}', ${age}, '${gender}', 'Tái khám định kỳ')">Khám</button>
+            <button class="m-btn-exam" onclick="mobileApp.openStudio(${JSON.stringify({ patient_name: name, patient_age: age, patient_gender: gender, patient_id: p.id || code, patient_phone: phone, patient_allergy: allergies, patient_city: p.city || p.address || '', reason: 'Tái khám định kỳ' }).replace(/"/g, '&quot;')})">Khám</button>
           </div>
         </div>
       `;
@@ -664,7 +739,16 @@ class MobileDoctorApp {
     if (btnExam) {
       btnExam.onclick = () => {
         this.closePatientProfile();
-        this.startExamForPatient(p.name || p.patient_name, p.age || 40, p.gender || 'Nam', 'Khám từ hồ sơ');
+        this.openStudio({
+          patient_name: p.name || p.patient_name || 'Bệnh nhân',
+          patient_age: p.age || p.patient_age || null,
+          patient_gender: p.gender || p.patient_gender || '',
+          patient_id: p.code || p.id || p.patient_id || '',
+          patient_phone: p.phone || p.patient_phone || '',
+          patient_allergy: p.allergies || p.patient_allergy || '',
+          patient_city: p.city || p.address || '',
+          reason: 'Khám từ hồ sơ'
+        });
       };
     }
 
@@ -733,7 +817,7 @@ class MobileDoctorApp {
           <span class="m-pat-time">${spec}</span>
           <div style="display: flex; gap: 6px;">
             ${!isCancelled ? `<button class="m-btn-outline" onclick="mobileApp.cancelAppointment('${apt.id}')">Hủy</button>` : ''}
-            <button class="m-btn-exam" onclick="mobileApp.startExamForPatient('${name}', 45, 'Nam', '${reason}')">Khám</button>
+            <button class="m-btn-exam" onclick="mobileApp.openStudio(${JSON.stringify({ patient_name: name, patient_age: apt.patient_age || apt.age || null, patient_gender: apt.patient_gender || apt.gender || '', patient_id: apt.patient_id || '', patient_phone: apt.patient_phone || '', patient_city: apt.patient_city || '', reason: reason }).replace(/"/g, '&quot;')})">Khám</button>
           </div>
         </div>
       `;
@@ -994,13 +1078,19 @@ class MobileDoctorApp {
     if (sheet) sheet.classList.remove('show');
   }
 
-  startExamForPatient(name, age, gender, reason) {
-    const patientObj = {
-      patient_name: name,
-      age: age,
-      gender: gender,
-      reason: reason
-    };
+  startExamForPatient(name, age, gender, reason, extra = {}) {
+    let patientObj;
+    if (typeof name === 'object' && name !== null) {
+      patientObj = name;
+    } else {
+      patientObj = {
+        patient_name: name,
+        patient_age: age,
+        patient_gender: gender,
+        reason: reason,
+        ...extra
+      };
+    }
     this.openStudio(patientObj);
   }
 
@@ -1012,16 +1102,32 @@ class MobileDoctorApp {
     this.recordedAudioPath = null;
     this.recordedAudioDuration = null;
 
-    const patCode = String((patient && (patient.patient_id || patient.code || patient.medical_record_code || patient.id)) || 'BN-2026-0089');
+    // Reset sạch form dữ liệu 19 trang để chống rò rỉ dữ liệu giữa các ca khám
+    if (window.painRecordApp && typeof window.painRecordApp.clearAllFormData === 'function') {
+      window.painRecordApp.clearAllFormData(true);
+    }
+
+    if (patient && patient.id && !isBlank) {
+      fetch(`/api/v1/queue/${patient.id}/status`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'in_progress' })
+      }).then(() => {
+        patient.status = 'in_progress';
+        this.updateKPIs(this.queueData);
+      }).catch(e => console.warn('[Mobile] Queue status update error:', e));
+    }
+
+    const name = isBlank ? "Khám Nhanh" : (patient.patient_name || patient.name || "Bệnh nhân");
+    const age = patient.patient_age ?? patient.age ?? null;
+    const gender = patient.patient_gender || patient.gender || "";
+    const patCode = String((patient && (patient.patient_id || patient.code || patient.medical_record_code || patient.id)) || (isBlank ? `KN-${Date.now().toString().slice(-6)}` : ''));
     this.currentEncounterId = patient.encounter_id || `EMR-${String(patCode).replace(/[^0-9]/g, '') || '2026'}-${Date.now() % 100000}`;
+    const reason = isBlank ? "Khám tổng quát / vãng lai" : (patient.reason || patient.chief_complaint || "");
 
-    const name = isBlank ? "Khám Nhanh" : (patient.patient_name || patient.name || "Lê Văn An");
-    const age = patient.age || 40;
-    const gender = patient.gender || "Nam";
-    const reason = isBlank ? "Chờ nhập lý do khám" : (patient.reason || patient.chief_complaint || "Đau nhức");
-
-    document.getElementById('mStudioName').textContent = isBlank ? name : `${name} • ${age} tuổi • ${gender}`;
-    document.getElementById('mStudioSub').textContent = reason;
+    const ageGenderMeta = [age ? `${age} tuổi` : '', gender].filter(Boolean).join(' • ');
+    document.getElementById('mStudioName').textContent = isBlank ? name : (ageGenderMeta ? `${name} • ${ageGenderMeta}` : name);
+    document.getElementById('mStudioSub').textContent = reason || "Khám bệnh";
 
     // Reset transcript feed: show clean initial empty state
     const feed = document.getElementById('mTranscriptFeed');
@@ -1055,17 +1161,19 @@ class MobileDoctorApp {
       const pPho = document.getElementById('inp_mobile_phone');
       const pAdd = document.getElementById('inp_address');
       const pAll = document.getElementById('inp_allergies');
+      const pDate = document.getElementById('inp_date_of_first_visit');
 
       if (pPhys && !pPhys.value) pPhys.value = 'BS. Nguyễn Minh Tuấn';
-      if (pName) pName.value = isBlank ? '' : name;
-      if (pPid) pPid.value = isBlank ? '' : (patient.medical_record_code || patient.code || patient.id || 'BN-2026-0089');
-      if (pDob) pDob.value = isBlank ? '' : `${new Date().getFullYear() - age}`;
-      if (pAge) pAge.value = isBlank ? '' : age;
-      if (pGen) pGen.value = gender;
+      if (pDate && !pDate.value) pDate.value = new Date().toISOString().split('T')[0];
+      if (pName) pName.value = isBlank ? '' : (patient.patient_name || patient.name || '');
+      if (pPid) pPid.value = isBlank ? '' : patCode;
+      if (pDob) pDob.value = (isBlank || !age) ? '' : `${new Date().getFullYear() - Number(age)}`;
+      if (pAge) pAge.value = (isBlank || !age) ? '' : String(age);
+      if (pGen) pGen.value = gender || 'Nam';
       if (pSyn) pSyn.value = isBlank ? '' : reason;
-      if (pPho) pPho.value = isBlank ? '' : (patient.phone || '');
-      if (pAdd) pAdd.value = isBlank ? '' : (patient.address || '');
-      if (pAll) pAll.value = isBlank ? '' : (patient.allergies || 'Không');
+      if (pPho) pPho.value = isBlank ? '' : (patient.patient_phone || patient.phone || '');
+      if (pAdd) pAdd.value = isBlank ? '' : (patient.patient_city || patient.address || '');
+      if (pAll) pAll.value = isBlank ? '' : (patient.patient_allergy || patient.allergies || '');
     }, 120);
 
     // Hide other views, show studio
@@ -1163,6 +1271,8 @@ class MobileDoctorApp {
     document.querySelectorAll('.m-bottom-nav .m-nav-item').forEach(b => b.classList.remove('active'));
     const btnQueue = document.querySelector('.m-bottom-nav .m-nav-item:first-child');
     if (btnQueue) btnQueue.classList.add('active');
+
+    this.loadQueueData();
   }
 
   switchStudioTab(tab) {
@@ -1365,13 +1475,13 @@ class MobileDoctorApp {
 
     // Offline Fallback View: Đầy đủ 19 trang Bệnh án chuẩn Vinmec
     const p = this.currentPatient || {};
-    const pName = formData.patient_name || p.patient_name || p.name || "Lê Văn An";
-    const pAge = formData.age || p.age || 48;
-    const pGen = formData.gender || p.gender || "Nam";
-    const pReason = formData.main_syndrome || p.reason || "Đau khớp gối phải dữ dội";
-    const pVas = formData.vas_now !== undefined ? `${formData.vas_now} / 10` : "7 / 10";
-    const pAll = formData.allergies || p.allergies || "Không";
-    const pCode = p.medical_record_code || 'BA-2026-0089';
+    const pName = formData.patient_name || p.patient_name || p.name || "Bệnh nhân";
+    const pAge = formData.age || p.patient_age || p.age || "";
+    const pGen = formData.gender || p.patient_gender || p.gender || "";
+    const pReason = formData.main_syndrome || p.reason || "Khám bệnh";
+    const pVas = formData.vas_now !== undefined ? `${formData.vas_now} / 10` : "-- / 10";
+    const pAll = formData.allergies || p.patient_allergy || p.allergies || "Chưa ghi nhận";
+    const pCode = p.patient_id || p.medical_record_code || p.code || "";
 
     iframe.srcdoc = `
       <!DOCTYPE html>
@@ -2120,13 +2230,36 @@ class MobileDoctorApp {
     }
   }
 
-  resetForm() {
-    if (confirm('Bạn có chắc chắn muốn xóa trắng toàn bộ dữ liệu 19 trang bệnh án?')) {
-      if (window.painRecordApp) {
-        window.painRecordApp.renderAllPages();
+  promptResetForm() {
+    const modal = document.getElementById('mModalConfirmReset');
+    if (modal) {
+      modal.classList.add('show');
+    } else {
+      if (confirm('Dữ liệu đã nhập trên 19 trang bệnh án sẽ bị xóa. Bạn có chắc chắn muốn xóa trắng để nhập mới?')) {
+        this.confirmResetForm();
       }
-      this.toast('Đã tạo mới biểu mẫu.');
     }
+  }
+
+  cancelResetForm() {
+    this.closeConfirmResetModal();
+  }
+
+  closeConfirmResetModal() {
+    const modal = document.getElementById('mModalConfirmReset');
+    if (modal) modal.classList.remove('show');
+  }
+
+  confirmResetForm() {
+    this.closeConfirmResetModal();
+    if (window.painRecordApp && typeof window.painRecordApp.clearAllFormData === 'function') {
+      window.painRecordApp.clearAllFormData(false);
+    }
+    this.toast('Đã xóa trắng toàn bộ dữ liệu 19 trang.');
+  }
+
+  resetForm() {
+    this.promptResetForm();
   }
 
   async saveForm() {
@@ -2152,11 +2285,11 @@ class MobileDoctorApp {
     }
   }
 
-  // Finalize Examination Modal
+    // Finalize Examination Modal
   openFinalizeModal() {
     const finPat = document.getElementById('mFinPatName');
     if (finPat && this.currentPatient) {
-      finPat.textContent = this.currentPatient.patient_name || this.currentPatient.name || "Lê Văn An";
+      finPat.textContent = this.currentPatient.patient_name || this.currentPatient.name || "Bệnh nhân";
     }
     const modal = document.getElementById('mSheetFinalize');
     if (modal) modal.classList.add('show');
@@ -2171,8 +2304,19 @@ class MobileDoctorApp {
     this.closeFinalizeModal();
     const p = this.currentPatient || {};
     const formData = window.painRecordApp ? window.painRecordApp.collectCurrentFormData() : {};
-    const name = formData.patient_name || p.patient_name || p.name || "Lê Văn An";
-    const patCode = String(p.patient_id || p.code || p.medical_record_code || p.id || 'BN-2026-0089');
+    const formName = (formData.inp_patient_name || formData.patient_name || '').trim();
+    const origName = (p.patient_name || p.name || '').trim();
+
+    let isNewPatient = false;
+    let patCode = String(p.patient_id || p.code || p.medical_record_code || p.id || ('KN-' + Date.now().toString().slice(-6)));
+    let name = formName || origName || "Bệnh nhân";
+
+    if (formName && origName && formName.toLowerCase() !== origName.toLowerCase()) {
+      isNewPatient = true;
+      patCode = 'NEW_PATIENT';
+      name = formName;
+    }
+
     const encId = this.currentEncounterId || `EMR-${String(patCode).replace(/[^0-9]/g, '') || '2026'}-${Date.now() % 100000}`;
     const diag = formData.main_syndrome || p.reason || "Đau nhức cơ xương khớp";
     const icd = formData.inp_icd10 || formData.icd10 || "M17.1";
@@ -2213,7 +2357,7 @@ class MobileDoctorApp {
         body: JSON.stringify({
           patient_id: patCode,
           patient_name: name,
-          is_new_patient: false,
+          is_new_patient: isNewPatient,
           doctor_name: 'BS. Nguyễn Minh Tuấn',
           diagnosis: diag,
           icd10: icd,

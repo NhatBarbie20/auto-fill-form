@@ -49,6 +49,7 @@ async def check_llm_providers():
     """Kiểm tra API Key của Google Gemini, Groq, OpenAI."""
     return llm_service.check_all_providers()
 
+@router.post("/chat", summary="AI Chat Lâm Sàng & Tự Động Điền 19 Trang (Alias)")
 @router.post("/extract", summary="AI Trích Xuất Y Khoa & Tự Động Điền 19 Trang")
 async def extract_pain_record_fields(req: ExtractRequest):
     """Gửi hội thoại tới LLM hoặc Bộ Quy Tắc Fallback để bóc tách các trường form 19 trang."""

@@ -26,8 +26,7 @@ function renderPatientsTable(patients) {
     const bp = vitals.bp || '120/80';
     const hr = vitals.hr || '78';
     const spo2 = vitals.spo2 || '98 %';
-    const temp = vitals.temp || '36.8 °C';
-    const encountersCount = p.encounters_count || 1;
+    const encountersCount = (p.encounters_count !== undefined && p.encounters_count !== null) ? Number(p.encounters_count) : 0;
 
     return `
       <tr class="hover:bg-surface-container-low transition-colors" data-gender="${p.gender}" data-allergy="${hasAllergy ? 'yes' : 'no'}">

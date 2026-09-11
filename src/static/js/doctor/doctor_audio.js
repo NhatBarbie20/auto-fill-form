@@ -477,8 +477,12 @@ window.hideFloatingFillingStatus = hideFloatingFillingStatus;
         const ind = document.getElementById('liveProcessingIndicator');
         if (ind) ind.style.display = 'none';
 
-        if (data.updates && data.updates.length > 0 && typeof painRecordApp !== 'undefined') {
-          painRecordApp.applyFormUpdates(data.updates);
+        const appInstance = window.painRecordApp || (typeof painRecordApp !== 'undefined' ? painRecordApp : null);
+        if (data.updates && data.updates.length > 0 && appInstance) {
+          if (typeof switchExamRightPaneMode === 'function') {
+            switchExamRightPaneMode('form');
+          }
+          appInstance.applyFormUpdates(data.updates);
         }
 
         const countText = (data.updates && data.updates.length > 0)
@@ -872,8 +876,12 @@ async function processStandardPipeline(file) {
       const extractData = await extractRes.json();
       const updates = extractData.updates || [];
 
-      if (updates.length > 0 && typeof painRecordApp !== 'undefined') {
-        painRecordApp.applyFormUpdates(updates);
+      const appInstance = window.painRecordApp || (typeof painRecordApp !== 'undefined' ? painRecordApp : null);
+      if (updates.length > 0 && appInstance) {
+        if (typeof switchExamRightPaneMode === 'function') {
+          switchExamRightPaneMode('form');
+        }
+        appInstance.applyFormUpdates(updates);
 
         // Nhận diện nếu có tên bệnh nhân được trích xuất
         const nameUp = updates.find(u => (u.field_id || '').replace(/^(inp_|chk_)/, '') === 'patient_name');
@@ -882,7 +890,7 @@ async function processStandardPipeline(file) {
         }
 
         hideFloatingFillingStatus(`Đã điền xong ${updates.length} thông tin!`);
-        showToast(`Đã tự động điền ${updates.length} trường vào 19 trang bệnh án.`);
+        showToast(`✨ Đã tự động điền ${updates.length} trường vào 19 trang bệnh án.`);
       } else {
         hideFloatingFillingStatus('Đã phân tích xong cuộc trò chuyện!');
         showToast('Đã phân tích xong cuộc trò chuyện.');

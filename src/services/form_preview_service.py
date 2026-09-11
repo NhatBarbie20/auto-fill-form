@@ -88,6 +88,9 @@ def render_schema_to_html(schema: Dict[str, Any], filled_data: Optional[Dict[str
         "neuro_medullar": ["central_medullary", "chk_central_medullary"],
         "neuro_supra_medullar": ["central_brain", "chk_central_brain"],
         "patient_acceptance_yes": ["patient_agreed", "chk_patient_agreed", "patient_acceptance"],
+        "under_antiplatelet": ["antiplatelet_medications", "inp_under_antiplatelet"],
+        "doctor_signature_date": ["signature_date", "inp_doctor_signature_date", "inp_signature_date"],
+        "doctor_sign_name": ["doctor_signature", "inp_doctor_sign_name", "doctor_name"],
     }
 
     def val(k: str, default: str = "") -> str:
@@ -777,7 +780,8 @@ def render_schema_to_html(schema: Dict[str, Any], filled_data: Optional[Dict[str
             </div>
             {dot_row("Lý do điều trị", "Reason of this treatment", "anticoagulant_reason")}
 
-            <div style="margin-top:6px;"><strong>Bạn có đang dùng thuốc chống ngưng tập tiểu cầu không?/ <em>Are you under anti platelet?</em></strong></div>
+            <div style="margin-top:6px;"><strong>Bạn có đang dùng thuốc chống ngưng tập tiểu cầu không?</strong></div>
+            {dot_row("Are you under anti platelet?", "", "under_antiplatelet", is_bold_lbl=False)}
             <div class="flex-row-dots">
                 {dot_row("Thuốc", "Medication", "antiplatelet_name", 48)}
                 {dot_row("Liều dùng", "Dosage", "antiplatelet_dosage", 48)}
@@ -1522,6 +1526,11 @@ def render_schema_to_html(schema: Dict[str, Any], filled_data: Optional[Dict[str
             <div style="margin-top:15px; font-weight:bold; display:flex; justify-content:space-between;">
                 <span>Người bệnh đồng ý/ <em>Patient acceptance:</em></span>
                 <span>{chk('patient_acceptance_yes')} Có/ <em>Yes</em> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; {chk('patient_acceptance_no')} Không/ <em>No</em></span>
+            </div>
+
+            <div class="flex-row-dots" style="margin-top:15px;">
+                {dot_row("Ngày ký", "Date", "doctor_signature_date", 48)}
+                {dot_row("Bác sỹ điều trị ký tên", "Doctor signature", "doctor_sign_name", 48)}
             </div>
             """
 

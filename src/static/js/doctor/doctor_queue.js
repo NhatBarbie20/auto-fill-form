@@ -2,13 +2,24 @@
  * Doctor Portal - Queue & Patient Intake Management (Dynamic SQLite Sync)
  */
 
+function updateQueueKPIs(kpi) {
+  if (!kpi) return;
+  const kpiWaiting = document.getElementById('kpiQueueCount');
+  const kpiInProgress = document.getElementById('kpiQueueInProgress');
+  const kpiCompleted = document.getElementById('kpiQueueCompleted');
+
+  if (kpiWaiting) kpiWaiting.innerHTML = `${kpi.waiting ?? 0} <span class="text-xs text-on-surface-variant font-normal">BN</span>`;
+  if (kpiInProgress) kpiInProgress.innerHTML = `${kpi.in_progress ?? 0} <span class="text-xs text-on-surface-variant font-normal">BN</span>`;
+  if (kpiCompleted) kpiCompleted.innerHTML = `${kpi.completed ?? 0} <span class="text-xs text-on-surface-variant font-normal">BN</span>`;
+}
+window.updateQueueKPIs = updateQueueKPIs;
+
 function renderQueueTable(items, kpi) {
   const tbody = document.getElementById('queueTableBody');
   if (!tbody) return;
 
   if (kpi) {
-    const kpiQueue = document.getElementById('kpiQueueCount');
-    if (kpiQueue) kpiQueue.innerHTML = `${kpi.waiting} <span class="text-xs text-on-surface-variant font-normal">BN</span>`;
+    updateQueueKPIs(kpi);
   }
 
   if (!items || items.length === 0) {
@@ -37,15 +48,15 @@ function renderQueueTable(items, kpi) {
   tbody.innerHTML = sortedItems.map((item, idx) => {
     const stt = item.queue_order < 10 ? `0${item.queue_order}` : item.queue_order;
     const patName = item.patient_name || 'Bệnh Nhân';
-    const patAge = item.patient_age ? `${item.patient_age} tuổi` : '40 tuổi';
-    const patGender = item.patient_gender || 'Nam';
+    const patAge = item.patient_age ? `${item.patient_age} tuổi` : '';
+    const patGender = item.patient_gender || '';
     const patPhone = item.patient_phone || '';
     const patAllergy = item.patient_allergy || 'Không có';
     const patVitals = item.vitals || {};
-    const bp = patVitals.bp || '120/80';
-    const hr = patVitals.hr || '78';
-    const spo2 = patVitals.spo2 || '98 %';
-    const temp = patVitals.temp || '36.8 °C';
+    const bp = patVitals.bp || '--';
+    const hr = patVitals.hr || '--';
+    const spo2 = patVitals.spo2 || '--';
+    const temp = patVitals.temp || '--';
     const isWalkIn = item.type === 'walk_in' || Boolean(item.is_walk_in);
     const hasAllergy = patAllergy && patAllergy !== 'Không có' && patAllergy !== 'Không';
     const intakeType = isWalkIn ? 'walk_in' : 'complete';
@@ -109,6 +120,11 @@ function onStartExamFromQueue(queueId, code, name, ageGender, allergy, bp, hr, r
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status: 'in_progress' })
+    }).then(async () => {
+      if (window.DataManager) {
+        const queueData = await window.DataManager.fetchQueue();
+        if (queueData && queueData.kpi) updateQueueKPIs(queueData.kpi);
+      }
     }).catch(e => console.warn('Queue status update notice:', e));
   }
   startExamPatient(code, name, ageGender, allergy, bp, hr, reason, symptoms, spo2, temp, fee);
@@ -177,18 +193,65 @@ function selectExistingPatient(code) {
   if (!p) return;
 
   selectedExistingPatientCode = code;
-  document.getElementById('existingPatientResultsDropdown').style.display = 'none';
-  document.getElementById('inp_search_existing_pat').value = p.name;
+  const dropdown = document.getElementById('existingPatientResultsDropdown');
+  if (dropdown) dropdown.style.display = 'none';
+
+  const inpSearch = document.getElementById('inp_search_existing_pat');
+  const patName = p.name || p.patient_name || 'Bệnh nhân';
+  if (inpSearch) inpSearch.value = patName;
   
   const card = document.getElementById('selectedPatientCard');
-  document.getElementById('selPatAvatar').textContent = p.name.charAt(0);
-  document.getElementById('selPatName').textContent = p.name;
-  document.getElementById('selPatMeta').textContent = `${p.code} • ${p.age} • ${p.gender} • ${p.phone} • ${p.city || 'Hà Nội'}`;
-  card.style.display = 'block';
+  const selAvatar = document.getElementById('selPatAvatar');
+  const selName = document.getElementById('selPatName');
+  const selMeta = document.getElementById('selPatMeta');
+  const selAllergy = document.getElementById('selPatAllergy');
 
-  if (p.reason) document.getElementById('inp_enc_reason').value = p.reason;
-  if (p.fee) document.getElementById('inp_enc_fee').value = p.fee;
+  if (selAvatar) selAvatar.textContent = patName.charAt(0);
+  if (selName) selName.textContent = patName;
+  
+  const ageVal = p.age ?? p.patient_age;
+  const ageDisplay = ageVal ? (String(ageVal).includes('tuổi') ? String(ageVal) : `${ageVal} tuổi`) : '';
+  const codeVal = p.code || p.id || code;
+  const genderVal = p.gender || p.patient_gender || '';
+  const phoneVal = p.phone || p.patient_phone || '';
+  const cityVal = p.city || p.address || '';
+  const metaParts = [codeVal, ageDisplay, genderVal, phoneVal ? `SĐT: ${phoneVal}` : '', cityVal].filter(Boolean);
+  if (selMeta) selMeta.textContent = metaParts.join(' • ');
+
+  const allergyVal = p.allergy || p.allergies || p.patient_allergy || '';
+  if (selAllergy) {
+    if (allergyVal && allergyVal.toLowerCase() !== 'không có' && allergyVal.toLowerCase() !== 'không' && allergyVal.toLowerCase() !== 'none') {
+      selAllergy.textContent = `Dị ứng: ${allergyVal}`;
+      selAllergy.className = 'text-[10px] text-error font-bold border-t border-outline-variant/50 pt-1.5';
+    } else {
+      selAllergy.textContent = 'Dị ứng: Không ghi nhận';
+      selAllergy.className = 'text-[10px] text-on-surface-variant border-t border-outline-variant/50 pt-1.5';
+    }
+  }
+
+  if (card) card.style.display = 'block';
+
+  if (p.reason) {
+    const inpReason = document.getElementById('inp_enc_reason');
+    if (inpReason) inpReason.value = p.reason;
+  }
+  if (p.fee) {
+    const inpFee = document.getElementById('inp_enc_fee');
+    if (inpFee) inpFee.value = p.fee;
+  }
 }
+
+function deselectExistingPatient() {
+  selectedExistingPatientCode = null;
+  const card = document.getElementById('selectedPatientCard');
+  const inpSearch = document.getElementById('inp_search_existing_pat');
+  if (card) card.style.display = 'none';
+  if (inpSearch) {
+    inpSearch.value = '';
+    inpSearch.focus();
+  }
+}
+window.deselectExistingPatient = deselectExistingPatient;
 
 async function submitExistingPatientEncounter(startImmediately = false) {
   if (!selectedExistingPatientCode || !patientDatabase[selectedExistingPatientCode]) {
@@ -431,11 +494,6 @@ function applyQueueFilters() {
       r.style.display = 'none';
     }
   });
-
-  const kpiEl = document.getElementById('kpiQueueCount');
-  if (kpiEl && status === 'all' && intake === 'all' && allergy === 'all') {
-    kpiEl.innerHTML = `${visibleCount} <span class="text-xs text-on-surface-variant font-normal">BN</span>`;
-  }
 }
 
 function resetQueueFilters() {

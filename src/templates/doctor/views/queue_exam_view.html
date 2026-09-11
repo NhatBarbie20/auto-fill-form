@@ -3,12 +3,12 @@
         <!-- Queue State (Danh sách chờ khám) -->
         <div id="queueStateContainer" class="flex-1 flex flex-col gap-3 overflow-y-auto">
           
-          <!-- KPI Metrics Row -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0">
+          <!-- KPI Metrics Row (3 thẻ cốt lõi đồng bộ với Mobile) -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 shrink-0">
             <div class="bg-surface-container-lowest border border-outline-variant p-3.5 rounded-xl shadow-xs flex items-center justify-between">
               <div>
                 <div class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Chờ khám</div>
-                <div id="kpiQueueCount" class="text-2xl font-bold text-primary mt-0.5">4 <span class="text-xs text-on-surface-variant font-normal">BN</span></div>
+                <div id="kpiQueueCount" class="text-2xl font-bold text-primary mt-0.5">0 <span class="text-xs text-on-surface-variant font-normal">BN</span></div>
               </div>
               <div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-primary">
                 <span class="material-symbols-outlined" data-icon="hourglass_top">hourglass_top</span>
@@ -18,7 +18,7 @@
             <div class="bg-surface-container-lowest border border-outline-variant p-3.5 rounded-xl shadow-xs flex items-center justify-between">
               <div>
                 <div class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Đang khám</div>
-                <div class="text-2xl font-bold text-primary-container mt-0.5">1 <span class="text-xs text-on-surface-variant font-normal">BN</span></div>
+                <div id="kpiQueueInProgress" class="text-2xl font-bold text-primary-container mt-0.5">0 <span class="text-xs text-on-surface-variant font-normal">BN</span></div>
               </div>
               <div class="w-9 h-9 rounded-lg bg-primary-fixed flex items-center justify-center text-primary">
                 <span class="material-symbols-outlined" data-icon="medical_information">medical_information</span>
@@ -28,20 +28,10 @@
             <div class="bg-surface-container-lowest border border-outline-variant p-3.5 rounded-xl shadow-xs flex items-center justify-between">
               <div>
                 <div class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Đã hoàn tất</div>
-                <div class="text-2xl font-bold text-on-surface mt-0.5">12 <span class="text-xs text-on-surface-variant font-normal">BN</span></div>
+                <div id="kpiQueueCompleted" class="text-2xl font-bold text-on-surface mt-0.5">0 <span class="text-xs text-on-surface-variant font-normal">BN</span></div>
               </div>
               <div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant">
                 <span class="material-symbols-outlined" data-icon="check_circle">check_circle</span>
-              </div>
-            </div>
-
-            <div class="bg-surface-container-lowest border border-outline-variant p-3.5 rounded-xl shadow-xs flex items-center justify-between">
-              <div>
-                <div class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Thời gian trung bình</div>
-                <div class="text-2xl font-bold text-primary mt-0.5">8.5 <span class="text-xs text-on-surface-variant font-normal">phút</span></div>
-              </div>
-              <div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-primary">
-                <span class="material-symbols-outlined" data-icon="timer">timer</span>
               </div>
             </div>
           </div>
@@ -165,7 +155,7 @@
                 </button>
                 <div class="flex items-center gap-2">
                   <span class="material-symbols-outlined text-primary text-lg" data-icon="person">person</span>
-                  <h2 class="text-xs font-bold text-on-surface tracking-wide" id="activePatInfoLabel">Lê Văn A • 48 tuổi • Nam</h2>
+                  <h2 class="text-xs font-bold text-on-surface tracking-wide" id="activePatInfoLabel">--</h2>
                 </div>
               </div>
 

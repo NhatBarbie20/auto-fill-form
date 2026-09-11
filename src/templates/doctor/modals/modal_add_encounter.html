@@ -35,17 +35,21 @@
         </div>
 
         <!-- Selected Patient Details Card (Auto-filled) -->
-        <div id="selectedPatientCard" style="display: none;" class="bg-surface-container-low p-3.5 rounded-xl border border-primary/40 space-y-2.5 animate-in fade-in duration-150">
+        <div id="selectedPatientCard" style="display: none;" class="bg-surface-container-low p-3.5 rounded-xl border border-primary/40 space-y-2 animate-in fade-in duration-150">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2.5">
               <span class="w-9 h-9 rounded-full bg-primary text-on-primary font-bold flex items-center justify-center text-sm shadow-2xs" id="selPatAvatar">BN</span>
               <div>
-                <div class="font-bold text-on-surface text-xs" id="selPatName">Lê Văn A</div>
-                <div class="text-[10px] text-on-surface-variant font-mono" id="selPatMeta">BN-2026-089 • 48 tuổi • Nam • 0912.345.678</div>
+                <div class="font-bold text-on-surface text-xs" id="selPatName">--</div>
+                <div class="text-[10px] text-on-surface-variant font-mono" id="selPatMeta">--</div>
               </div>
             </div>
-            <span class="text-[10px] bg-primary text-on-primary px-2.5 py-0.5 rounded-full font-bold shadow-2xs">Đã chọn</span>
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] bg-primary text-on-primary px-2.5 py-0.5 rounded-full font-bold shadow-2xs">Đã chọn</span>
+              <button type="button" onclick="deselectExistingPatient()" class="text-[11px] text-primary hover:underline cursor-pointer">Đổi bệnh nhân</button>
+            </div>
           </div>
+          <div class="text-[10px] text-on-surface-variant border-t border-outline-variant/50 pt-1.5" id="selPatAllergy">Dị ứng: Không ghi nhận</div>
         </div>
 
         <!-- Encounter Specific Inputs -->

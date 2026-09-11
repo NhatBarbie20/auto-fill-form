@@ -284,6 +284,12 @@ function confirmAbortExam(customCallback = null) {
   document.getElementById('activeExamStudio').style.display = 'none';
   document.getElementById('queueStateContainer').style.display = 'flex';
 
+  if (window.DataManager && typeof window.renderQueueTable === 'function') {
+    window.DataManager.fetchQueue().then(queueData => {
+      if (queueData) window.renderQueueTable(queueData.items, queueData.kpi);
+    }).catch(() => {});
+  }
+
   const cb = customCallback || pendingExitCallback;
   pendingExitCallback = null;
 
@@ -520,11 +526,11 @@ function downloadJSONDoc() {
 
 function copySummaryText() {
   const formData = typeof painRecordApp !== 'undefined' ? painRecordApp.collectCurrentFormData() : {};
-  const pName = formData['inp_patient_name'] || activeCurrentPatientName || 'Lê Văn A';
-  const pCode = formData['inp_pid'] || activeCurrentPatientCode || 'BN-2026-089';
-  const pReason = formData['inp_main_syndrome'] || 'Đau lâm sàng';
-  const pDiag = formData['inp_preliminary_diagnosis'] || 'Đau thần kinh';
-  const vas = formData['inp_vas_now'] || '8';
+  const pName = formData['inp_patient_name'] || activeCurrentPatientName || 'Bệnh nhân';
+  const pCode = formData['inp_pid'] || activeCurrentPatientCode || '';
+  const pReason = formData['inp_main_syndrome'] || 'Khám lâm sàng';
+  const pDiag = formData['inp_preliminary_diagnosis'] || 'Chưa kết luận';
+  const vas = formData['inp_vas_now'] || '--';
 
   const summary = `[BỆNH ÁN ĐAU VINMEC]
 - Bệnh nhân: ${pName} (${pCode})
