@@ -384,6 +384,52 @@ function finalizeCurrentSpeechTurn() {
   liveSilenceStart = null;
 }
 
+// ── AI Floating Status Pill Controller (used by both live mic and file upload) ──
+let floatingPillTimer = null;
+
+function showFloatingFillingStatus(text = "Đang điền thông tin...") {
+  const pill = document.getElementById('aiFormFloatingPill');
+  if (!pill) return;
+  clearTimeout(floatingPillTimer);
+
+  const icon = pill.querySelector('.pill-icon');
+  const txt = pill.querySelector('.pill-text');
+  if (icon) {
+    icon.textContent = 'sync';
+    icon.className = 'pill-icon material-symbols-outlined';
+  }
+  if (txt) txt.textContent = text;
+  pill.style.display = 'inline-flex';
+  requestAnimationFrame(() => {
+    pill.className = 'ai-floating-pill processing show';
+  });
+}
+
+function hideFloatingFillingStatus(successText = "Đã điền xong thông tin!") {
+  const pill = document.getElementById('aiFormFloatingPill');
+  if (!pill) return;
+  clearTimeout(floatingPillTimer);
+
+  const icon = pill.querySelector('.pill-icon');
+  const txt = pill.querySelector('.pill-text');
+  if (icon) {
+    icon.textContent = 'check_circle';
+    icon.className = 'pill-icon material-symbols-outlined';
+  }
+  if (txt) txt.textContent = successText;
+  pill.className = 'ai-floating-pill success show';
+
+  floatingPillTimer = setTimeout(() => {
+    pill.classList.remove('show');
+    setTimeout(() => {
+      if (!pill.classList.contains('show')) pill.style.display = 'none';
+    }, 320);
+  }, 1200);
+}
+
+window.showFloatingFillingStatus = showFloatingFillingStatus;
+window.hideFloatingFillingStatus = hideFloatingFillingStatus;
+
 function connectDoctorLiveWebSocket() {
   // Đóng kết nối cũ nếu có để dọn sạch session trên server
   if (doctorLiveWs) {
@@ -410,59 +456,6 @@ function connectDoctorLiveWebSocket() {
     setLiveStatus('Đang lắng nghe...', 'bg-error animate-ping');
   };
 
-// ── AI Floating Status Pill Controller (Chữ Nổi Điền Form) ──────────────────
-let floatingPillTimer = null;
-
-function showFloatingFillingStatus(text = "Đang điền thông tin...") {
-  const pill = document.getElementById('aiFormFloatingPill');
-  if (!pill) return;
-  clearTimeout(floatingPillTimer);
-
-  const icon = pill.querySelector('.pill-icon');
-  const txt = pill.querySelector('.pill-text');
-  if (icon) {
-    icon.textContent = 'sync';
-    icon.className = 'pill-icon material-symbols-outlined';
-  }
-  if (txt) {
-    txt.textContent = text;
-  }
-  pill.style.display = 'inline-flex';
-  requestAnimationFrame(() => {
-    pill.className = 'ai-floating-pill processing show';
-  });
-}
-
-function hideFloatingFillingStatus(successText = "Đã điền xong thông tin!") {
-  const pill = document.getElementById('aiFormFloatingPill');
-  if (!pill) return;
-  clearTimeout(floatingPillTimer);
-
-  const icon = pill.querySelector('.pill-icon');
-  const txt = pill.querySelector('.pill-text');
-  if (icon) {
-    icon.textContent = 'check_circle';
-    icon.className = 'pill-icon material-symbols-outlined';
-  }
-  if (txt) {
-    txt.textContent = successText;
-  }
-  pill.className = 'ai-floating-pill success show';
-
-  // Tự động tắt sau 1.2s theo đúng yêu cầu
-  floatingPillTimer = setTimeout(() => {
-    pill.classList.remove('show');
-    setTimeout(() => {
-      if (!pill.classList.contains('show')) {
-        pill.style.display = 'none';
-      }
-    }, 320);
-  }, 1200);
-}
-
-window.showFloatingFillingStatus = showFloatingFillingStatus;
-window.hideFloatingFillingStatus = hideFloatingFillingStatus;
-
   doctorLiveWs.onmessage = (event) => {
     try {
       const data = JSON.parse(event.data);
@@ -478,17 +471,25 @@ window.hideFloatingFillingStatus = hideFloatingFillingStatus;
         if (ind) ind.style.display = 'none';
 
         const appInstance = window.painRecordApp || (typeof painRecordApp !== 'undefined' ? painRecordApp : null);
-        if (data.updates && data.updates.length > 0 && appInstance) {
+        const effectiveUpdates = (data.updates && data.updates.length > 0) ? data.updates : (data.all_updates || []);
+        
+        if (effectiveUpdates.length > 0 && appInstance) {
           if (typeof switchExamRightPaneMode === 'function') {
             switchExamRightPaneMode('form');
           }
-          appInstance.applyFormUpdates(data.updates);
+          appInstance.applyFormUpdates(effectiveUpdates);
+          
+          // Nhận diện nếu có tên bệnh nhân được trích xuất
+          const nameUp = effectiveUpdates.find(u => (u.field_id || '').replace(/^(inp_|chk_)/, '') === 'patient_name');
+          if (nameUp && nameUp.value && typeof onPatientNameChanged === 'function') {
+            onPatientNameChanged(nameUp.value);
+          }
+          
+          hideFloatingFillingStatus(`Đã điền xong ${effectiveUpdates.length} thông tin!`);
+          showToast(`✨ AI đã tự động điền ${effectiveUpdates.length} trường vào 19 trang.`);
+        } else {
+          hideFloatingFillingStatus('Đã đồng bộ thông tin');
         }
-
-        const countText = (data.updates && data.updates.length > 0)
-          ? `Đã điền xong ${data.updates.length} thông tin!`
-          : 'Đã điền xong thông tin!';
-        hideFloatingFillingStatus(countText);
 
         if (isExamRecording) {
           setLiveStatus('Đang lắng nghe...', 'bg-error animate-ping');
@@ -641,6 +642,16 @@ async function toggleExamMic() {
     }
     if (icon) icon.textContent = 'mic';
     setLiveStatus('Đã hoàn tất phiên khám', 'bg-primary');
+
+    // Thông báo gợi ý các trường còn thiếu sau khi dừng ghi âm
+    if (window.painRecordApp && typeof window.painRecordApp.getMissingCriticalFields === 'function') {
+      const missing = window.painRecordApp.getMissingCriticalFields();
+      if (missing.length > 0) {
+        const names = missing.slice(0, 3).map(m => m.label).join(', ');
+        const suffix = missing.length > 3 ? ` và ${missing.length - 3} trường khác` : '';
+        showToast(`💡 Đã dừng mic. Chưa có thông tin: ${names}${suffix}`);
+      }
+    }
   }
 }
 
@@ -845,12 +856,13 @@ async function processStandardPipeline(file) {
     // STEP 3: EXTRACT 19-PAGE CLINICAL FORM & GROUNDING
     // ══════════════════════════════════════════════════════════════════════════
     showToast('Bước 3/3: Đang điền thực thể y khoa vào 19 trang bệnh án...');
-    showFloatingFillingStatus('Đang điền thông tin vào 19 trang...');
+    window.showFloatingFillingStatus('Đang điền thông tin vào 19 trang...');
 
+    const appInstance = window.painRecordApp || (typeof painRecordApp !== 'undefined' ? painRecordApp : null);
     let currentFormData = {};
-    if (typeof painRecordApp !== 'undefined') {
+    if (appInstance && typeof appInstance.collectCurrentFormData === 'function') {
       try {
-        currentFormData = painRecordApp.collectCurrentFormData();
+        currentFormData = appInstance.collectCurrentFormData();
       } catch (_) {}
     }
 
@@ -860,6 +872,7 @@ async function processStandardPipeline(file) {
     const customKey = apiKeyInput ? apiKeyInput.value : null;
     const targetPid = (typeof activeCurrentPatientCode !== 'undefined' && activeCurrentPatientCode) ? activeCurrentPatientCode : null;
 
+    console.log('[DoctorAudio] Gửi yêu cầu trích xuất Form Bước 3...', { turnsCount: labeledTurns.length });
     const extractRes = await fetch('/api/v1/pipeline/extract-form', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -874,9 +887,8 @@ async function processStandardPipeline(file) {
 
     if (extractRes.ok) {
       const extractData = await extractRes.json();
-      const updates = extractData.updates || [];
+      const updates = extractData.updates || extractData.fields || [];
 
-      const appInstance = window.painRecordApp || (typeof painRecordApp !== 'undefined' ? painRecordApp : null);
       if (updates.length > 0 && appInstance) {
         if (typeof switchExamRightPaneMode === 'function') {
           switchExamRightPaneMode('form');
@@ -896,6 +908,8 @@ async function processStandardPipeline(file) {
         showToast('Đã phân tích xong cuộc trò chuyện.');
       }
     } else {
+      const errorBody = await extractRes.text();
+      console.error('[DoctorAudio] Bước 3 thất bại:', extractRes.status, errorBody);
       hideFloatingFillingStatus('Không thể bóc tách dữ liệu');
       showToast('Không thể bóc tách tự động dữ liệu form.');
     }

@@ -398,6 +398,9 @@ window.onFormChange = function() {
   if (typeof markSessionDirty === 'function') {
     markSessionDirty();
   }
+  if (window.painRecordApp && typeof window.painRecordApp.renderCriticalFieldsSuggestions === 'function') {
+    window.painRecordApp.renderCriticalFieldsSuggestions();
+  }
   clearTimeout(_a4PreviewDebounceTimer);
   _a4PreviewDebounceTimer = setTimeout(() => {
     renderLiveA4Preview();
@@ -610,7 +613,43 @@ function openFinalizeModal() {
     }
   }
   
+  // Kiểm tra các trường quan trọng còn thiếu trước khi ký số
+  const missingAlert = document.getElementById('finalizeMissingFieldsAlert');
+  const missingList = document.getElementById('finalizeMissingFieldsList');
+  if (missingAlert && missingList) {
+    const missing = (window.painRecordApp && typeof window.painRecordApp.getMissingCriticalFields === 'function')
+      ? window.painRecordApp.getMissingCriticalFields()
+      : [];
+
+    if (missing.length > 0) {
+      missingAlert.style.display = 'flex';
+      missingList.innerHTML = missing.map(m => `
+        <span class="inline-flex items-center gap-1 bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded text-[11px] font-semibold">
+          • ${escapeHtml(m.label)} (Trang ${m.page})
+        </span>
+      `).join('');
+    } else {
+      missingAlert.style.display = 'none';
+      missingList.innerHTML = '';
+    }
+  }
+
   const modal = document.getElementById('modalFinalize');
   if (modal) modal.style.display = 'flex';
+}
+
+/**
+ * Đóng modal ký số và cuộn ngay đến ô thông tin thiếu đầu tiên để bác sĩ điền
+ */
+function goToFirstMissingField() {
+  const modal = document.getElementById('modalFinalize');
+  if (modal) modal.style.display = 'none';
+
+  if (window.painRecordApp && typeof window.painRecordApp.getMissingCriticalFields === 'function') {
+    const missing = window.painRecordApp.getMissingCriticalFields();
+    if (missing.length > 0) {
+      window.painRecordApp.focusCriticalField(missing[0].targetId, missing[0].page);
+    }
+  }
 }
 

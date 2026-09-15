@@ -179,7 +179,8 @@ async def doctor_live_exam_ws(
             # Gọi LLM bóc tách 19 trang (Non-blocking I/O)
             res = await llm_service.extract_and_chat(
                 user_message=full_transcript_text,
-                current_form_data=accumulated_form_data
+                current_form_data=accumulated_form_data,
+                reason=f"Live Mic ({trigger_reason})"
             )
 
             raw_updates = res.get("updates", [])
@@ -230,6 +231,30 @@ async def doctor_live_exam_ws(
             })
         finally:
             is_extracting = False
+
+    async def heartbeat_loop():
+        """Task nền chạy ngầm: Tự động kích hoạt bóc tách sau 20s kể từ lần gọi gần nhất (nếu có câu mới) hoặc khi đủ 5 turns."""
+        nonlocal is_extracting
+        while True:
+            try:
+                await asyncio.sleep(1.0)
+                if websocket.client_state != WebSocketState.CONNECTED:
+                    break
+
+                if not is_extracting and session_transcript:
+                    new_turns = len(session_transcript) - last_extracted_turn_count
+                    if new_turns >= 5:
+                        asyncio.create_task(execute_form_extraction(f"5_turns_batch ({new_turns} turns mới)"))
+                    elif new_turns >= 1 and last_pipeline_run_time is not None:
+                        elapsed = time.time() - last_pipeline_run_time
+                        if elapsed >= 20.0:
+                            asyncio.create_task(execute_form_extraction(f"20s_timeout_batch ({new_turns} turns mới sau {int(elapsed)}s yên lặng)"))
+            except asyncio.CancelledError:
+                break
+            except Exception as e:
+                logger.debug(f"[Heartbeat Loop] {e}")
+
+    heartbeat_task = asyncio.create_task(heartbeat_loop())
 
     try:
         # Thông báo ban đầu cho Client biết encounter_id đang phục vụ
@@ -289,13 +314,10 @@ async def doctor_live_exam_ws(
                         "turn": turn
                     })
 
-                    # Kiểm tra điều kiện tự động kích hoạt mẻ (5 turns hoặc 20s kể từ lần gần nhất)
+                    # Kiểm tra nhanh: nếu new_turns >= 5 kích hoạt ngay lập tức
                     new_turns = len(session_transcript) - last_extracted_turn_count
-                    elapsed_time = time.time() - last_pipeline_run_time
-
-                    should_trigger = (new_turns >= 5) or (elapsed_time >= 20.0 and new_turns >= 1)
-                    if should_trigger and not is_extracting:
-                        asyncio.create_task(execute_form_extraction("auto_batch"))
+                    if new_turns >= 5 and not is_extracting:
+                        asyncio.create_task(execute_form_extraction(f"5_turns_batch ({new_turns} turns mới)"))
 
                 except Exception as ex:
                     logger.warning(f"[Doctor Live WS] Audio processing error: {ex}")
@@ -309,7 +331,7 @@ async def doctor_live_exam_ws(
                     if action == "final_flush":
                         while is_extracting:
                             await asyncio.sleep(0.1)
-                        await execute_form_extraction("final_flush")
+                        await execute_form_extraction("final_flush (Dừng mic)")
 
                         # Đóng file âm thanh
                         if sf_writer is not None:
@@ -341,10 +363,15 @@ async def doctor_live_exam_ws(
     except Exception as e:
         logger.error(f"[Doctor Live WS] Unexpected session error: {e}", exc_info=True)
     finally:
+        # Hủy heartbeat timer khi đóng kết nối
+        if heartbeat_task and not heartbeat_task.done():
+            heartbeat_task.cancel()
+
         # Đóng file ghi âm và lưu snapshot cuối cùng
         if sf_writer is not None:
             try:
                 sf_writer.close()
+                sf_writer = None
             except Exception:
                 pass
         try:

@@ -16,6 +16,7 @@ class PainRecordRenderer {
     this.ratingLevels = {};
     this.observer = null;
     this.isTOCOpen = true;
+    this.isVasExplicitlySet = false;
   }
 
   async init() {
@@ -38,12 +39,15 @@ class PainRecordRenderer {
       this.setupScrollSpy();
       this.initScoreListeners();
       this.setupResizers();
+      this.renderCriticalFieldsSuggestions();
 
       if (this.container) {
         this.container.addEventListener('input', () => {
+          this.renderCriticalFieldsSuggestions();
           if (typeof window.onFormChange === 'function') window.onFormChange();
         });
         this.container.addEventListener('change', () => {
+          this.renderCriticalFieldsSuggestions();
           if (typeof window.onFormChange === 'function') window.onFormChange();
         });
       }
@@ -91,7 +95,8 @@ class PainRecordRenderer {
         <span class="w-5 h-5 rounded-md flex items-center justify-center font-bold text-[10px] shrink-0 ${i === 1 ? 'bg-white/20 text-white' : 'bg-surface-container text-primary'}">
           ${i}
         </span>
-        <span class="truncate font-medium text-[11px]">${titles[i - 1]}</span>
+        <span class="truncate font-medium text-[11px] flex-1">${titles[i - 1]}</span>
+        <span class="toc-warning-dot hidden" title="Có thông tin quan trọng chưa điền"></span>
       `;
       btn.onclick = () => this.scrollToPage(i);
       this.navContainer.appendChild(btn);
@@ -1763,6 +1768,7 @@ class PainRecordRenderer {
     });
 
     if (rawId === 'vas_current' || rawId === 'vas_now' || rawId === 'vas_score') {
+      this.isVasExplicitlySet = true;
       const ptr = document.getElementById('vasLinePointer') || document.getElementById('vasPointer');
       if (ptr) {
         ptr.style.left = `${Math.min(100, Math.max(0, v * 10))}%`;
@@ -2159,6 +2165,7 @@ class PainRecordRenderer {
           markElementPage(chkEl);
         }
       } else if (up.type === 'vas' || cleanId.startsWith('vas_')) {
+        this.isVasExplicitlySet = true;
         const val = up.value !== undefined ? parseInt(up.value) : (up.level !== undefined ? parseInt(up.level) : 0);
         this.selectVasLevel(cleanId, val);
         updatedPages.add(5);
@@ -2229,6 +2236,7 @@ class PainRecordRenderer {
     if (typeof window.onFormChange === 'function') {
       window.onFormChange();
     }
+    this.renderCriticalFieldsSuggestions();
   }
 
   triggerGlow(element) {
@@ -2321,8 +2329,10 @@ class PainRecordRenderer {
         if (radio) radio.checked = false;
       }
     });
+    this.isVasExplicitlySet = false;
     this.calculateDN4Score();
     this.calculateBeckScore();
+    this.renderCriticalFieldsSuggestions();
     if (!skipToast && typeof showToast === 'function') {
       showToast('🧹 Đã xóa trắng toàn bộ dữ liệu 19 trang Bệnh án đau.');
     }
@@ -2485,6 +2495,179 @@ class PainRecordRenderer {
     return (str || '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
   }
 
+  // ==========================================
+  // CRITICAL FIELDS MISSING SUGGESTIONS
+  // ==========================================
+
+  getMissingCriticalFields() {
+    const missing = [];
+    const CRITICAL_FIELDS = [
+      {
+        id: 'patient_name',
+        label: 'Họ tên',
+        page: 1,
+        targetId: 'inp_patient_name',
+        isFilled: () => {
+          const el = document.getElementById('inp_patient_name');
+          return el && el.value.trim().length > 0;
+        }
+      },
+      {
+        id: 'age_dob',
+        label: 'Tuổi / Ngày sinh',
+        page: 1,
+        targetId: 'inp_age',
+        isFilled: () => {
+          const ageEl = document.getElementById('inp_age');
+          const dobEl = document.getElementById('inp_dob');
+          return (ageEl && ageEl.value.trim().length > 0) || (dobEl && dobEl.value.trim().length > 0);
+        }
+      },
+      {
+        id: 'gender',
+        label: 'Giới tính',
+        page: 1,
+        targetId: 'inp_gender',
+        isFilled: () => {
+          const el = document.getElementById('inp_gender');
+          return el && el.value && el.value.trim().length > 0;
+        }
+      },
+      {
+        id: 'main_syndrome',
+        label: 'Hội chứng chính',
+        page: 1,
+        targetId: 'inp_main_syndrome',
+        isFilled: () => {
+          const el = document.getElementById('inp_main_syndrome');
+          return el && el.value.trim().length > 0;
+        }
+      },
+      {
+        id: 'allergies',
+        label: 'Tiền sử dị ứng',
+        page: 2,
+        targetId: 'inp_allergies',
+        isFilled: () => {
+          const el = document.getElementById('inp_allergies');
+          return el && el.value.trim().length > 0;
+        }
+      },
+      {
+        id: 'primary_location',
+        label: 'Vị trí đau',
+        page: 3,
+        targetId: 'inp_primary_location',
+        isFilled: () => {
+          const el = document.getElementById('inp_primary_location') || document.getElementById('inp_target_pain_location');
+          return el && el.value.trim().length > 0;
+        }
+      },
+      {
+        id: 'vas_current',
+        label: 'Thang điểm VAS',
+        page: 5,
+        targetId: 'grid_vas_current',
+        isFilled: () => {
+          return !!this.isVasExplicitlySet;
+        }
+      },
+      {
+        id: 'treatment_plan',
+        label: 'Kế hoạch điều trị',
+        page: 18,
+        targetId: 'inp_treatment_plan',
+        isFilled: () => {
+          const planEl = document.getElementById('inp_treatment_plan');
+          const etioEl = document.getElementById('inp_diagnostic_etiology');
+          return (planEl && planEl.value.trim().length > 0) || (etioEl && etioEl.value.trim().length > 0);
+        }
+      }
+    ];
+
+    CRITICAL_FIELDS.forEach(f => {
+      try {
+        if (!f.isFilled()) {
+          missing.push({
+            id: f.id,
+            label: f.label,
+            page: f.page,
+            targetId: f.targetId
+          });
+        }
+      } catch (err) {
+        console.warn('Check critical field error:', f.id, err);
+      }
+    });
+
+    return missing;
+  }
+
+  renderCriticalFieldsSuggestions() {
+    const missing = this.getMissingCriticalFields();
+    const missingPages = new Set(missing.map(m => m.page));
+
+    // 1. Cập nhật chấm cảnh báo trên mục lục 19 trang
+    for (let p = 1; p <= (this.maxPages || 19); p++) {
+      const btn = document.getElementById(`nav_page_btn_${p}`);
+      if (btn) {
+        const dot = btn.querySelector('.toc-warning-dot');
+        if (dot) {
+          if (missingPages.has(p)) {
+            dot.classList.remove('hidden');
+          } else {
+            dot.classList.add('hidden');
+          }
+        }
+      }
+    }
+
+    // 2. Cập nhật thanh gợi ý trên Form TopBar
+    const bar = document.getElementById('missingFieldsSuggestionBar');
+    if (!bar) return; // Safety guard cho Mobile và Standalone Preview
+
+    if (missing.length === 0) {
+      bar.innerHTML = `
+        <div class="suggestion-chip-success flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full transition-all">
+          <span class="material-symbols-outlined text-xs">check_circle</span>
+          <span>Đã đủ thông tin cốt lõi</span>
+        </div>
+      `;
+    } else {
+      let chipsHtml = `
+        <div class="flex items-center gap-1 text-[11px] font-bold text-amber-800 shrink-0">
+          <span class="material-symbols-outlined text-sm text-amber-600 animate-pulse">tips_and_updates</span>
+          <span>Còn thiếu (${missing.length}):</span>
+        </div>
+      `;
+      chipsHtml += missing.map(m => `
+        <button type="button" onclick="painRecordApp.focusCriticalField('${m.targetId}', ${m.page})" class="suggestion-chip" title="Bấm để chuyển tới Trang ${m.page} và điền ${m.label}">
+          <span>${m.label}</span>
+          <span class="text-[9px] text-amber-600 font-bold opacity-75">P.${m.page} ↗</span>
+        </button>
+      `).join('');
+
+      bar.innerHTML = chipsHtml;
+    }
+  }
+
+  focusCriticalField(targetId, page) {
+    this.scrollToPage(page);
+    setTimeout(() => {
+      const el = document.getElementById(targetId);
+      if (el) {
+        if (typeof el.focus === 'function') {
+          el.focus();
+        }
+        const parentWrapper = el.closest('.form-group') || el.closest('.vas-rating-card') || el.parentElement || el;
+        parentWrapper.classList.add('field-pulse-highlight');
+        setTimeout(() => {
+          parentWrapper.classList.remove('field-pulse-highlight');
+        }, 2200);
+      }
+    }, 180);
+  }
+
   setupResizers() {
     // Resizers handled in view
   }
@@ -2492,6 +2675,16 @@ class PainRecordRenderer {
 
 // Global App Export & Auto Instance
 window.PainRecordRenderer = PainRecordRenderer;
+window.CRITICAL_FIELDS_CONFIG = [
+  { id: 'patient_name', label: 'Họ tên', page: 1, targetId: 'inp_patient_name' },
+  { id: 'age_dob', label: 'Tuổi / Ngày sinh', page: 1, targetId: 'inp_age', fallbackId: 'inp_dob' },
+  { id: 'gender', label: 'Giới tính', page: 1, targetId: 'inp_gender' },
+  { id: 'main_syndrome', label: 'Hội chứng chính', page: 1, targetId: 'inp_main_syndrome' },
+  { id: 'allergies', label: 'Tiền sử dị ứng', page: 2, targetId: 'inp_allergies' },
+  { id: 'primary_location', label: 'Vị trí đau', page: 3, targetId: 'inp_primary_location' },
+  { id: 'vas_current', label: 'Thang điểm VAS', page: 5, targetId: 'grid_vas_current', isVas: true },
+  { id: 'treatment_plan', label: 'Kế hoạch điều trị', page: 18, targetId: 'inp_treatment_plan' }
+];
 
 if (typeof window.painRecordApp === 'undefined') {
   window.painRecordApp = new PainRecordRenderer('formContentArea', 'pageNavList', 19);

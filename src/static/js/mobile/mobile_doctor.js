@@ -1806,12 +1806,13 @@ class MobileDoctorApp {
             } else if (data.event === 'extraction_started') {
               this.showMedicalStatus('processing', 'Đang điền thông tin...');
             } else if (data.event === 'form_extracted') {
-              if (data.updates && data.updates.length > 0 && window.painRecordApp) {
-                window.painRecordApp.applyFormUpdates(data.updates);
+              const effectiveUpdates = (data.updates && data.updates.length > 0) ? data.updates : (data.all_updates || []);
+              if (effectiveUpdates.length > 0 && window.painRecordApp) {
+                window.painRecordApp.applyFormUpdates(effectiveUpdates);
               }
-              const countText = (data.updates && data.updates.length > 0)
-                ? `Đã điền xong ${data.updates.length} thông tin!`
-                : 'Đã điền xong thông tin!';
+              const countText = (effectiveUpdates.length > 0)
+                ? `Đã điền xong ${effectiveUpdates.length} thông tin!`
+                : 'Đã đồng bộ thông tin!';
               this.showMedicalStatus('success', countText);
             } else if (data.event === 'exam_completed') {
               clearTimeout(this.wsCloseTimeout);

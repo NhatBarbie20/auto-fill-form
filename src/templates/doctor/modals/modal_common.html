@@ -177,6 +177,20 @@
         </div>
       </div>
 
+      <!-- Khối Cảnh Báo Gợi Ý Trường Còn Thiếu Khi Hoàn Tất -->
+      <div id="finalizeMissingFieldsAlert" style="display: none;" class="bg-amber-50 border border-amber-300 p-3 rounded-xl flex flex-col gap-1.5 text-xs text-amber-900 animate-in fade-in duration-150">
+        <div class="font-bold flex items-center justify-between text-amber-800">
+          <div class="flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-sm text-amber-600">warning</span>
+            <span>Hồ sơ còn trường quan trọng chưa điền:</span>
+          </div>
+          <button type="button" onclick="goToFirstMissingField()" class="text-[11px] font-bold text-amber-900 bg-amber-200/80 hover:bg-amber-300 px-2.5 py-0.5 rounded-md transition-colors cursor-pointer" title="Đóng modal và chuyển tới trường thiếu đầu tiên">
+            Bổ sung ngay ↗
+          </button>
+        </div>
+        <div id="finalizeMissingFieldsList" class="flex flex-wrap gap-1.5 pt-0.5"></div>
+      </div>
+
       <div class="bg-surface-container p-3 rounded-lg text-xs flex flex-col gap-1.5 text-on-surface">
         <div><strong>Bác sĩ khám:</strong> BS. Nguyễn Minh Tuấn</div>
         <div><strong>Chi phí ca khám:</strong> <span class="text-primary font-bold" id="modalPatFee">150.000 ₫</span></div>

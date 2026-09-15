@@ -75,7 +75,8 @@ async def extract_pain_record_fields(req: ExtractRequest):
         user_message=req.message,
         current_form_data=req.current_form_data,
         custom_provider=req.custom_provider,
-        custom_key=req.custom_key
+        custom_key=req.custom_key,
+        reason="AI Chat / Khám Nhanh (POST /api/pain-record/extract)"
     )
     return result
 

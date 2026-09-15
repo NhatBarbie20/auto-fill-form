@@ -167,6 +167,7 @@ async def run_asr_pipeline(file: UploadFile = File(...)):
     # Chuẩn hóa danh sách các câu thoại (bảo toàn từng câu nói)
     indexed_turns = clean_and_index_turns(turns)
     full_transcript = "\n".join([f"{t['speaker_id']}: {t['text']}" for t in indexed_turns])
+    print(f"\n[MediAI Pipeline] 🎙️ Bước 1/3 (ASR): Đã nhận diện thành công {len(indexed_turns)} câu thoại từ tệp âm thanh.", flush=True)
 
     return {
         "status": "success",
@@ -188,11 +189,13 @@ async def run_role_assignment(req: RoleAssignRequest):
     if not req.raw_turns:
         raise HTTPException(status_code=400, detail="Danh sách lượt thoại thô không được để trống.")
 
+    print(f"[MediAI Pipeline] 👥 Bước 2/3 (Role Assign): Bắt đầu phân vai cho {len(req.raw_turns)} câu thoại...", flush=True)
     res = await llm_service.assign_roles(
         raw_turns=req.raw_turns,
         custom_provider=req.custom_provider,
         custom_key=req.custom_key
     )
+    print(f"[MediAI Pipeline] 👥 Bước 2/3 (Role Assign): Hoàn tất phân vai (Provider: {res.get('provider')}).", flush=True)
     return res
 
 
@@ -245,11 +248,13 @@ async def run_form_extraction(req: FormExtractRequest):
             logger.warning(f"[Mock Mode] Lỗi đọc mock file {mock_file}: {e}")
 
     # Chạy AI LLM / Offline Clinical NLP bóc tách thật
+    print(f"[MediAI Pipeline] 📋 Bước 3/3 (Extract Form): Bắt đầu gửi {len(req.labeled_turns)} câu vào LLM...", flush=True)
     llm_result = await llm_service.extract_and_chat(
         user_message=full_transcript,
         current_form_data=req.current_form_data,
         custom_provider=req.custom_provider,
-        custom_key=req.custom_key
+        custom_key=req.custom_key,
+        reason="Upload File Audio (Bước 3/3)"
     )
 
     updates = llm_result.get("updates", [])
@@ -265,7 +270,10 @@ async def run_form_extraction(req: FormExtractRequest):
 
     return {
         "status": "success",
+        "success": True,
         "updates": updates,
+        "fields": updates,
+        "filled_form": {u.get("field_id"): (u.get("value") if u.get("type") != "checkbox" else u.get("checked")) for u in updates if u.get("field_id")},
         "message": llm_result.get("message", "Đã trích xuất thông tin lâm sàng thành công."),
         "provider": llm_result.get("provider", "Rule-based Clinical NLP")
     }

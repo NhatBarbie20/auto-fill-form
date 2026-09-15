@@ -444,66 +444,74 @@ class PainRecordLLMService:
             print(f"  [RUN]  Provider duoc chon: {provider}")
         print(f"{sep}\n")
 
-    def _log_llm_result(self, result: Dict[str, Any], provider: str) -> None:
-        """Print a detailed table of all fields extracted by the LLM/fallback to terminal."""
+    def _format_page_summary(self, updates: List[Dict[str, Any]]) -> str:
+        """Tóm tắt ngắn gọn số trường trích xuất theo từng trang (vd: Trang 1: 3, Trang 3: 2)."""
+        if not updates:
+            return "0 trường"
+        from collections import defaultdict
+        by_page = defaultdict(int)
+        for u in updates:
+            p = u.get("page", 1)
+            by_page[p] += 1
+        parts = [f"Trang {p}: {cnt}" for p, cnt in sorted(by_page.items(), key=lambda x: int(x[0]) if str(x[0]).isdigit() else 99)]
+        return ", ".join(parts)
+
+    def _log_llm_result_box(self, provider_display: str, updates: List[Dict[str, Any]], elapsed_s: float, reason: str = "Bóc tách lâm sàng", warning_msg: Optional[str] = None) -> None:
+        """In log dạng hộp box ngắn gọn, trực quan, chuyên nghiệp ra Terminal (flush=True tức thì)."""
         import sys
         try:
             if hasattr(sys.stdout, "reconfigure"):
                 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
         except Exception:
             pass
-        updates = result.get("updates", [])
-        sep = "=" * 72
-        print(f"\n{sep}")
-        print(f"  [MediAI LLM LOG] Provider : {provider}")
-        print(f"  [MediAI LLM LOG] Tổng số field trích xuất: {len(updates)}")
-        print(sep)
-        if not updates:
-            print("  [WARN] KHÔNG có field nào được trích xuất!")
+
+        count = len(updates)
+        page_summary = self._format_page_summary(updates)
+        time_str = f"{elapsed_s:.2f}s" if elapsed_s >= 1.0 else f"{int(elapsed_s * 1000)}ms"
+
+        print(f"\n┌── [MediAI LLM] {reason}", flush=True)
+        if warning_msg:
+            print(f"│  ⚠️  Cảnh báo : {warning_msg}", flush=True)
+        print(f"│  🤖 Provider : {provider_display} [{time_str}]", flush=True)
+        print(f"│  📊 Kết quả  : Đã bóc tách {count} trường ({page_summary})", flush=True)
+        if count > 0:
+            print(f"└── [MediAI LLM] ✅ Đã trích xuất & đồng bộ dữ liệu vào form 19 trang.\n", flush=True)
         else:
-            # Group by page
-            from collections import defaultdict
-            by_page: dict = defaultdict(list)
-            for u in updates:
-                by_page[u.get("page", "?")].append(u)
+            print(f"└── [MediAI LLM] ℹ️  Không phát hiện thêm thực thể y khoa mới trong lượt thoại.\n", flush=True)
 
-            for page_num in sorted(by_page.keys(), key=lambda x: int(x) if str(x).isdigit() else 99):
-                items = by_page[page_num]
-                print(f"  Trang {page_num:>2} — {len(items)} field(s):")
-                for u in items:
-                    fid  = u.get("field_id", "?")
-                    ftype = u.get("type", "?")
-                    if "checked" in u:
-                        val_repr = f"checked={u['checked']}"
-                    elif "value" in u:
-                        v = str(u["value"])
-                        val_repr = f"value={v[:60]}{'...' if len(v) > 60 else ''}"
-                    elif "score" in u:
-                        val_repr = f"score={u['score']}"
-                    else:
-                        val_repr = "(no value)"
-                    print(f"    [{ftype:^14}] {fid:<35} {val_repr}")
-        print(sep)
-        msg = result.get("message", "")
-        if msg:
-            print(f"  AI message: {msg[:120]}")
-        print(f"{sep}\n")
+    def _log_llm_result(self, result: Dict[str, Any], provider: str) -> None:
+        """Detailed log output (kept for backward compatibility)."""
+        pass
 
-    async def extract_and_chat(self, user_message: str, current_form_data: Optional[Dict[str, Any]] = None, custom_provider: Optional[str] = None, custom_key: Optional[str] = None) -> Dict[str, Any]:
-        """Send message to real LLM and extract form fields. Falls back to Rule-Based Extractor if no key or on error."""
-        import traceback as _tb
+    async def extract_and_chat(self, user_message: str, current_form_data: Optional[Dict[str, Any]] = None, custom_provider: Optional[str] = None, custom_key: Optional[str] = None, reason: str = "Bóc tách lâm sàng") -> Dict[str, Any]:
+        """
+        Bóc tách lâm sàng với cơ chế Multi-tier Fallback tự động:
+        1. Thử Provider ưu tiên (Google Gemini 2.5 / Thinklabs / Groq / OpenAI)
+        2. Nếu Provider chính lỗi/timeout -> Tự động thử Provider tiếp theo
+        3. Nếu tất cả API trực tuyến lỗi -> Chạy Rule-based Clinical NLP Offline
+        Đảm bảo LUÔN LUÔN trả về dữ liệu form và không bao giờ nuốt lỗi âm thầm.
+        """
+        import time
+        start_t = time.time()
 
-        # --- Log provider status first ---
-        self._log_provider_status(custom_provider)
+        # Xác định danh sách các provider có thể thử theo thứ tự ưu tiên
+        thinklabs_key = os.getenv("THINKLABS_API_KEY", "").strip()
+        google_key    = os.getenv("GOOGLE_API_KEY", "").strip()
+        groq_key      = os.getenv("GROQ_API_KEY", "").strip()
+        openai_key    = os.getenv("OPENAI_API_KEY", "").strip()
 
-        provider, api_key = self.get_available_provider(custom_provider, custom_key)
-
-        # If no key, run smart Rule-based Clinical NLP Extractor
-        if provider == "none" or not api_key:
-            print("  [MediAI] Không có API key — chạy Rule-based NLP Offline.")
-            result = self._rule_based_fallback_extract(user_message)
-            self._log_llm_result(result, "Rule-based Clinical NLP (Offline)")
-            return result
+        candidate_providers = []
+        if custom_provider and custom_key and len(custom_key.strip()) > 10:
+            candidate_providers.append((custom_provider, custom_key.strip()))
+        else:
+            if google_key and len(google_key) > 10:
+                candidate_providers.append(("google", google_key))
+            if thinklabs_key and len(thinklabs_key) > 10:
+                candidate_providers.append(("thinklabs", thinklabs_key))
+            if groq_key and len(groq_key) > 10:
+                candidate_providers.append(("groq", groq_key))
+            if openai_key and len(openai_key) > 10 and not openai_key.startswith("sk-..."):
+                candidate_providers.append(("openai", openai_key))
 
         prompt_content = f"""ĐOẠN VĂN BẢN / HỘI THOẠI LÂM SÀNG CẦN PHÂN TÍCH:
 \"\"\"
@@ -523,41 +531,55 @@ YÊU CẦU:
   "message": "..."
 }}"""
 
-        try:
-            print(f"  [MediAI] Đang gọi {provider} API...")
-            if provider == "thinklabs":
-                result = await self._call_thinklabs(api_key, prompt_content)
-            elif provider == "groq":
-                result = await self._call_groq(api_key, prompt_content)
-            elif provider == "google":
-                result = await self._call_gemini(api_key, prompt_content)
-            elif provider == "openai":
-                result = await self._call_openai(api_key, prompt_content)
-            else:
-                result = self._rule_based_fallback_extract(user_message)
+        last_error = None
 
-            # Log nếu API trả về lỗi trong body (success=False)
-            if not result.get("success", True):
-                err_detail = result.get("error", "(không có chi tiết lỗi)")
-                print(f"\n  [ERR] [{provider}] API trả về lỗi:")
-                print(f"     {err_detail}")
+        # 1. Thử lần lượt các Online LLM Providers
+        for prov_name, prov_key in candidate_providers:
+            prov_start = time.time()
+            try:
+                if prov_name == "google":
+                    result = await self._call_gemini(prov_key, prompt_content)
+                elif prov_name == "thinklabs":
+                    result = await self._call_thinklabs(prov_key, prompt_content)
+                elif prov_name == "groq":
+                    result = await self._call_groq(prov_key, prompt_content)
+                elif prov_name == "openai":
+                    result = await self._call_openai(prov_key, prompt_content)
+                else:
+                    continue
 
-            self._log_llm_result(result, provider)
-            return result
+                updates = result.get("updates", [])
+                elapsed = time.time() - prov_start
+                prov_display = result.get("provider", prov_name)
+                
+                self._log_llm_result_box(
+                    provider_display=prov_display,
+                    updates=updates,
+                    elapsed_s=elapsed,
+                    reason=reason,
+                    warning_msg=None
+                )
+                return result
 
-        except Exception as e:
-            sep = "=" * 72
-            print(f"\n{sep}")
-            print(f"  [ERR] [MediAI] Exception khi gọi {provider}:")
-            print(f"  Loại lỗi : {type(e).__name__}")
-            print(f"  Chi tiết : {e}")
-            print("  Traceback:")
-            _tb.print_exc()
-            print(sep)
-            fallback_res = self._rule_based_fallback_extract(user_message)
-            fallback_res["message"] = f"[Offline NLP Fallback] {fallback_res['message']} (Lỗi API {provider}: {type(e).__name__}: {str(e)[:80]})"
-            self._log_llm_result(fallback_res, f"Rule-based Fallback (sau lỗi {provider})")
-            return fallback_res
+            except Exception as exc:
+                last_error = f"{prov_name} ({exc})"
+                logger.warning(f"[LLM Fallback] {prov_name} thất bại ({exc}), thử provider tiếp theo...")
+
+        # 2. Toàn bộ Online LLM thất bại hoặc không có Key -> Chạy Offline Rule-based NLP
+        fallback_start = time.time()
+        result = self._rule_based_fallback_extract(user_message)
+        updates = result.get("updates", [])
+        elapsed = time.time() - fallback_start
+        
+        warn = f"LLM online không phản hồi [{last_error}] -> Đã tự động chuyển sang Fallback NLP" if last_error else None
+        self._log_llm_result_box(
+            provider_display="Rule-based Clinical NLP (Offline)",
+            updates=updates,
+            elapsed_s=elapsed,
+            reason=reason,
+            warning_msg=warn
+        )
+        return result
 
     def _rule_based_fallback_extract(self, text: str) -> Dict[str, Any]:
         """Rule-based clinical extraction when external LLM is offline or no API key is set."""
@@ -877,16 +899,10 @@ YÊU CẦU:
             }
         }
 
-        async with httpx.AsyncClient(timeout=60.0) as client:
+        async with httpx.AsyncClient(timeout=45.0) as client:
             response = await client.post(url, headers=headers, json=payload)
             if response.status_code != 200:
-                return {
-                    "success": False,
-                    "error": f"Gemini API Error ({response.status_code}): {response.text}",
-                    "message": "Gemini API trả về lỗi.",
-                    "updates": [],
-                    "provider": "google"
-                }
+                raise RuntimeError(f"Google Gemini HTTP {response.status_code}: {response.text[:200]}")
 
             result = response.json()
             raw_text = result["candidates"][0]["content"]["parts"][0]["text"]
@@ -912,17 +928,10 @@ YÊU CẦU:
             "response_format": {"type": "json_object"}
         }
 
-        async with httpx.AsyncClient(timeout=60.0) as client:
+        async with httpx.AsyncClient(timeout=45.0) as client:
             response = await client.post(url, headers=headers, json=payload)
             if response.status_code != 200:
-                error_detail = response.text
-                return {
-                    "success": False,
-                    "error": f"Groq API Error ({response.status_code}): {error_detail}",
-                    "message": "Groq API trả về lỗi.",
-                    "updates": [],
-                    "provider": "groq"
-                }
+                raise RuntimeError(f"Groq HTTP {response.status_code}: {response.text[:200]}")
 
             result = response.json()
             raw_text = result["choices"][0]["message"]["content"]
@@ -948,16 +957,10 @@ YÊU CẦU:
             "response_format": {"type": "json_object"}
         }
 
-        async with httpx.AsyncClient(timeout=60.0) as client:
+        async with httpx.AsyncClient(timeout=45.0) as client:
             response = await client.post(url, headers=headers, json=payload)
             if response.status_code != 200:
-                return {
-                    "success": False,
-                    "error": f"OpenAI API Error ({response.status_code}): {response.text}",
-                    "message": "OpenAI API trả về lỗi.",
-                    "updates": [],
-                    "provider": "openai"
-                }
+                raise RuntimeError(f"OpenAI HTTP {response.status_code}: {response.text[:200]}")
 
             result = response.json()
             raw_text = result["choices"][0]["message"]["content"]
@@ -985,16 +988,10 @@ YÊU CẦU:
             "max_tokens": 3500
         }
 
-        async with httpx.AsyncClient(timeout=60.0) as client:
+        async with httpx.AsyncClient(timeout=45.0) as client:
             response = await client.post(url, headers=headers, json=payload)
             if response.status_code != 200:
-                return {
-                    "success": False,
-                    "error": f"Thinklabs API Error ({response.status_code}): {response.text}",
-                    "message": "Thinklabs Gateway API trả về lỗi.",
-                    "updates": [],
-                    "provider": "thinklabs"
-                }
+                raise RuntimeError(f"Thinklabs HTTP {response.status_code}: {response.text[:200]}")
 
             result = response.json()
             raw_text = result["choices"][0]["message"]["content"]
