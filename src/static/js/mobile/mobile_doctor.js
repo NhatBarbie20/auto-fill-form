@@ -37,7 +37,15 @@ class MobileDoctorApp {
 
     // Exit Guard State
     this.pendingExitReason = null;
-    this.pendingExitNavTab = null;
+    // Doctor Account Context
+    this.currentDoctor = window.CURRENT_DOCTOR || (function() {
+      try { return JSON.parse(localStorage.getItem('mediai_current_doctor')); } catch(e) { return null; }
+    })() || {
+      full_name: 'Bác sĩ điều trị',
+      short_name: 'BS. Trực',
+      department: 'Khoa Nội Tổng Quát',
+      room: 'Phòng khám'
+    };
 
     // Cached datasets
     this.patientsData = [];
@@ -49,12 +57,72 @@ class MobileDoctorApp {
   }
 
   init() {
+    this.fetchCurrentDoctor();
+    this.renderDoctorInfoMobile();
     this.loadQueueData();
     this.loadPatientsData();
     this.loadScheduleData();
     this.loadHistoryData();
     this.setupListeners();
     this.initPainRecordRenderer();
+  }
+
+  async fetchCurrentDoctor() {
+    try {
+      const res = await fetch('/api/v1/auth/me');
+      if (res.ok) {
+        const data = await res.json();
+        if (data.user) {
+          this.currentDoctor = data.user;
+          localStorage.setItem('mediai_current_doctor', JSON.stringify(data.user));
+          this.renderDoctorInfoMobile();
+        }
+      }
+    } catch (e) {
+      console.warn('[mobileApp] fetchCurrentDoctor:', e);
+    }
+  }
+
+  renderDoctorInfoMobile() {
+    if (!this.currentDoctor) return;
+    const doc = this.currentDoctor;
+    const labelEl = document.getElementById('mDocLabel');
+    const modalNameEl = document.getElementById('mDocModalFullName');
+    const modalDeptEl = document.getElementById('mDocModalDept');
+    const modalAvEl = document.getElementById('mDocModalAvatar');
+    const finDocEl = document.getElementById('mFinDocInput');
+
+    if (labelEl) labelEl.textContent = doc.short_name || doc.full_name;
+    if (modalNameEl) modalNameEl.textContent = doc.full_name;
+    if (modalDeptEl) modalDeptEl.textContent = doc.department || 'Khoa Nội Tổng Quát';
+    if (modalAvEl) modalAvEl.textContent = doc.short_name ? doc.short_name.slice(0, 2) : 'BS';
+    if (finDocEl) finDocEl.value = doc.full_name;
+  }
+
+  openModalDoctorAccount() {
+    this.renderDoctorInfoMobile();
+    const sheet = document.getElementById('mSheetDoctorAccount');
+    if (sheet) sheet.classList.add('active');
+  }
+
+  closeModalDoctorAccount() {
+    const sheet = document.getElementById('mSheetDoctorAccount');
+    if (sheet) sheet.classList.remove('active');
+  }
+
+  async handleLogoutMobile() {
+    if (this.isSessionDirty || this.isRecording) {
+      if (!confirm('Bạn đang có ca khám dở dang. Bạn có chắc muốn đăng xuất?')) {
+        return;
+      }
+    }
+    try {
+      await fetch('/api/v1/auth/logout', { method: 'POST' });
+    } catch (e) {
+      console.warn('Logout failed:', e);
+    }
+    localStorage.removeItem('mediai_current_doctor');
+    window.location.href = '/login?next=/m';
   }
 
   initPainRecordRenderer() {
@@ -977,10 +1045,10 @@ class MobileDoctorApp {
         <div class="m-pat-sub">${code} • ${date}</div>
         <div class="m-pat-desc">Chẩn đoán: <b>${diag}</b> (${icd})</div>
         <div class="m-pat-foot">
-          <span class="m-pat-time">BS. Nguyễn Minh Tuấn</span>
+          <span class="m-pat-time">${h.doctor_name || (this.currentDoctor && this.currentDoctor.full_name) || 'Bác sĩ điều trị'}</span>
           <div style="display: flex; gap: 6px;">
-            <button class="m-btn-outline" onclick="mobileApp.viewEncounterDetail('${code}')">Xem</button>
-            <button class="m-btn-exam" onclick="mobileApp.exportWord()">Tải Word</button>
+            <button class="m-btn-outline" onclick="mobileApp.viewEncounterDetail('${code}')">Xem 19 trang</button>
+            <a class="m-btn-exam" href="/api/v1/encounters/${code}/pdf" target="_blank" style="text-decoration: none; display: inline-flex; align-items: center;">PDF</a>
           </div>
         </div>
       `;
@@ -1013,69 +1081,155 @@ class MobileDoctorApp {
     });
   }
 
-  viewEncounterDetail(code) {
-    const h = this.historyData.find(x => (x.id === code || x.encounter_code === code)) || {
-      id: code,
-      patient_name: "Bệnh nhân",
-      date: "Hôm nay",
-      diagnosis: "Khám bệnh nội khoa",
-      icd10: "Z00",
-      vas: "6 / 10",
-      medications: "Thuốc theo đơn bác sĩ chỉ định",
-      status: "signed"
-    };
+  async viewEncounterDetail(code) {
+    this.currentViewingEncounterCode = code;
+    const sheet = document.getElementById('mSheetHistoricalViewer');
+    if (sheet) {
+      sheet.classList.add('show', 'active');
+    }
+    this.showToast('Đang nạp hồ sơ bệnh án 19 trang...');
 
-    const container = document.getElementById('mEncounterContent');
-    if (container) {
-      container.innerHTML = `
-        <div class="m-info-list">
-          <div class="m-info-row">
-            <span class="m-info-label">Mã ca khám:</span>
-            <span class="m-info-val" style="color: var(--primary); font-family: monospace;">${h.id || code}</span>
-          </div>
-          <div class="m-info-row">
-            <span class="m-info-label">Bệnh nhân:</span>
-            <span class="m-info-val">${h.patient_name}</span>
-          </div>
-          <div class="m-info-row">
-            <span class="m-info-label">Thời gian khám:</span>
-            <span class="m-info-val">${h.date}</span>
-          </div>
-          <div class="m-info-row">
-            <span class="m-info-label">Bác sĩ phụ trách:</span>
-            <span class="m-info-val">BS. Nguyễn Minh Tuấn</span>
-          </div>
-          <div class="m-info-row">
-            <span class="m-info-label">Chẩn đoán lâm sàng:</span>
-            <span class="m-info-val">${h.diagnosis}</span>
-          </div>
-          <div class="m-info-row">
-            <span class="m-info-label">Mã ICD-10:</span>
-            <span class="m-info-val" style="font-family: monospace;">${h.icd10 || 'Z00'}</span>
-          </div>
-          <div class="m-info-row">
-            <span class="m-info-label">Mức độ đau VAS:</span>
-            <span class="m-info-val" style="color: var(--danger); font-weight: 700;">${h.vas || '5 / 10'}</span>
-          </div>
-          <div class="m-info-row">
-            <span class="m-info-label">Kế hoạch điều trị:</span>
-            <span class="m-info-val" style="font-size: 11px;">${h.medications || 'Nghỉ ngơi, tái khám sau 1 tuần'}</span>
-          </div>
-          <div class="m-info-row">
-            <span class="m-info-label">Trạng thái:</span>
-            <span class="m-info-val" style="color: var(--success);">${h.status === 'signed' ? 'Đã ký số' : 'Bản nháp'}</span>
+    let h = null;
+    try {
+      const res = await fetch(`/api/v1/encounters/${code}`);
+      if (res.ok) {
+        h = await res.json();
+      }
+    } catch (_) {}
+
+    if (!h) {
+      h = this.historyData.find(x => (x.id === code || x.encounter_code === code)) || {
+        id: code,
+        patient_name: "Bệnh nhân",
+        visit_date: "Hôm nay",
+        diagnosis: "Khám bệnh nội khoa",
+        icd10: "Z00",
+        status: "signed"
+      };
+    }
+
+    // 1. Title & Badge
+    const titleEl = document.getElementById('mHistModalTitle');
+    const badgeEl = document.getElementById('mHistModalBadge');
+    const btnPdf = document.getElementById('mHistBtnDownloadPdf');
+
+    if (titleEl) titleEl.textContent = `${h.id || code} - ${h.patient_name || 'Bệnh nhân'}`;
+    if (badgeEl) {
+      const isSigned = h.status === 'signed';
+      badgeEl.className = isSigned ? 'm-pat-tag m-tag-signed' : 'm-pat-tag m-tag-pending';
+      badgeEl.textContent = isSigned ? 'Đã ký số' : 'Bản nháp';
+    }
+
+    if (btnPdf) {
+      btnPdf.href = `/api/v1/encounters/${code}/pdf`;
+      btnPdf.setAttribute('download', `benh_an_${code}.pdf`);
+    }
+
+    // 2. Iframe PDF
+    const pdfFrame = document.getElementById('mHistPdfFrame');
+    if (pdfFrame) {
+      pdfFrame.src = `/api/v1/encounters/${code}/preview-html`;
+    }
+
+    // 3. Render 19 Pages Form
+    const formContainer = document.getElementById('mHistFormContainer');
+    if (typeof PainRecordRenderer !== 'undefined' && formContainer) {
+      if (!this.mHistPainRenderer) {
+        this.mHistPainRenderer = new PainRecordRenderer('mHistFormContainer', null, 19);
+        await this.mHistPainRenderer.init();
+      }
+
+      let formData = h.form_data_parsed;
+      if (!formData && typeof h.form_data === 'string') {
+        try {
+          formData = JSON.parse(h.form_data);
+        } catch (_) {
+          formData = {};
+        }
+      }
+      formData = formData || {};
+
+      this.mHistPainRenderer.populateFormData(formData, true);
+    }
+
+    // 4. Summary Tab
+    const sumContainer = document.getElementById('mHistSummaryContent');
+    if (sumContainer) {
+      const vitals = h.vitals_parsed || {};
+      sumContainer.innerHTML = `
+        <div class="m-card" style="padding: 10px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm);">
+          <div style="font-size: 11px; font-weight: 700; color: var(--primary); margin-bottom: 6px;">THÔNG TIN HÀNH CHÍNH & CHẨN ĐOÁN</div>
+          <div style="font-size: 12px; line-height: 1.6;">
+            <div><b>Mã ca khám:</b> <span style="font-family: monospace; color: var(--primary);">${h.id || code}</span></div>
+            <div><b>Bệnh nhân:</b> ${h.patient_name || 'Bệnh nhân'} (${h.patient_age || 40} tuổi • ${h.patient_gender || 'Nam'})</div>
+            <div><b>Ngày khám:</b> ${h.visit_date ? h.visit_date.substring(0, 16) : (h.date || 'Hôm nay')}</div>
+            <div><b>Bác sĩ trực:</b> ${h.doctor_name || 'Bác sĩ điều trị'}</div>
+            <div><b>Chẩn đoán:</b> <b>${h.diagnosis || 'Khám lâm sàng'}</b> (${h.icd10 || 'Z00'})</div>
+            <div><b>Đơn thuốc:</b> ${h.medications || 'Theo đơn chỉ định'}</div>
           </div>
         </div>
+        <div class="m-card" style="padding: 10px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm);">
+          <div style="font-size: 11px; font-weight: 700; color: var(--primary); margin-bottom: 6px;">CHỈ SỐ SINH HIỆU</div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 11.5px; font-family: monospace;">
+            <div>HA: <b>${vitals.bp || '120/80 mmHg'}</b></div>
+            <div>Tim: <b>${vitals.hr || '78 bpm'}</b></div>
+            <div>SpO2: <b>${vitals.spo2 || '98%'}</b></div>
+            <div>Nhiệt: <b>${vitals.temp || '36.8°C'}</b></div>
+          </div>
+        </div>
+        ${h.audio_path ? `
+        <div class="m-card" style="padding: 10px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm);">
+          <div style="font-size: 11px; font-weight: 700; color: var(--primary); margin-bottom: 6px;">GHI ÂM CA KHÁM</div>
+          <audio controls src="/api/v1/encounters/${code}/audio" style="width: 100%; height: 36px;"></audio>
+        </div>
+        ` : ''}
       `;
     }
 
-    const sheet = document.getElementById('mSheetEncounterDetail');
-    if (sheet) sheet.classList.add('show');
+    // Default to 'form' tab
+    this.switchHistTab('form');
+  }
+
+  closeHistoricalViewer() {
+    const sheet = document.getElementById('mSheetHistoricalViewer');
+    if (sheet) sheet.classList.remove('show', 'active');
   }
 
   closeEncounterDetail() {
-    const sheet = document.getElementById('mSheetEncounterDetail');
-    if (sheet) sheet.classList.remove('show');
+    this.closeHistoricalViewer();
+  }
+
+  switchHistTab(tab) {
+    const tabForm = document.getElementById('mHistTabContentForm');
+    const tabPdf = document.getElementById('mHistTabContentPdf');
+    const tabSum = document.getElementById('mHistTabContentSummary');
+    const btnForm = document.getElementById('mHistTabBtnForm');
+    const btnPdf = document.getElementById('mHistTabBtnPdf');
+    const btnSum = document.getElementById('mHistTabBtnSummary');
+
+    [tabForm, tabPdf, tabSum].forEach(el => { if (el) el.style.display = 'none'; });
+    [btnForm, btnPdf, btnSum].forEach(b => { if (b) b.classList.remove('active'); });
+
+    if (tab === 'pdf') {
+      if (tabPdf) tabPdf.style.display = 'flex';
+      if (btnPdf) btnPdf.classList.add('active');
+    } else if (tab === 'summary') {
+      if (tabSum) tabSum.style.display = 'flex';
+      if (btnSum) btnSum.classList.add('active');
+    } else {
+      // 'form'
+      if (tabForm) tabForm.style.display = 'flex';
+      if (btnForm) btnForm.classList.add('active');
+    }
+  }
+
+  jumpHistPage(pageNum) {
+    const container = document.getElementById('mHistFormContainer');
+    if (!container) return;
+    const target = container.querySelector(`#page_section_${pageNum}`) || container.querySelector(`[data-page="${pageNum}"]`);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }
 
   startExamForPatient(name, age, gender, reason, extra = {}) {
@@ -1163,7 +1317,7 @@ class MobileDoctorApp {
       const pAll = document.getElementById('inp_allergies');
       const pDate = document.getElementById('inp_date_of_first_visit');
 
-      if (pPhys && !pPhys.value) pPhys.value = 'BS. Nguyễn Minh Tuấn';
+      if (pPhys && !pPhys.value) pPhys.value = (this.currentDoctor && this.currentDoctor.full_name) || 'Bác sĩ điều trị';
       if (pDate && !pDate.value) pDate.value = new Date().toISOString().split('T')[0];
       if (pName) pName.value = isBlank ? '' : (patient.patient_name || patient.name || '');
       if (pPid) pPid.value = isBlank ? '' : patCode;
@@ -1520,7 +1674,7 @@ class MobileDoctorApp {
         <div class="page-card" id="page_1">
           <div class="page-title">Trang 1: Bệnh án đau, thông tin người bệnh</div>
           <div class="row"><div class="col">Họ tên: <span class="val">${pName}</span></div><div class="col">Tuổi, giới tính: <span class="val">${pAge} tuổi • ${pGen}</span></div></div>
-          <div class="row"><div class="col">Bác sĩ khám: <span class="val">BS. Nguyễn Minh Tuấn</span></div><div class="col">Dị ứng: <span class="val" style="color:#dc2626;">${pAll}</span></div></div>
+          <div class="row"><div class="col">Bác sĩ khám: <span class="val">${(this.currentDoctor && this.currentDoctor.full_name) || 'Bác sĩ điều trị'}</span></div><div class="col">Dị ứng: <span class="val" style="color:#dc2626;">${pAll}</span></div></div>
           <div class="page-num">Trang 1 / 19</div>
         </div>
 
@@ -1655,7 +1809,7 @@ class MobileDoctorApp {
           <div class="row"><div class="col">Hẹn tái khám: <span class="val">Sau 2 tuần hoặc khi có dấu hiệu sưng đau tăng</span></div></div>
           <div class="sign">
             <div style="font-size: 10px; color: #64748b;">Bác sĩ chuyên khoa điều trị đau</div>
-            <div style="font-weight: bold; color: #004ac6; margin-top: 14px;">BS. Nguyễn Minh Tuấn</div>
+            <div style="font-weight: bold; color: #004ac6; margin-top: 14px;">${(this.currentDoctor && this.currentDoctor.full_name) || 'Bác sĩ điều trị'}</div>
             <div style="color: #16a34a; font-size: 9px;">Đã xác thực chữ ký số EMR Bệnh viện ĐKQT Vinmec</div>
           </div>
           <div class="page-num">Trang 19 / 19</div>
@@ -2341,7 +2495,7 @@ class MobileDoctorApp {
           encounter_id: encId,
           patient_id: patCode,
           patient_name: name,
-          doctor_name: 'BS. Nguyễn Minh Tuấn',
+          doctor_name: (this.currentDoctor && this.currentDoctor.full_name) || 'Bác sĩ điều trị',
           diagnosis: diag,
           icd10: icd,
           form_data: formData,
@@ -2359,7 +2513,7 @@ class MobileDoctorApp {
           patient_id: patCode,
           patient_name: name,
           is_new_patient: isNewPatient,
-          doctor_name: 'BS. Nguyễn Minh Tuấn',
+          doctor_name: (this.currentDoctor && this.currentDoctor.full_name) || 'Bác sĩ điều trị',
           diagnosis: diag,
           icd10: icd,
           form_data: formData,

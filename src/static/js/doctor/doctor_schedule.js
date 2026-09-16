@@ -49,7 +49,7 @@ function renderScheduleTable(appointments) {
         </td>
         <td class="px-4 py-3 text-on-surface-variant">${escapeHtml(a.reason || 'Khám định kỳ')}</td>
         <td class="px-4 py-3 font-medium text-on-surface">
-          <div>${escapeHtml(a.doctor_name || 'BS. Nguyễn Minh Tuấn')}</div>
+          <div>${escapeHtml(a.doctor_name || (typeof getCurrentDoctorName === 'function' ? getCurrentDoctorName() : 'Bác sĩ điều trị'))}</div>
           <div class="text-[10px] text-primary font-bold uppercase">${a.specialty || 'respiratory'}</div>
         </td>
         <td class="px-4 py-3 font-bold text-primary font-mono">${a.fee || '150.000 ₫'}</td>
@@ -172,7 +172,7 @@ async function submitNewAppointment() {
     appt_date: document.getElementById('inp_appt_date').value || new Date().toISOString().substring(0, 10),
     appt_time: document.getElementById('inp_appt_time').value || '09:00',
     specialty: document.getElementById('inp_appt_spec').value || 'respiratory',
-    doctor_name: document.getElementById('inp_appt_doctor').value || 'BS. Nguyễn Minh Tuấn',
+    doctor_name: document.getElementById('inp_appt_doctor')?.value || (typeof getCurrentDoctorName === 'function' ? getCurrentDoctorName() : 'Bác sĩ điều trị'),
     fee: document.getElementById('inp_appt_fee').value || '150.000 ₫',
     status: document.getElementById('inp_appt_status').value || 'confirmed',
     reason: document.getElementById('inp_appt_reason').value.trim() || 'Khám định kỳ',

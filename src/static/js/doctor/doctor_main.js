@@ -108,3 +108,23 @@ document.addEventListener('DOMContentLoaded', () => {
     window.DataManager.loadAllInitialData();
   }
 });
+
+// Global Doctor Logout Handler
+async function handleDoctorLogout() {
+  const isDirty = typeof isCurrentSessionDirty !== 'undefined' && isCurrentSessionDirty;
+  if (isDirty) {
+    if (!confirm('Bạn đang có ca khám chưa hoàn tất. Bạn có chắc chắn muốn đăng xuất không?')) {
+      return;
+    }
+  }
+
+  try {
+    await fetch('/api/v1/auth/logout', { method: 'POST' });
+  } catch (e) {
+    console.warn('Logout request error:', e);
+  }
+  localStorage.removeItem('mediai_current_doctor');
+  window.location.href = '/login';
+}
+window.handleDoctorLogout = handleDoctorLogout;
+

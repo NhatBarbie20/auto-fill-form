@@ -56,7 +56,7 @@ function renderHistoryTable(encounters) {
           ${escapeHtml(e.diagnosis || 'Khám lâm sàng')}
           <span class="text-[10px] text-primary font-mono ml-1">(${e.icd10 || 'Z00'})</span>
         </td>
-        <td class="px-4 py-3 text-on-surface-variant">${escapeHtml(e.doctor_name || 'BS. Nguyễn Minh Tuấn')}</td>
+        <td class="px-4 py-3 text-on-surface-variant">${escapeHtml(e.doctor_name || (typeof getCurrentDoctorName === 'function' ? getCurrentDoctorName() : 'Bác sĩ điều trị'))}</td>
         <td class="px-4 py-3">
           ${isSigned ? `
             <span class="bg-primary-fixed/60 text-primary text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-0.5">
@@ -170,7 +170,7 @@ async function openPatientExamHistory(code) {
               <span class="font-bold text-on-surface flex items-center gap-1.5">
                 <span>${escapeHtml(h.diagnosis || 'Hoàn tất ca khám')}</span>
               </span>
-              <div class="text-[11px] text-primary font-medium mt-0.5">Bác sĩ: ${escapeHtml(h.doctor_name || h.doctor || 'BS. Nguyễn Minh Tuấn')}</div>
+              <div class="text-[11px] text-primary font-medium mt-0.5">Bác sĩ: ${escapeHtml(h.doctor_name || h.doctor || (typeof getCurrentDoctorName === 'function' ? getCurrentDoctorName() : 'Bác sĩ điều trị'))}</div>
             </div>
           </div>
 
@@ -296,54 +296,147 @@ function formatAudioDuration(secs) {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
+let histPainRecordApp = null;
+let currentViewingEmrId = null;
+
 async function viewHistoricalPainForm(emrId, patCode) {
   try {
+    currentViewingEmrId = emrId;
+    const modal = document.getElementById('modalHistoricalFormViewer');
+    if (modal) modal.style.display = 'flex';
+    showToast(`Đang nạp hồ sơ bệnh án 19 trang: ${emrId}...`);
+
     const res = await fetch(`/api/v1/encounters/${emrId}`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const encounter = await res.json();
 
-    document.getElementById('histFormModalEmrId').textContent = emrId;
-    document.getElementById('histFormModalPatName').textContent = encounter.patient_name || 'Bệnh Nhân';
-    document.getElementById('histFormModalPatMeta').textContent = `${encounter.patient_age || '40 tuổi'} • ${encounter.patient_gender || 'Nam'} • Khám ngày ${encounter.visit_date ? encounter.visit_date.substring(0, 10) : 'Gần đây'}`;
+    // 1. Cập nhật thông tin Header
+    const emrEl = document.getElementById('histFormModalEmrId');
+    const patNameEl = document.getElementById('histFormModalPatName');
+    const patMetaEl = document.getElementById('histFormModalPatMeta');
+    const statusEl = document.getElementById('histFormModalStatus');
+    const btnDownload = document.getElementById('histBtnDownloadPdf');
 
-    document.getElementById('hfv_name').textContent = encounter.patient_name || 'Bệnh Nhân';
-    document.getElementById('hfv_age_gender').textContent = `${encounter.patient_age || '40 tuổi'} • ${encounter.patient_gender || 'Nam'}`;
-    document.getElementById('hfv_bhyt').textContent = encounter.patient_bhyt || 'Chưa cập nhật';
-    document.getElementById('hfv_phone').textContent = encounter.patient_phone || 'Chưa có';
-    document.getElementById('hfv_address').textContent = encounter.patient_address || 'Việt Nam';
-    document.getElementById('hfv_reason').textContent = encounter.reason || 'Khám sức khỏe';
+    if (emrEl) emrEl.textContent = emrId;
+    if (patNameEl) patNameEl.textContent = encounter.patient_name || 'Bệnh Nhân';
+    if (patMetaEl) {
+      patMetaEl.textContent = `${encounter.patient_age || '40 tuổi'} • ${encounter.patient_gender || 'Nam'} • Khám ngày ${encounter.visit_date ? encounter.visit_date.substring(0, 16) : 'Gần đây'} • BS: ${encounter.doctor_name || 'BS. Nguyễn Minh Tuấn'}`;
+    }
 
-    const vitals = encounter.vitals_parsed || {};
-    document.getElementById('hfv_bp').textContent = vitals.bp || '120/80 mmHg';
-    document.getElementById('hfv_hr').textContent = vitals.hr || '78 BPM';
-    document.getElementById('hfv_spo2').textContent = vitals.spo2 || '98 %';
-    document.getElementById('hfv_temp').textContent = vitals.temp || '36.8 °C';
+    if (statusEl) {
+      const isSigned = encounter.status === 'signed';
+      statusEl.className = isSigned
+        ? 'bg-primary-fixed/60 text-primary text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-0.5'
+        : 'bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-0.5';
+      statusEl.innerHTML = isSigned
+        ? '<span class="material-symbols-outlined text-xs">verified</span><span>Đã ký số</span>'
+        : '<span class="material-symbols-outlined text-xs">edit_note</span><span>Bản nháp</span>';
+    }
 
-    document.getElementById('hfv_diag').textContent = encounter.diagnosis || 'Hoàn tất ca khám';
+    // 2. Cài đặt link tải PDF và src Iframe A4 Preview
+    if (btnDownload) {
+      btnDownload.href = `/api/v1/encounters/${emrId}/pdf`;
+      btnDownload.setAttribute('download', `benh_an_${emrId}.pdf`);
+    }
 
-    switchHistFormTab('t1');
-    document.getElementById('modalHistoricalFormViewer').style.display = 'flex';
-    showToast(`Đang mở bệnh án 19 trang: ${emrId}`);
+    const pdfFrame = document.getElementById('histPdfFrame');
+    if (pdfFrame) {
+      pdfFrame.src = `/api/v1/encounters/${emrId}/preview-html`;
+    }
+
+    // 3. Nạp Bản Nhập Liệu 19 Trang
+    const formContainer = document.getElementById('histFormContentArea');
+    const navContainer = document.getElementById('histPageNavList');
+
+    if (typeof PainRecordRenderer !== 'undefined') {
+      if (!histPainRecordApp) {
+        histPainRecordApp = new PainRecordRenderer('histFormContentArea', 'histPageNavList', 19);
+        await histPainRecordApp.init();
+      }
+
+      // Trích xuất form_data từ ca khám
+      let formData = encounter.form_data_parsed;
+      if (!formData && typeof encounter.form_data === 'string') {
+        try {
+          formData = JSON.parse(encounter.form_data);
+        } catch (_) {
+          formData = {};
+        }
+      }
+      formData = formData || {};
+
+      // Nạp dữ liệu vào 19 trang với chế độ chỉ đọc bảo vệ hồ sơ
+      histPainRecordApp.populateFormData(formData, true);
+    }
+
+    // Mặc định mở tab Bản Nhập Liệu
+    switchHistoricalViewMode('input');
+    showToast(`Đã mở đầy đủ hồ sơ bệnh án 19 trang: ${emrId}`);
   } catch (err) {
     console.error('Lỗi tải form lịch sử:', err);
-    showToast('Không thể tải dữ liệu bệnh án lịch sử.');
+    showToast('Không thể tải dữ liệu bệnh án 19 trang từ cơ sở dữ liệu.');
   }
 }
+window.viewHistoricalPainForm = viewHistoricalPainForm;
 
-function switchHistFormTab(tabKey) {
-  document.querySelectorAll('.hist-tab-content').forEach(el => el.style.display = 'none');
-  document.querySelectorAll('.hist-form-tab').forEach(b => {
-    b.className = 'hist-form-tab px-3 py-1 rounded-lg font-medium text-on-surface-variant hover:bg-surface-container shrink-0';
+function switchHistoricalViewMode(mode) {
+  const inputContainer = document.getElementById('histInputViewContainer');
+  const pdfContainer = document.getElementById('histPdfViewContainer');
+  const btnInput = document.getElementById('btnHistModeInput');
+  const btnPdf = document.getElementById('btnHistModePdf');
+
+  if (mode === 'pdf') {
+    if (inputContainer) inputContainer.style.display = 'none';
+    if (pdfContainer) {
+      pdfContainer.style.display = 'flex';
+      pdfContainer.classList.remove('hidden');
+    }
+    if (btnPdf) {
+      btnPdf.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 bg-surface-container-lowest text-primary shadow-2xs cursor-pointer';
+    }
+    if (btnInput) {
+      btnInput.className = 'px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 text-on-surface-variant hover:text-on-surface cursor-pointer';
+    }
+  } else {
+    // Mode 'input'
+    if (inputContainer) inputContainer.style.display = 'flex';
+    if (pdfContainer) {
+      pdfContainer.style.display = 'none';
+      pdfContainer.classList.add('hidden');
+    }
+    if (btnInput) {
+      btnInput.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 bg-surface-container-lowest text-primary shadow-2xs cursor-pointer';
+    }
+    if (btnPdf) {
+      btnPdf.className = 'px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 text-on-surface-variant hover:text-on-surface cursor-pointer';
+    }
+  }
+}
+window.switchHistoricalViewMode = switchHistoricalViewMode;
+
+function filterHistToc(query) {
+  const q = (query || '').toLowerCase().trim();
+  const navContainer = document.getElementById('histPageNavList');
+  if (!navContainer) return;
+  navContainer.querySelectorAll('button').forEach(btn => {
+    const text = btn.textContent.toLowerCase();
+    btn.style.display = (!q || text.includes(q)) ? 'flex' : 'none';
   });
-
-  const targetSec = document.getElementById(`hist_sec_${tabKey}`);
-  if (targetSec) targetSec.style.display = 'block';
-
-  const targetBtn = document.getElementById(`tab_btn_${tabKey}`);
-  if (targetBtn) {
-    targetBtn.className = 'hist-form-tab px-3 py-1 rounded-lg font-bold text-primary bg-surface-container-lowest border border-primary/30 shadow-2xs shrink-0';
-  }
 }
+window.filterHistToc = filterHistToc;
+
+function printHistoricalForm() {
+  const pdfFrame = document.getElementById('histPdfFrame');
+  if (pdfFrame && pdfFrame.contentWindow) {
+    try {
+      pdfFrame.contentWindow.focus();
+      pdfFrame.contentWindow.print();
+      return;
+    } catch (_) {}
+  }
+  window.print();
+}
+window.printHistoricalForm = printHistoricalForm;
 
 function startExamFromHistoryModal() {
   closeModal('modalPatientExamHistory');

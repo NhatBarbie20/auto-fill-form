@@ -62,15 +62,15 @@
         </div>
 
         <!-- Doctor Profile Card with Notification & Logout at Bottom Left -->
-        <div class="bg-surface-container-low border border-outline-variant rounded-xl p-2.5 flex flex-col gap-2 transition-all" id="sidebarDoctorBox" title="BS. Nguyễn Minh Tuấn">
+        <div class="bg-surface-container-low border border-outline-variant rounded-xl p-2.5 flex flex-col gap-2 transition-all" id="sidebarDoctorBox" title="{{ current_user.full_name if current_user else 'Bác sĩ trực' }}">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2 overflow-hidden">
-              <div class="w-7 h-7 rounded-full bg-primary text-on-primary flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
+              <div class="w-7 h-7 rounded-full bg-primary text-on-primary flex items-center justify-center font-bold text-xs shrink-0 shadow-xs" id="sidebarDoctorAvatar">
                 BS
               </div>
               <div class="overflow-hidden leading-tight sidebar-text">
-                <div class="text-xs font-bold text-on-surface truncate">BS. Nguyễn Minh Tuấn</div>
-                <div class="text-[10px] text-primary truncate font-medium">Khoa nội tổng quát</div>
+                <div class="text-xs font-bold text-on-surface truncate" id="sidebarDoctorName">{{ current_user.full_name if current_user else 'Bác sĩ điều trị' }}</div>
+                <div class="text-[10px] text-primary truncate font-medium" id="sidebarDoctorDept">{{ current_user.department if current_user else 'Khoa Nội Tổng Quát' }}</div>
               </div>
             </div>
 
@@ -78,9 +78,9 @@
               <button onclick="showToast('Không có thông báo mới.')" class="text-on-surface-variant hover:text-primary p-1 rounded hover:bg-surface-container cursor-pointer" title="Thông báo">
                 <span class="material-symbols-outlined text-base" data-icon="notifications">notifications</span>
               </button>
-              <a href="/login" class="text-error hover:bg-error-container/60 p-1 rounded transition-colors" title="Đăng xuất">
+              <button onclick="handleDoctorLogout()" class="text-error hover:bg-error-container/60 p-1 rounded transition-colors cursor-pointer" title="Đăng xuất">
                 <span class="material-symbols-outlined text-base" data-icon="logout">logout</span>
-              </a>
+              </button>
             </div>
           </div>
         </div>

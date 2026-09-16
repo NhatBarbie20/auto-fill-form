@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"/>
   <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-  <title>Đăng Nhập Bàn Khám Bác Sĩ — MediAI Assist</title>
+  <title>{{ page_title or "Đăng Nhập Bàn Khám Bác Sĩ — MediAI Assist" }}</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet"/>
@@ -45,24 +45,28 @@
   <style>
     .ai-glow { box-shadow: 0 0 16px rgba(37, 99, 235, 0.18); border-color: #2563eb !important; }
     .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
-    .toast-item { background: #0b1c30; color: #ffffff; padding: 10px 18px; border-radius: 9999px; font-size: 13px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2); display: flex; align-items: center; gap: 8px; animation: slideUp 0.3s ease forwards; }
+    .toast-item { background: #0b1c30; color: #ffffff; padding: 10px 18px; border-radius: 9999px; font-size: 13px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2); display: flex; align-items: center; gap: 8px; animation: slideUp 0.3s ease forwards; pointer-events: auto; }
+    .toast-item.error { background: #ba1a1a; }
+    .toast-item.success { background: #007a3d; }
     @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .tab-active { color: #004ac6; border-bottom: 2.5px solid #004ac6; font-weight: 700; }
+    .tab-inactive { color: #565e74; border-bottom: 2.5px solid transparent; font-weight: 500; }
   </style>
 </head>
 
-<body class="bg-surface text-on-surface font-body-md min-h-screen flex items-center justify-center p-4 relative overflow-x-hidden">
+<body class="bg-surface text-on-surface font-body-md min-h-screen flex items-center justify-center p-3 sm:p-4 relative overflow-x-hidden">
   
   <!-- Background Glow Orbs -->
   <div class="absolute -top-32 -left-32 w-96 h-96 bg-primary-fixed rounded-full blur-3xl opacity-50 pointer-events-none"></div>
   <div class="absolute -bottom-32 -right-32 w-96 h-96 bg-secondary-container rounded-full blur-3xl opacity-50 pointer-events-none"></div>
 
-  <!-- Login Container Box -->
-  <div class="w-full max-w-3xl bg-surface-container-lowest border border-outline-variant rounded-3xl shadow-xl overflow-hidden grid grid-cols-1 md:grid-cols-12 relative z-10">
+  <!-- Login/Register Container Box -->
+  <div class="w-full max-w-3xl bg-surface-container-lowest border border-outline-variant rounded-2xl sm:rounded-3xl shadow-xl overflow-hidden grid grid-cols-1 md:grid-cols-12 relative z-10">
     
-    <!-- Left Hero / Brand Panel (5 cols) -->
-    <div class="md:col-span-5 bg-gradient-to-br from-primary via-primary-container to-surface-tint text-on-primary p-8 flex flex-col justify-between">
+    <!-- Left Hero / Brand Panel (Desktop only - 5 cols) -->
+    <div class="hidden md:flex md:col-span-5 bg-gradient-to-br from-primary via-primary-container to-surface-tint text-on-primary p-7 flex-col justify-between">
       <div>
-        <div class="flex items-center gap-3 mb-8">
+        <div class="flex items-center gap-3 mb-6">
           <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-xs flex items-center justify-center text-white">
             <span class="material-symbols-outlined text-2xl" data-icon="medical_services">medical_services</span>
           </div>
@@ -72,7 +76,7 @@
           </div>
         </div>
 
-        <h2 class="text-xl font-bold leading-snug mb-3">
+        <h2 class="text-lg font-bold leading-snug mb-2.5">
           Trợ Lý Y Khoa Thông Minh
         </h2>
         <p class="text-xs text-on-primary-container leading-relaxed mb-6">
@@ -80,7 +84,7 @@
         </p>
 
         <!-- Feature List -->
-        <div class="flex flex-col gap-3 text-xs">
+        <div class="flex flex-col gap-2.5 text-xs">
           <div class="flex items-center gap-2.5 bg-white/10 p-2.5 rounded-lg backdrop-blur-xs">
             <span class="material-symbols-outlined text-base text-primary-fixed" data-icon="mic">mic</span>
             <span>Ghi âm & Nhận diện ASR Realtime</span>
@@ -96,92 +100,307 @@
         </div>
       </div>
 
-      <div class="text-[11px] text-primary-fixed-dim pt-6 border-t border-white/15 flex items-center justify-between">
+      <div class="text-[11px] text-primary-fixed pt-4 border-t border-white/15 flex items-center justify-between">
         <span>Phiên bản v2.6.0</span>
-        <span>Bảo mật y tế</span>
+        <span>Bảo mật y tế EMR</span>
       </div>
     </div>
 
-    <!-- Right Login Form Panel (7 cols) -->
-    <div class="md:col-span-7 p-8 flex flex-col justify-between bg-surface-container-lowest">
+    <!-- Right Form Panel (7 cols desktop, full-width mobile) -->
+    <div class="md:col-span-7 p-6 sm:p-8 flex flex-col justify-between bg-surface-container-lowest">
       <div>
-        <div class="flex justify-between items-start mb-6">
-          <div>
-            <h1 class="text-lg font-bold text-on-surface">Đăng Nhập Bác Sĩ</h1>
-            <p class="text-xs text-on-surface-variant">Đăng nhập tài khoản Bác sĩ để vào phòng khám</p>
+        
+        <!-- Mobile-only Brand Header -->
+        <div class="flex items-center justify-between md:hidden pb-4 mb-4 border-b border-outline-variant/60">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-primary text-white flex items-center justify-center shadow-xs">
+              <span class="material-symbols-outlined text-lg">medical_services</span>
+            </div>
+            <div>
+              <div class="text-base font-bold text-on-surface">MediAI Assist</div>
+              <div class="text-[11px] text-primary font-medium">Bàn Khám Bác Sĩ</div>
+            </div>
           </div>
-          <span class="material-symbols-outlined text-primary text-2xl" data-icon="lock_open">lock_open</span>
+          <span class="text-[10px] bg-primary-fixed text-primary px-2 py-0.5 rounded-full font-semibold">Mobile</span>
         </div>
 
-        <!-- Form Login -->
-        <form onsubmit="handleFormLogin(event)" class="flex flex-col gap-3.5 text-xs">
+        <!-- Tab Switcher: Đăng nhập <-> Đăng ký -->
+        <div class="flex border-b border-outline-variant mb-5">
+          <button id="tabBtnLogin" onclick="switchAuthTab('login')" class="tab-active py-2 px-4 text-xs transition-colors flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-base">login</span>
+            <span>Đăng Nhập</span>
+          </button>
+          <button id="tabBtnRegister" onclick="switchAuthTab('register')" class="tab-inactive py-2 px-4 text-xs transition-colors flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-base">person_add</span>
+            <span>Đăng Ký Bác Sĩ</span>
+          </button>
+        </div>
+
+        <!-- Alert Error Banner -->
+        <div id="authAlertBox" class="hidden mb-4 p-2.5 rounded-lg bg-error-container text-error text-xs flex items-center gap-2">
+          <span class="material-symbols-outlined text-base shrink-0">error</span>
+          <span id="authAlertMsg">Lỗi xác thực</span>
+        </div>
+
+        <!-- ================= FORM 1: ĐĂNG NHẬP ================= -->
+        <form id="loginForm" onsubmit="handleLoginSubmit(event)" class="flex flex-col gap-3.5 text-xs">
           <div>
-            <label class="font-bold text-on-surface-variant block mb-1">Tài khoản Bác sĩ / Email</label>
+            <label class="font-semibold text-on-surface-variant block mb-1">Tài khoản / Email Bác sĩ</label>
             <div class="relative">
-              <input id="loginUser" type="text" class="w-full bg-surface-container rounded-lg border-outline-variant text-xs py-2 px-3 pl-9 focus:ring-1 focus:ring-primary focus:bg-surface-container-lowest transition-all font-medium" value="bs.tuan@mediai.vn"/>
-              <span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-outline text-base" data-icon="account_circle">account_circle</span>
+              <input id="loginUser" type="text" required class="w-full bg-surface-container rounded-lg border-outline-variant text-xs py-2.5 px-3 pl-9 focus:ring-1 focus:ring-primary focus:bg-surface-container-lowest transition-all font-medium" placeholder="bs.tuan hoặc bs.tuan@mediai.vn"/>
+              <span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-outline text-base">account_circle</span>
             </div>
           </div>
 
           <div>
             <div class="flex justify-between items-center mb-1">
-              <label class="font-bold text-on-surface-variant">Mật khẩu</label>
-              <a href="#" class="text-[11px] text-primary hover:underline font-medium">Quên mật khẩu?</a>
+              <label class="font-semibold text-on-surface-variant">Mật khẩu</label>
             </div>
             <div class="relative">
-              <input id="loginPass" type="password" class="w-full bg-surface-container rounded-lg border-outline-variant text-xs py-2 px-3 pl-9 pr-9 focus:ring-1 focus:ring-primary focus:bg-surface-container-lowest transition-all" value="••••••••••••"/>
-              <span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-outline text-base" data-icon="lock">lock</span>
-              <button type="button" onclick="togglePassword()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface">
-                <span id="passIcon" class="material-symbols-outlined text-base" data-icon="visibility">visibility</span>
+              <input id="loginPass" type="password" required class="w-full bg-surface-container rounded-lg border-outline-variant text-xs py-2.5 px-3 pl-9 pr-9 focus:ring-1 focus:ring-primary focus:bg-surface-container-lowest transition-all" placeholder="Nhập mật khẩu (tối thiểu 3 ký tự)"/>
+              <span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-outline text-base">lock</span>
+              <button type="button" onclick="togglePasswordVisibility('loginPass', 'passIcon1')" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface">
+                <span id="passIcon1" class="material-symbols-outlined text-base">visibility</span>
               </button>
             </div>
           </div>
 
-          <button type="submit" class="bg-primary hover:bg-primary-container text-on-primary font-bold py-2.5 rounded-lg mt-2 flex items-center justify-center gap-2 transition-all shadow-xs text-xs">
+          <div class="flex items-center justify-between text-[11px] text-on-surface-variant pt-1">
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input id="loginRemember" type="checkbox" checked class="rounded border-outline-variant text-primary focus:ring-primary w-3.5 h-3.5"/>
+              <span>Ghi nhớ đăng nhập</span>
+            </label>
+            <span class="text-outline">Hỗ trợ mật khẩu từ 3 ký tự</span>
+          </div>
+
+          <button id="btnSubmitLogin" type="submit" class="bg-primary hover:bg-primary-container text-on-primary font-bold py-2.5 rounded-lg mt-2 flex items-center justify-center gap-2 transition-all shadow-xs text-xs cursor-pointer active:scale-[0.99]">
             <span>Vào Bàn Khám Bác Sĩ</span>
-            <span class="material-symbols-outlined text-sm" data-icon="arrow_forward">arrow_forward</span>
+            <span class="material-symbols-outlined text-sm">arrow_forward</span>
           </button>
         </form>
+
+        <!-- ================= FORM 2: ĐĂNG KÝ BÁC SĨ (TINH GỌN 4 TRƯỜNG) ================= -->
+        <form id="registerForm" onsubmit="handleRegisterSubmit(event)" class="hidden flex flex-col gap-3 text-xs">
+          <div>
+            <label class="font-semibold text-on-surface-variant block mb-1">Họ và tên Bác sĩ <span class="text-error">*</span></label>
+            <div class="relative">
+              <input id="regFullName" type="text" required class="w-full bg-surface-container rounded-lg border-outline-variant text-xs py-2 px-3 pl-9 focus:ring-1 focus:ring-primary focus:bg-surface-container-lowest transition-all font-medium" placeholder="Ví dụ: BS. Trần Văn Hùng"/>
+              <span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-outline text-base">badge</span>
+            </div>
+          </div>
+
+          <div>
+            <label class="font-semibold text-on-surface-variant block mb-1">Khoa khám / Chuyên khoa <span class="text-error">*</span></label>
+            <div class="relative">
+              <input id="regDepartment" type="text" list="departmentList" required class="w-full bg-surface-container rounded-lg border-outline-variant text-xs py-2 px-3 pl-9 focus:ring-1 focus:ring-primary focus:bg-surface-container-lowest transition-all" placeholder="Khoa Nội Tổng Quát, Điều trị đau..."/>
+              <span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-outline text-base">domain</span>
+              <datalist id="departmentList">
+                <option value="Khoa Nội Tổng Quát"></option>
+                <option value="Trung tâm Quản lý và Điều trị Đau"></option>
+                <option value="Khoa Ngoại Thần Kinh"></option>
+                <option value="Khoa Hô Hấp"></option>
+                <option value="Khoa Cơ Xương Khớp"></option>
+                <option value="Khoa Tim Mạch"></option>
+              </datalist>
+            </div>
+          </div>
+
+          <div>
+            <label class="font-semibold text-on-surface-variant block mb-1">Tài khoản đăng nhập / Email <span class="text-error">*</span></label>
+            <div class="relative">
+              <input id="regUsername" type="text" required class="w-full bg-surface-container rounded-lg border-outline-variant text-xs py-2 px-3 pl-9 focus:ring-1 focus:ring-primary focus:bg-surface-container-lowest transition-all font-medium" placeholder="Ví dụ: bs.hung hoặc hung@mediai.vn"/>
+              <span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-outline text-base">person</span>
+            </div>
+          </div>
+
+          <div>
+            <label class="font-semibold text-on-surface-variant block mb-1">Mật khẩu <span class="text-error">* (tối thiểu 3 ký tự)</span></label>
+            <div class="relative">
+              <input id="regPassword" type="password" minlength="3" required class="w-full bg-surface-container rounded-lg border-outline-variant text-xs py-2 px-3 pl-9 pr-9 focus:ring-1 focus:ring-primary focus:bg-surface-container-lowest transition-all" placeholder="Nhập mật khẩu (ví dụ: 123)"/>
+              <span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-outline text-base">lock</span>
+              <button type="button" onclick="togglePasswordVisibility('regPassword', 'passIcon2')" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface">
+                <span id="passIcon2" class="material-symbols-outlined text-base">visibility</span>
+              </button>
+            </div>
+          </div>
+
+          <button id="btnSubmitRegister" type="submit" class="bg-primary hover:bg-primary-container text-on-primary font-bold py-2.5 rounded-lg mt-1 flex items-center justify-center gap-2 transition-all shadow-xs text-xs cursor-pointer active:scale-[0.99]">
+            <span>Đăng Ký & Vào Bàn Khám</span>
+            <span class="material-symbols-outlined text-sm">how_to_reg</span>
+          </button>
+        </form>
+
       </div>
 
-      <div class="pt-4 mt-8 border-t border-outline-variant flex justify-between items-center text-[11px] text-on-surface-variant">
+      <div class="pt-4 mt-6 border-t border-outline-variant flex justify-between items-center text-[11px] text-on-surface-variant">
         <span>Cần hỗ trợ? <a href="mailto:support@mediai.vn" class="text-primary font-bold hover:underline">Liên hệ IT</a></span>
-        <span class="text-outline">Khoa Nội Tổng Quát</span>
+        <span class="text-outline">MediAI Cloud EMR</span>
       </div>
     </div>
 
   </div>
 
+  <!-- Toast Notification Box -->
   <div id="toastBox" class="toast-container"></div>
 
   <script>
-    function togglePassword() {
-      const passInp = document.getElementById('loginPass');
-      const passIcon = document.getElementById('passIcon');
-      if (passInp.type === 'password') {
-        passInp.type = 'text';
-        passIcon.textContent = 'visibility_off';
+    const urlParams = new URLSearchParams(window.location.search);
+    const nextUrl = urlParams.get('next') || '';
+
+    function switchAuthTab(tab) {
+      const btnLogin = document.getElementById('tabBtnLogin');
+      const btnReg = document.getElementById('tabBtnRegister');
+      const fLogin = document.getElementById('loginForm');
+      const fReg = document.getElementById('registerForm');
+      const alertBox = document.getElementById('authAlertBox');
+      alertBox.classList.add('hidden');
+
+      if (tab === 'login') {
+        btnLogin.className = 'tab-active py-2 px-4 text-xs transition-colors flex items-center gap-1.5';
+        btnReg.className = 'tab-inactive py-2 px-4 text-xs transition-colors flex items-center gap-1.5';
+        fLogin.classList.remove('hidden');
+        fReg.classList.add('hidden');
       } else {
-        passInp.type = 'password';
-        passIcon.textContent = 'visibility';
+        btnReg.className = 'tab-active py-2 px-4 text-xs transition-colors flex items-center gap-1.5';
+        btnLogin.className = 'tab-inactive py-2 px-4 text-xs transition-colors flex items-center gap-1.5';
+        fReg.classList.remove('hidden');
+        fLogin.classList.add('hidden');
       }
     }
 
-    function handleFormLogin(e) {
-      e.preventDefault();
-      showToast('🔑 Đăng nhập thành công! Đang vào Bàn Khám Bác Sĩ...');
-      setTimeout(() => {
-        window.location.href = '/doctor';
-      }, 600);
+    function togglePasswordVisibility(inputId, iconId) {
+      const inp = document.getElementById(inputId);
+      const icon = document.getElementById(iconId);
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        icon.textContent = 'visibility_off';
+      } else {
+        inp.type = 'password';
+        icon.textContent = 'visibility';
+      }
     }
 
-    function showToast(msg) {
+    function showError(msg) {
+      const alertBox = document.getElementById('authAlertBox');
+      const alertMsg = document.getElementById('authAlertMsg');
+      alertMsg.textContent = msg;
+      alertBox.classList.remove('hidden');
+      showToast(msg, 'error');
+    }
+
+    function hideError() {
+      document.getElementById('authAlertBox').classList.add('hidden');
+    }
+
+    function getRedirectTarget() {
+      if (nextUrl) return nextUrl;
+      const isMobile = /android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent) || window.innerWidth < 768;
+      return isMobile ? '/m' : '/doctor';
+    }
+
+    async function handleLoginSubmit(e) {
+      e.preventDefault();
+      hideError();
+      const username = document.getElementById('loginUser').value.trim();
+      const password = document.getElementById('loginPass').value;
+      const remember = document.getElementById('loginRemember').checked;
+      const btn = document.getElementById('btnSubmitLogin');
+
+      if (!username || !password) {
+        showError('Vui lòng điền đầy đủ tài khoản và mật khẩu.');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="material-symbols-outlined text-sm animate-spin">progress_activity</span> <span>Đang xác thực...</span>';
+
+      try {
+        const res = await fetch('/api/v1/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password, remember })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail || 'Đăng nhập thất bại.');
+        }
+
+        // Lưu thông tin Bác sĩ vào localStorage để Client dùng ngay
+        if (data.user) {
+          localStorage.setItem('mediai_current_doctor', JSON.stringify(data.user));
+        }
+
+        showToast(`Xin chào ${data.user?.full_name || 'Bác sĩ'}! Đang chuyển tiếp...`, 'success');
+        setTimeout(() => {
+          window.location.href = getRedirectTarget();
+        }, 500);
+
+      } catch (err) {
+        showError(err.message || 'Lỗi kết nối máy chủ.');
+        btn.disabled = false;
+        btn.innerHTML = '<span>Vào Bàn Khám Bác Sĩ</span> <span class="material-symbols-outlined text-sm">arrow_forward</span>';
+      }
+    }
+
+    async function handleRegisterSubmit(e) {
+      e.preventDefault();
+      hideError();
+      const full_name = document.getElementById('regFullName').value.trim();
+      const department = document.getElementById('regDepartment').value.trim();
+      const username = document.getElementById('regUsername').value.trim();
+      const password = document.getElementById('regPassword').value;
+      const btn = document.getElementById('btnSubmitRegister');
+
+      if (!full_name || !department || !username || !password) {
+        showError('Vui lòng điền đầy đủ 4 trường bắt buộc.');
+        return;
+      }
+
+      if (password.length < 3) {
+        showError('Mật khẩu tối thiểu 3 ký tự.');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="material-symbols-outlined text-sm animate-spin">progress_activity</span> <span>Đang khởi tạo tài khoản...</span>';
+
+      try {
+        const res = await fetch('/api/v1/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ full_name, department, username, password })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail || 'Đăng ký thất bại.');
+        }
+
+        if (data.user) {
+          localStorage.setItem('mediai_current_doctor', JSON.stringify(data.user));
+        }
+
+        showToast(`Đăng ký thành công! Chào mừng ${data.user?.full_name}...`, 'success');
+        setTimeout(() => {
+          window.location.href = getRedirectTarget();
+        }, 600);
+
+      } catch (err) {
+        showError(err.message || 'Lỗi đăng ký tài khoản.');
+        btn.disabled = false;
+        btn.innerHTML = '<span>Đăng Ký & Vào Bàn Khám</span> <span class="material-symbols-outlined text-sm">how_to_reg</span>';
+      }
+    }
+
+    function showToast(msg, type = 'info') {
       const box = document.getElementById('toastBox');
       const toast = document.createElement('div');
-      toast.className = 'toast-item';
-      toast.innerHTML = `<span class="material-symbols-outlined text-sm">info</span> <span>${msg}</span>`;
+      toast.className = `toast-item ${type}`;
+      const icon = type === 'error' ? 'error' : (type === 'success' ? 'check_circle' : 'info');
+      toast.innerHTML = `<span class="material-symbols-outlined text-sm">${icon}</span> <span>${msg}</span>`;
       box.appendChild(toast);
-      setTimeout(() => toast.remove(), 3500);
+      setTimeout(() => toast.remove(), 4000);
     }
   </script>
 </body>

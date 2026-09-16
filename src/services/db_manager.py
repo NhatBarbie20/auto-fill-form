@@ -132,6 +132,21 @@ def init_db():
             );
         """)
 
+        # 5. Bảng users (Tài khoản Bác sĩ)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                id TEXT PRIMARY KEY,
+                username TEXT UNIQUE NOT NULL,
+                password_hash TEXT NOT NULL,
+                salt TEXT NOT NULL,
+                full_name TEXT NOT NULL,
+                short_name TEXT NOT NULL,
+                department TEXT NOT NULL,
+                room TEXT DEFAULT 'Phòng khám',
+                created_at TEXT NOT NULL
+            );
+        """)
+
         conn.commit()
 
         # Migrations cho database đã tồn tại
@@ -224,7 +239,57 @@ def _seed_initial_data(conn: sqlite3.Connection):
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, seed_patients)
 
-    # 2. Seed Encounters
+    # 2. Seed Encounters with Rich 19-Page Form Data
+    try:
+        from test_pdf_preview.mock_data import (
+            PRESET_ACUTE_NEURALGIA,
+            PRESET_LUMBAR_RADICULOPATHY,
+            PRESET_TRIGEMINAL_NEURALGIA,
+            PRESET_CRPS_BUDAPEST
+        )
+        import copy
+        p1 = copy.deepcopy(PRESET_ACUTE_NEURALGIA)
+        p1.update({
+            "patient_name": "Lê Văn A", "inp_patient_name": "Lê Văn A",
+            "pid": "BN-2026-089", "inp_pid": "BN-2026-089", "age": 48, "inp_age": 48, "gender": "Nam", "inp_gender": "Nam",
+            "main_syndrome": "Viêm đường hô hấp cấp, tức ngực sau xương ức",
+            "preliminary_diagnosis": "J20 - Viêm phế quản cấp tính", "icd10": "J20", "inp_icd10": "J20",
+            "vas_score": 4, "inp_vas_now": 4, "vas_now": 4, "physician_name": "BS. Nguyễn Minh Tuấn"
+        })
+        p2 = copy.deepcopy(PRESET_LUMBAR_RADICULOPATHY)
+        p2.update({
+            "patient_name": "Lê Văn A", "inp_patient_name": "Lê Văn A",
+            "pid": "BN-2026-089", "inp_pid": "BN-2026-089", "age": 48, "inp_age": 48, "gender": "Nam", "inp_gender": "Nam",
+            "main_syndrome": "Đau mỏi thắt lưng nhẹ, kiểm tra sức khỏe tổng quát",
+            "preliminary_diagnosis": "Z00.0 - Khám kiểm tra sức khỏe tổng quát", "icd10": "Z00.0", "inp_icd10": "Z00.0",
+            "vas_score": 2, "inp_vas_now": 2, "vas_now": 2, "physician_name": "BS. Trần Thu Hà"
+        })
+        p3 = copy.deepcopy(PRESET_TRIGEMINAL_NEURALGIA)
+        p3.update({
+            "patient_name": "Trần Thị Mai", "inp_patient_name": "Trần Thị Mai",
+            "pid": "BN-2026-090", "inp_pid": "BN-2026-090", "age": 35, "inp_age": 35, "gender": "Nữ", "inp_gender": "Nữ",
+            "main_syndrome": "Đau đầu căng thẳng hai bên thái dương, mất ngủ nhẹ",
+            "preliminary_diagnosis": "G44.2 - Đau đầu do căng thẳng (Tension headache)", "icd10": "G44.2", "inp_icd10": "G44.2",
+            "vas_score": 6, "inp_vas_now": 6, "vas_now": 6, "physician_name": "BS. Trần Thu Hà"
+        })
+        p4 = copy.deepcopy(PRESET_CRPS_BUDAPEST)
+        p4.update({
+            "patient_name": "Nguyễn Hoàng Long", "inp_patient_name": "Nguyễn Hoàng Long",
+            "pid": "BN-2026-091", "inp_pid": "BN-2026-091", "age": 52, "inp_age": 52, "gender": "Nam", "inp_gender": "Nam",
+            "main_syndrome": "Tê bì nóng rát bàn chân, đau thần kinh ngoại biên do tiểu đường",
+            "preliminary_diagnosis": "E11 - Đái tháo đường Type 2 không phụ thuộc Insulin", "icd10": "E11", "inp_icd10": "E11",
+            "vas_score": 5, "inp_vas_now": 5, "vas_now": 5, "physician_name": "BS. Lê Quang Hùng"
+        })
+        fd_p1 = json.dumps(p1, ensure_ascii=False)
+        fd_p2 = json.dumps(p2, ensure_ascii=False)
+        fd_p3 = json.dumps(p3, ensure_ascii=False)
+        fd_p4 = json.dumps(p4, ensure_ascii=False)
+    except Exception:
+        fd_p1 = json.dumps({"inp_patient_name": "Lê Văn A", "inp_pid": "BN-2026-089", "inp_age": 48, "inp_gender": "Nam", "inp_preliminary_diagnosis": "Viêm phế quản cấp tính"})
+        fd_p2 = json.dumps({"inp_patient_name": "Lê Văn A", "inp_pid": "BN-2026-089", "inp_preliminary_diagnosis": "Khám sức khỏe tổng quát"})
+        fd_p3 = json.dumps({"inp_patient_name": "Trần Thị Mai", "inp_pid": "BN-2026-090", "inp_preliminary_diagnosis": "Đau đầu do căng thẳng"})
+        fd_p4 = json.dumps({"inp_patient_name": "Nguyễn Hoàng Long", "inp_pid": "BN-2026-091", "inp_preliminary_diagnosis": "Đái tháo đường Type 2"})
+
     seed_encounters = [
         (
             "EMR-2026-068", "BN-2026-089", "BS. Nguyễn Minh Tuấn (CK Nội Hô Hấp)",
@@ -239,11 +304,7 @@ def _seed_initial_data(conn: sqlite3.Connection):
                 {"id": "turn_1", "start": 0.0, "end": 4.2, "speaker_id": "Speaker 1", "text": "Chào anh, hôm nay anh cảm thấy trong người thế nào?"},
                 {"id": "turn_2", "start": 4.5, "end": 9.8, "speaker_id": "Speaker 2", "text": "Chào bác sĩ, tôi bị ho nhiều đờm rát cổ họng ba hôm nay rồi."}
             ]),
-            json.dumps({
-                "inp_patient_name": "Lê Văn A", "inp_pid": "BN-2026-089", "inp_age": 48,
-                "inp_gender": "Nam", "inp_main_syndrome": "Viêm đường hô hấp cấp",
-                "inp_vas_now": "4", "inp_preliminary_diagnosis": "Viêm phế quản cấp tính"
-            }),
+            fd_p1,
             "signed", "2026-05-14 09:15:00", "2026-05-14 09:45:00", "2026-05-14 09:45:00"
         ),
         (
@@ -256,7 +317,7 @@ def _seed_initial_data(conn: sqlite3.Connection):
             "Multivitamin tổng hợp (30 viên)",
             "150.000 ₫", None, "02:30",
             json.dumps([]),
-            json.dumps({"inp_patient_name": "Lê Văn A", "inp_pid": "BN-2026-089", "inp_preliminary_diagnosis": "Khám sức khỏe tổng quát"}),
+            fd_p2,
             "signed", "2026-01-10 14:30:00", "2026-01-10 15:00:00", "2026-01-10 15:00:00"
         ),
         (
@@ -269,7 +330,7 @@ def _seed_initial_data(conn: sqlite3.Connection):
             "Magnesium B6 (20 viên) • Ginkgo Biloba 120mg (30 viên)",
             "150.000 ₫", None, "04:10",
             json.dumps([]),
-            json.dumps({"inp_patient_name": "Trần Thị Mai", "inp_pid": "BN-2026-090", "inp_vas_now": "6", "inp_preliminary_diagnosis": "Đau đầu do căng thẳng"}),
+            fd_p3,
             "signed", "2026-06-02 10:00:00", "2026-06-02 10:30:00", "2026-06-02 10:30:00"
         ),
         (
@@ -282,7 +343,7 @@ def _seed_initial_data(conn: sqlite3.Connection):
             "Metformin 850mg (60 viên) • Gliclazide MR 60mg (30 viên)",
             "200.000 ₫", None, "05:00",
             json.dumps([]),
-            json.dumps({"inp_patient_name": "Nguyễn Hoàng Long", "inp_pid": "BN-2026-091", "inp_preliminary_diagnosis": "Đái tháo đường Type 2"}),
+            fd_p4,
             "signed", "2026-08-19 10:15:00", "2026-08-19 10:45:00", "2026-08-19 10:45:00"
         )
     ]
@@ -391,10 +452,17 @@ def upsert_patient(patient_data: Dict[str, Any]) -> Dict[str, Any]:
         now_iso = datetime.now().isoformat()
         p_id = patient_data.get("id") or patient_data.get("code")
         if not p_id:
-            # Tạo mã tự động nếu chưa có
-            row = conn.execute("SELECT COUNT(*) FROM patients;").fetchone()
-            num = row[0] + 90
-            p_id = f"BN-2026-{num:03d}"
+            # Tạo mã tự động duy nhất không bị trùng lặp
+            rows = conn.execute("SELECT id FROM patients WHERE id LIKE 'BN-2026-%';").fetchall()
+            max_num = 90
+            for r in rows:
+                try:
+                    val = int(r[0].replace("BN-2026-", ""))
+                    if val > max_num:
+                        max_num = val
+                except Exception:
+                    pass
+            p_id = f"BN-2026-{max_num + 1:03d}"
 
         vitals = patient_data.get("vitals") or patient_data.get("vitals_latest") or {}
         vitals_json = json.dumps(vitals) if isinstance(vitals, dict) else str(vitals)

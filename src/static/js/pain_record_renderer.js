@@ -2048,9 +2048,10 @@ class PainRecordRenderer {
 
   collectCurrentFormData() {
     const data = {};
+    const root = this.container || document.getElementById(this.containerId) || document;
 
     // 1. Text inputs, Number inputs, Hidden inputs, Date, Time, Textareas, Selects
-    document.querySelectorAll('input[type="text"], input[type="number"], input[type="hidden"], input[type="date"], input[type="time"], input[type="email"], select, textarea').forEach(el => {
+    root.querySelectorAll('input[type="text"], input[type="number"], input[type="hidden"], input[type="date"], input[type="time"], input[type="email"], select, textarea').forEach(el => {
       if (el.id || el.name) {
         const val = el.value.trim();
         const key = el.name || el.id;
@@ -2062,7 +2063,7 @@ class PainRecordRenderer {
     });
 
     // 2. Checkboxes
-    document.querySelectorAll('input[type="checkbox"]').forEach(el => {
+    root.querySelectorAll('input[type="checkbox"]').forEach(el => {
       if (el.id || el.name) {
         const key = el.name || el.id;
         const rawKey = key.replace(/^(inp_|chk_)/, '');
@@ -2073,28 +2074,141 @@ class PainRecordRenderer {
     });
 
     // 3. Radios
-    document.querySelectorAll('input[type="radio"]:checked').forEach(el => {
+    root.querySelectorAll('input[type="radio"]:checked').forEach(el => {
       if (el.name) {
         data[el.name] = el.value;
       }
     });
 
     // 4. Computed scores & Key aliases
-    data['vas_score'] = parseInt(document.getElementById('inp_vas_current')?.value || document.getElementById('inp_vas_score')?.value || document.getElementById('inp_vas_now')?.value || 8);
+    data['vas_score'] = parseInt(root.querySelector('#inp_vas_current')?.value || root.querySelector('#inp_vas_score')?.value || root.querySelector('#inp_vas_now')?.value || 8);
     data['vas_now'] = data['vas_score'];
     data['vas_current'] = data['vas_score'];
-    data['vas_max'] = parseInt(document.getElementById('inp_vas_max')?.value || document.getElementById('inp_vas_strongest_4weeks')?.value || 9);
+    data['vas_max'] = parseInt(root.querySelector('#inp_vas_max')?.value || root.querySelector('#inp_vas_strongest_4weeks')?.value || 9);
     data['vas_strongest_4weeks'] = data['vas_max'];
-    data['vas_min'] = parseInt(document.getElementById('inp_vas_min')?.value || document.getElementById('inp_vas_average_4weeks')?.value || 4);
+    data['vas_min'] = parseInt(root.querySelector('#inp_vas_min')?.value || root.querySelector('#inp_vas_average_4weeks')?.value || 4);
     data['vas_average_4weeks'] = data['vas_min'];
 
-    data['p6_score'] = parseInt(document.getElementById('inp_p6_score')?.value || 0);
-    const painScaleVal = document.getElementById('inp_pain_scale_score')?.value;
+    data['p6_score'] = parseInt(root.querySelector('#inp_p6_score')?.value || 0);
+    const painScaleVal = root.querySelector('#inp_pain_scale_score')?.value;
     data['pain_scale_score'] = (painScaleVal !== "" && painScaleVal !== undefined && painScaleVal !== null) ? parseInt(painScaleVal) : '';
     data['dn4_score'] = this.calculateDN4Score();
     data['beck_score'] = this.calculateBeckScore();
 
     return data;
+  }
+
+  populateFormData(formData, isReadOnly = false) {
+    if (!formData || typeof formData !== 'object') return;
+    const root = this.container || document.getElementById(this.containerId) || document;
+
+    // 1. Inputs, Textareas, Selects
+    root.querySelectorAll('input[type="text"], input[type="number"], input[type="hidden"], input[type="date"], input[type="time"], input[type="email"], textarea, select').forEach(el => {
+      const id = el.id || '';
+      const name = el.name || '';
+      const rawId = id.replace(/^(inp_|chk_)/, '');
+      const rawName = name.replace(/^(inp_|chk_)/, '');
+
+      let val = undefined;
+      for (const k of [id, name, rawId, rawName]) {
+        if (k && formData[k] !== undefined && formData[k] !== null) {
+          val = formData[k];
+          break;
+        }
+      }
+
+      if (val !== undefined) {
+        el.value = val;
+      }
+      if (isReadOnly) {
+        if (el.tagName === 'SELECT') {
+          el.disabled = true;
+        } else if (el.type !== 'hidden') {
+          el.readOnly = true;
+          el.classList.add('bg-surface-container-low/40');
+        }
+      }
+    });
+
+    // 2. Checkboxes
+    root.querySelectorAll('input[type="checkbox"]').forEach(el => {
+      const id = el.id || '';
+      const name = el.name || '';
+      const rawId = id.replace(/^(inp_|chk_)/, '');
+      const rawName = name.replace(/^(inp_|chk_)/, '');
+
+      let checked = undefined;
+      for (const k of [id, name, rawId, rawName]) {
+        if (k && formData[k] !== undefined && formData[k] !== null) {
+          checked = formData[k];
+          break;
+        }
+      }
+
+      if (checked !== undefined) {
+        el.checked = (checked === true || checked === 'true' || checked === 1 || checked === '1' || checked === 'on');
+      }
+      if (isReadOnly) {
+        el.disabled = true;
+      }
+    });
+
+    // 3. Radios
+    root.querySelectorAll('input[type="radio"]').forEach(el => {
+      if (el.name && formData[el.name] !== undefined) {
+        el.checked = (el.value === String(formData[el.name]));
+      }
+      if (isReadOnly) {
+        el.disabled = true;
+      }
+    });
+
+    // 4. VAS Scores & Sliders
+    const vasVal = formData.vas_score || formData.inp_vas_now || formData.vas_now || formData.inp_vas_current || formData.vas_current;
+    if (vasVal !== undefined && !isNaN(parseInt(vasVal))) {
+      this.selectVasLevel('vas_current', parseInt(vasVal));
+    }
+    const vasMax = formData.vas_max || formData.inp_vas_max;
+    if (vasMax !== undefined && !isNaN(parseInt(vasMax))) {
+      this.selectVasLevel('vas_max', parseInt(vasMax));
+    }
+    const vasMin = formData.vas_min || formData.inp_vas_min;
+    if (vasMin !== undefined && !isNaN(parseInt(vasMin))) {
+      this.selectVasLevel('vas_min', parseInt(vasMin));
+    }
+
+    // 5. P6 options
+    for (let q = 1; q <= 7; q++) {
+      const p6Val = formData[`p6_q${q}`];
+      if (p6Val !== undefined && !isNaN(parseInt(p6Val))) {
+        this.selectP6Option(q, parseInt(p6Val));
+      }
+    }
+
+    // 6. Pain Scale Score
+    if (formData.pain_scale_score !== undefined && formData.pain_scale_score !== '') {
+      this.selectPainScaleScore(formData.pain_scale_score);
+    }
+
+    // 7. Course pain
+    for (let c = 1; c <= 4; c++) {
+      if (formData[`course_${c}`] || formData.pain_course === c) {
+        this.selectPainCourse(c);
+      }
+    }
+
+    // 8. Beck Depression Scores
+    ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u'].forEach(grp => {
+      const bVal = formData[`beck_${grp}`] ?? formData[`beck_group_${grp}`];
+      if (bVal !== undefined && !isNaN(parseInt(bVal))) {
+        this.selectBeckOption(grp, parseInt(bVal));
+      }
+    });
+
+    // 9. Recalculate computed scores
+    this.calculateP6Score();
+    this.calculateDN4Score();
+    this.calculateBeckScore();
   }
 
   applyFormUpdates(updates) {
@@ -2368,7 +2482,9 @@ class PainRecordRenderer {
     
     const todayStr = new Date().toISOString().split('T')[0];
     updates.push({ field_id: "date_of_first_visit", value: todayStr, type: "text" });
-    updates.push({ field_id: "physician_name", value: "BS. Nguyễn Minh Tuấn", type: "text" });
+    const activeDocName = (typeof getCurrentDoctorName === 'function') ? getCurrentDoctorName() :
+      ((window.CURRENT_DOCTOR && window.CURRENT_DOCTOR.full_name) || 'BS. Nguyễn Minh Tuấn');
+    updates.push({ field_id: "physician_name", value: activeDocName, type: "text" });
     if (nurse) {
       updates.push({ field_id: "nurse_name", value: nurse, type: "text" });
     }

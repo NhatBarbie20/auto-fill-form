@@ -35,6 +35,45 @@ let appointmentsDatabase = [];
  * ==============================================================================
  */
 const DataManager = {
+  currentDoctor: window.CURRENT_DOCTOR || (function() {
+    try { return JSON.parse(localStorage.getItem('mediai_current_doctor')); } catch(e) { return null; }
+  })() || {
+    full_name: 'Bác sĩ điều trị',
+    short_name: 'BS. Trực',
+    department: 'Khoa Nội Tổng Quát',
+    room: 'Phòng khám'
+  },
+
+  async fetchCurrentDoctor() {
+    try {
+      const res = await fetch('/api/v1/auth/me');
+      if (res.ok) {
+        const data = await res.json();
+        if (data.user) {
+          this.currentDoctor = data.user;
+          localStorage.setItem('mediai_current_doctor', JSON.stringify(data.user));
+          this.renderDoctorHeader();
+        }
+      }
+    } catch (e) {
+      console.warn('[DataManager] fetchCurrentDoctor:', e);
+    }
+  },
+
+  renderDoctorHeader() {
+    const doc = this.currentDoctor;
+    if (!doc) return;
+    const nameEl = document.getElementById('sidebarDoctorName');
+    const deptEl = document.getElementById('sidebarDoctorDept');
+    const avEl = document.getElementById('sidebarDoctorAvatar');
+    const boxEl = document.getElementById('sidebarDoctorBox');
+
+    if (nameEl) nameEl.textContent = doc.full_name;
+    if (deptEl) deptEl.textContent = doc.department || 'Khoa Nội Tổng Quát';
+    if (boxEl) boxEl.title = doc.full_name;
+    if (avEl) avEl.textContent = doc.short_name ? doc.short_name.slice(0, 2) : 'BS';
+  },
+
   // 1. Tải danh sách bệnh nhân EMR (mặc định chỉ tải hồ sơ đầy đủ)
   async fetchPatients(search = '', gender = 'all', allergy = 'all', profileStatus = 'complete') {
     try {
@@ -215,6 +254,9 @@ const DataManager = {
         window.renderScheduleTable(apptsData);
       }
 
+      // Cập nhật thông tin bác sĩ lên header/sidebar
+      this.renderDoctorHeader();
+
       console.log(`[DataManager] ✅ Đồng bộ thành công: ${patientsData.length} bệnh nhân, ${queueData.items.length} lượt đợi, ${encountersData.length} ca khám, ${apptsData.length} lịch hẹn.`);
     } catch (err) {
       console.error('[DataManager] ❌ Lỗi khởi tạo dữ liệu:', err);
@@ -240,6 +282,21 @@ const DataManager = {
     }
   }
 };
+
+function getCurrentDoctorName() {
+  if (window.DataManager && window.DataManager.currentDoctor && window.DataManager.currentDoctor.full_name) {
+    return window.DataManager.currentDoctor.full_name;
+  }
+  const local = localStorage.getItem('mediai_current_doctor');
+  if (local) {
+    try {
+      const parsed = JSON.parse(local);
+      if (parsed.full_name) return parsed.full_name;
+    } catch (e) {}
+  }
+  return 'BS. Nguyễn Minh Tuấn';
+}
+window.getCurrentDoctorName = getCurrentDoctorName;
 
 window.DataManager = DataManager;
 window.patientDatabase = patientDatabase;

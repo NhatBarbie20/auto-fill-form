@@ -482,7 +482,7 @@ async function downloadWordDoc() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         patient_id: activeCurrentPatientCode || 'BN-2026-089',
-        doctor: 'BS. Nguyễn Minh Tuấn',
+        doctor: (typeof getCurrentDoctorName === 'function') ? getCurrentDoctorName() : 'Bác sĩ điều trị',
         filled_form: formData
       })
     });
@@ -540,7 +540,7 @@ function copySummaryText() {
 - Lý do khám: ${pReason}
 - Thang đau VAS: ${vas}/10
 - Chẩn đoán: ${pDiag}
-- Bác sĩ điều trị: BS. Nguyễn Minh Tuấn
+- Bác sĩ điều trị: ${(typeof getCurrentDoctorName === 'function') ? getCurrentDoctorName() : 'Bác sĩ điều trị'}
 - Thời gian: ${new Date().toLocaleString('vi-VN')}`;
 
   navigator.clipboard.writeText(summary).then(() => {

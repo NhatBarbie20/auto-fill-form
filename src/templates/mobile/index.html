@@ -16,6 +16,11 @@
 
   <!-- Bộ Renderer Bệnh Án Chuẩn Vinmec (Dùng chung với Laptop) -->
   <script src="/static/js/pain_record_renderer.js?v=10.0"></script>
+
+  <!-- Doctor Context Injection -->
+  <script>
+    window.CURRENT_DOCTOR = {{ current_user | tojson | safe if current_user else 'null' }};
+  </script>
 </head>
 
 <body>
@@ -29,8 +34,11 @@
         <span class="m-brand-badge">Khám</span>
       </div>
       <div class="m-header-right">
-        <span class="m-doc-label">BS. Tuấn</span>
+        <button type="button" class="m-doc-label-btn" onclick="mobileApp.openModalDoctorAccount()" title="Thông tin Bác sĩ trực">
+          <span class="m-doc-label" id="mDocLabel">{{ current_user.short_name if current_user else 'BS. Trực' }}</span>
+        </button>
         <a href="/doctor" class="m-link-btn" title="Chuyển sang giao diện máy tính">Bản máy tính</a>
+        <button type="button" class="m-btn-logout" onclick="mobileApp.handleLogoutMobile()" title="Đăng xuất phiên trực">Đăng xuất</button>
       </div>
     </header>
 
@@ -650,7 +658,7 @@
           </div>
           <div class="m-field" style="margin-top: 6px;">
             <label class="m-label">Bác sĩ ký duyệt</label>
-            <input type="text" class="m-input" value="BS. Nguyễn Minh Tuấn" readonly/>
+            <input type="text" class="m-input" id="mFinDocInput" value="{{ current_user.full_name if current_user else 'Bác sĩ điều trị' }}" readonly/>
           </div>
         </div>
         <div class="m-sheet-foot">
@@ -671,6 +679,102 @@
           <button type="button" class="m-confirm-btn-cancel" onclick="mobileApp.closeConfirmResetModal()">Hủy</button>
           <button type="button" class="m-confirm-btn-danger" onclick="mobileApp.confirmResetForm()">Xác nhận xóa</button>
         </div>
+      </div>
+    </div>
+
+    <!-- ================= BOTTOM SHEET: TÀI KHOẢN BÁC SĨ & ĐĂNG XUẤT ================= -->
+    <div class="m-sheet-backdrop" id="mSheetDoctorAccount" onclick="mobileApp.closeModalDoctorAccount()">
+      <div class="m-sheet" onclick="event.stopPropagation()">
+        <div class="m-sheet-head">
+          <span class="m-sheet-title">Thông tin Bác sĩ trực</span>
+          <button class="m-sheet-close" onclick="mobileApp.closeModalDoctorAccount()">✕</button>
+        </div>
+        <div class="m-sheet-form">
+          <div style="display: flex; align-items: center; gap: 12px; padding: 6px 0 12px; border-bottom: 1px solid var(--border);">
+            <div style="width: 42px; height: 42px; border-radius: 50%; background: #004ac6; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px;" id="mDocModalAvatar">
+              BS
+            </div>
+            <div>
+              <div style="font-size: 14px; font-weight: 700; color: var(--text);" id="mDocModalFullName">{{ current_user.full_name if current_user else 'Bác sĩ điều trị' }}</div>
+              <div style="font-size: 11.5px; color: #004ac6; font-weight: 600;" id="mDocModalDept">{{ current_user.department if current_user else 'Khoa Nội Tổng Quát' }}</div>
+            </div>
+          </div>
+          <div style="font-size: 11.5px; color: var(--text-sub); margin-top: 10px; line-height: 1.5;">
+            Đang trong ca trực Bàn khám Di động MediAI.
+          </div>
+        </div>
+        <div class="m-sheet-foot" style="flex-direction: column; gap: 8px;">
+          <a href="/doctor" class="m-btn-pill" style="width: 100%; text-align: center; text-decoration: none; display: block; padding: 10px 0; font-size: 12px; font-weight: 600;">Chuyển sang bản máy tính</a>
+          <button type="button" class="m-btn-pill m-btn-danger" style="width: 100%; padding: 10px 0; font-size: 12px;" onclick="mobileApp.handleLogoutMobile()">Đăng xuất phiên trực</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= BOTTOM SHEET: XEM HỒ SƠ LỊCH SỬ 19 TRANG & BẢN PDF ================= -->
+    <div class="m-sheet-backdrop" id="mSheetHistoricalViewer" onclick="mobileApp.closeHistoricalViewer()">
+      <div class="m-sheet m-sheet-fullscreen" onclick="event.stopPropagation()">
+        <!-- Header -->
+        <div class="m-sheet-head" style="background: var(--card); border-bottom: 1px solid var(--border);">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span class="m-sheet-title" id="mHistModalTitle">Bệnh án 19 trang</span>
+            <span id="mHistModalBadge" class="m-pat-tag m-tag-signed" style="font-size: 10px;">Đã ký số</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <a id="mHistBtnDownloadPdf" href="#" target="_blank" class="m-btn-pill m-btn-pill-primary" style="height: 26px; padding: 0 10px; font-size: 11px; text-decoration: none; display: inline-flex; align-items: center;">Tải PDF</a>
+            <button class="m-sheet-close" onclick="mobileApp.closeHistoricalViewer()">✕</button>
+          </div>
+        </div>
+
+        <!-- Segmented Tab Bar -->
+        <div style="display: flex; gap: 6px; padding: 6px 12px; background: var(--card-subtle); border-bottom: 1px solid var(--border);">
+          <button type="button" id="mHistTabBtnForm" class="m-chip active" onclick="mobileApp.switchHistTab('form')" style="flex: 1; text-align: center; justify-content: center; height: 28px; font-size: 11px;">📋 19 Trang nhập liệu</button>
+          <button type="button" id="mHistTabBtnPdf" class="m-chip" onclick="mobileApp.switchHistTab('pdf')" style="flex: 1; text-align: center; justify-content: center; height: 28px; font-size: 11px;">📄 Bản PDF A4</button>
+          <button type="button" id="mHistTabBtnSummary" class="m-chip" onclick="mobileApp.switchHistTab('summary')" style="flex: 1; text-align: center; justify-content: center; height: 28px; font-size: 11px;">ℹ️ Tóm tắt</button>
+        </div>
+
+        <!-- TAB 1: 19 Trang Nhập Liệu -->
+        <div id="mHistTabContentForm" style="flex: 1; display: flex; flex-direction: column; overflow: hidden;">
+          <!-- Quick Page Jump Dropdown -->
+          <div style="padding: 6px 12px; background: var(--card); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px;">
+            <span style="font-size: 11px; font-weight: 600; color: var(--text-sub); white-space: nowrap;">Trang:</span>
+            <select id="mHistPageSelect" onchange="mobileApp.jumpHistPage(this.value)" style="flex: 1; height: 28px; font-size: 11px; border: 1px solid var(--border); border-radius: var(--radius-xs); padding: 0 6px; background: var(--card); color: var(--text);">
+              <option value="1">Trang 1: Hành chính & Nhập viện</option>
+              <option value="2">Trang 2: Tiền sử & Dị ứng</option>
+              <option value="3">Trang 3: Vị trí đau & Cảm giác</option>
+              <option value="4">Trang 4: Sơ đồ đau (Pain Map)</option>
+              <option value="5">Trang 5: Thang điểm VAS</option>
+              <option value="6">Trang 6: Bảng câu hỏi P6</option>
+              <option value="7">Trang 7: Thang đau 0-38</option>
+              <option value="8">Trang 8: Bảng điểm DN4</option>
+              <option value="9">Trang 9: Tiêu chuẩn Budapest</option>
+              <option value="10">Trang 10: Thang trầm cảm Beck (A-G)</option>
+              <option value="11">Trang 11: Thang trầm cảm Beck (H-U)</option>
+              <option value="12">Trang 12: Đánh giá thể chất & Giấc ngủ</option>
+              <option value="13">Trang 13: Đánh giá xã hội & Nghề nghiệp</option>
+              <option value="14">Trang 14: Tiền sử đau & Điều trị cũ</option>
+              <option value="15">Trang 15: Quan sát lâm sàng</option>
+              <option value="16">Trang 16: Thăm khám thực thể</option>
+              <option value="17">Trang 17: Cận lâm sàng & Chẩn đoán</option>
+              <option value="18">Trang 18: Kế hoạch điều trị & Can thiệp</option>
+              <option value="19">Trang 19: Tiên lượng & Đơn thuốc</option>
+            </select>
+          </div>
+          <!-- Form 19 pages scrollable container -->
+          <div id="mHistFormContainer" style="flex: 1; overflow-y: auto; padding: 10px 12px; background: var(--bg);">
+            <div style="text-align: center; padding: 24px; color: var(--text-muted); font-size: 12px;">Đang nạp dữ liệu form 19 trang...</div>
+          </div>
+        </div>
+
+        <!-- TAB 2: Bản PDF A4 -->
+        <div id="mHistTabContentPdf" style="flex: 1; display: none; flex-direction: column; overflow: hidden; background: #e2e8f0; position: relative;">
+          <iframe id="mHistPdfFrame" src="about:blank" style="width: 100%; height: 100%; border: none;" title="Bản PDF A4 19 Trang"></iframe>
+        </div>
+
+        <!-- TAB 3: Tóm Tắt Ca Khám -->
+        <div id="mHistTabContentSummary" style="flex: 1; display: none; flex-direction: column; overflow-y: auto; padding: 14px; gap: 10px; background: var(--bg);">
+          <div id="mHistSummaryContent" style="display: flex; flex-direction: column; gap: 8px;"></div>
+        </div>
+
       </div>
     </div>
 

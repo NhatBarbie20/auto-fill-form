@@ -102,8 +102,10 @@ from src.routers.queue_router import router as queue_router
 from src.routers.appointments_router import router as appointments_router
 from src.routers.doctor_stream_router import router as doctor_stream_router
 from src.routers.settings_router import router as settings_router
+from src.routers.auth_router import router as auth_router
 
 app.include_router(web_router)
+app.include_router(auth_router)
 app.include_router(pain_record_router)
 app.include_router(pipeline_router)
 app.include_router(patients_router)

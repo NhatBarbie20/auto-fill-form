@@ -3,7 +3,7 @@ from pathlib import Path
 import json
 from typing import Dict, Any, List, Optional, Union
 from fastapi import APIRouter, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field, ConfigDict, field_validator
 
 from src.services.db_manager import (
@@ -15,6 +15,11 @@ from src.services.db_manager import (
     relink_encounter,
     RECORDINGS_DIR
 )
+from src.services.form_preview_service import FormPreviewService
+from src.services.pdf_export_service import PdfExportService
+
+preview_service = FormPreviewService()
+pdf_service = PdfExportService()
 
 router = APIRouter(prefix="/api/v1/encounters", tags=["Encounters & Clinical Records (EMR)"])
 
@@ -194,3 +199,53 @@ async def stream_encounter_audio(encounter_id: str):
         return FileResponse(path=str(convention_path), media_type="audio/wav", filename=f"{encounter_id}.wav")
 
     raise HTTPException(status_code=404, detail="Chưa có file ghi âm cho ca khám này.")
+
+
+@router.get("/{encounter_id}/preview-html", response_class=HTMLResponse, summary="Render A4 HTML Preview 19 Trang cho ca khám")
+async def preview_encounter_html(encounter_id: str):
+    """Render giao diện A4 Preview 19 Trang chuẩn Vinmec với dữ liệu đã lưu trong CSDL của ca khám."""
+    enc = get_encounter_by_id(encounter_id)
+    if not enc:
+        raise HTTPException(status_code=404, detail=f"Không tìm thấy ca khám: {encounter_id}")
+
+    form_data = enc.get("form_data_parsed")
+    if not form_data and isinstance(enc.get("form_data"), str):
+        try:
+            form_data = json.loads(enc.get("form_data") or "{}")
+        except Exception:
+            form_data = {}
+    elif not form_data:
+        form_data = {}
+
+    html_content = preview_service.render_html(filled_data=form_data)
+    return HTMLResponse(content=html_content)
+
+
+@router.get("/{encounter_id}/pdf", summary="Xuất và Tải File PDF 19 Trang của ca khám")
+async def download_encounter_pdf(encounter_id: str):
+    """Sinh và trả về file PDF 19 Trang chuẩn y khoa cho ca khám từ CSDL."""
+    enc = get_encounter_by_id(encounter_id)
+    if not enc:
+        raise HTTPException(status_code=404, detail=f"Không tìm thấy ca khám: {encounter_id}")
+
+    form_data = enc.get("form_data_parsed")
+    if not form_data and isinstance(enc.get("form_data"), str):
+        try:
+            form_data = json.loads(enc.get("form_data") or "{}")
+        except Exception:
+            form_data = {}
+    elif not form_data:
+        form_data = {}
+
+    clean_enc_id = encounter_id.replace(" ", "_").replace("/", "_")
+    filename = f"benh_an_{clean_enc_id}.pdf"
+
+    try:
+        pdf_path = pdf_service.generate_pdf(filled_data=form_data, filename=filename)
+        return FileResponse(
+            path=pdf_path,
+            filename=filename,
+            media_type="application/pdf"
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Lỗi khi tạo file PDF: {str(e)}")
