@@ -28,14 +28,14 @@ _UPLOAD_DIR = "outputs/uploads"
 
 class RoleAssignRequest(BaseModel):
     raw_turns: List[Dict[str, Any]] = Field(..., description="Danh sách các lượt thoại thô từ ASR")
-    custom_provider: Optional[str] = Field(None, description="Nhà cung cấp LLM (google/thinklabs/groq/openai)")
+    custom_provider: Optional[str] = Field(None, description="Nhà cung cấp LLM (openrouter_gemini_2.5/openrouter_deepseek/openrouter_gemini_3.8/google/thinklabs/groq/openai)")
     custom_key: Optional[str] = Field(None, description="API Key tùy chỉnh")
 
 
 class FormExtractRequest(BaseModel):
     labeled_turns: List[Dict[str, Any]] = Field(..., description="Danh sách các lượt thoại đã phân vai")
     patient_id: Optional[str] = Field(None, description="Mã bệnh nhân")
-    custom_provider: Optional[str] = Field(None, description="Nhà cung cấp LLM")
+    custom_provider: Optional[str] = Field(None, description="Nhà cung cấp LLM (openrouter_gemini_2.5/openrouter_deepseek/openrouter_gemini_3.8/google/thinklabs/groq/openai)")
     custom_key: Optional[str] = Field(None, description="API Key")
     current_form_data: Optional[Dict[str, Any]] = Field(default_factory=dict)
 

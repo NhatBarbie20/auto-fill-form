@@ -19,7 +19,7 @@ pdf_service = PdfExportService()
 class ExtractRequest(BaseModel):
     message: str
     current_form_data: Optional[Dict[str, Any]] = None
-    custom_provider: Optional[str] = None
+    custom_provider: Optional[str] = Field(None, description="Nhà cung cấp LLM (openrouter_gemini_2.5/openrouter_deepseek/openrouter_gemini_3.8/google/thinklabs/groq/openai)")
     custom_key: Optional[str] = None
 
 class ExportRequest(BaseModel):

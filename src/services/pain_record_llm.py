@@ -387,22 +387,41 @@ class PainRecordLLMService:
 
     def check_all_providers(self) -> Dict[str, Dict[str, Any]]:
         """Check status of all LLM providers configured in the system."""
+        openrouter_key = (os.getenv("OPEN_ROUTER") or os.getenv("OPENROUTER_API_KEY", "")).strip()
         thinklabs_key = os.getenv("THINKLABS_API_KEY", "").strip()
         google_key = os.getenv("GOOGLE_API_KEY", "").strip()
         groq_key = os.getenv("GROQ_API_KEY", "").strip()
         openai_key = os.getenv("OPENAI_API_KEY", "").strip()
         model_name = os.getenv("THINKLABS_MODEL_NAME", "gemma-4-26b-a4b-it-4bit-MLX-VLM").strip()
 
+        or_configured = bool(openrouter_key and len(openrouter_key) > 10)
+        or_preview = f"{openrouter_key[:6]}...{openrouter_key[-4:]}" if or_configured else "Chưa có key"
+
         return {
-            "thinklabs": {
-                "name": f"Thinklabs Gemma ({model_name})",
-                "configured": bool(thinklabs_key and len(thinklabs_key) > 10),
-                "key_preview": f"{thinklabs_key[:6]}...{thinklabs_key[-4:]}" if thinklabs_key else "Chưa có key"
+            "openrouter_gemini_2.5": {
+                "name": "OpenRouter (Gemini 2.5 Flash - Top 1)",
+                "configured": or_configured,
+                "key_preview": or_preview
+            },
+            "openrouter_deepseek": {
+                "name": "OpenRouter (DeepSeek Chat - Top 2)",
+                "configured": or_configured,
+                "key_preview": or_preview
+            },
+            "openrouter_gemini_3.8": {
+                "name": "OpenRouter (Gemini 3.8 Flash - Top 3)",
+                "configured": or_configured,
+                "key_preview": or_preview
             },
             "google": {
                 "name": "Google Gemini (gemini-2.5-flash)",
                 "configured": bool(google_key and len(google_key) > 10),
                 "key_preview": f"{google_key[:6]}...{google_key[-4:]}" if google_key else "Chưa có key"
+            },
+            "thinklabs": {
+                "name": f"Thinklabs Gemma ({model_name})",
+                "configured": bool(thinklabs_key and len(thinklabs_key) > 10),
+                "key_preview": f"{thinklabs_key[:6]}...{thinklabs_key[-4:]}" if thinklabs_key else "Chưa có key"
             },
             "groq": {
                 "name": "Groq (qwen/qwen3.6-27b)",
@@ -418,6 +437,7 @@ class PainRecordLLMService:
 
     def get_available_provider(self, custom_provider: Optional[str] = None, custom_key: Optional[str] = None) -> tuple[str, str]:
         """Determine which LLM provider to use based on available keys."""
+        openrouter_key = (os.getenv("OPEN_ROUTER") or os.getenv("OPENROUTER_API_KEY", "")).strip()
         thinklabs_key = os.getenv("THINKLABS_API_KEY", "").strip()
         google_key = os.getenv("GOOGLE_API_KEY", "").strip()
         groq_key = os.getenv("GROQ_API_KEY", "").strip()
@@ -426,16 +446,24 @@ class PainRecordLLMService:
         if custom_provider and custom_key and len(custom_key.strip()) > 10:
             return custom_provider, custom_key.strip()
 
-        if custom_provider == "thinklabs" and thinklabs_key and len(thinklabs_key) > 10:
+        # Custom provider lựa chọn riêng
+        if custom_provider in ("openrouter_gemini_2.5", "openrouter_deepseek", "openrouter_gemini_3.8", "openrouter"):
+            if openrouter_key and len(openrouter_key) > 10:
+                return (custom_provider if custom_provider != "openrouter" else "openrouter_gemini_2.5"), openrouter_key
+        elif custom_provider == "google" and google_key and len(google_key) > 10:
+            return "google", google_key
+        elif custom_provider == "thinklabs" and thinklabs_key and len(thinklabs_key) > 10:
             return "thinklabs", thinklabs_key
         elif custom_provider == "groq" and groq_key and len(groq_key) > 10:
             return "groq", groq_key
-        elif custom_provider == "google" and google_key and len(google_key) > 10:
-            return "google", google_key
         elif custom_provider == "openai" and openai_key and len(openai_key) > 10 and not openai_key.startswith("sk-..."):
             return "openai", openai_key
 
-        # Auto fallback priority: Google Gemini 2.5 Flash -> Thinklabs Gemma -> Groq -> OpenAI
+        # Auto fallback priority:
+        # 1. OpenRouter Gemini 2.5 Flash -> 2. OpenRouter DeepSeek -> 3. OpenRouter Gemini 3.8 Flash
+        # 4. Google direct -> 5. Thinklabs -> 6. Groq -> 7. OpenAI
+        if openrouter_key and len(openrouter_key) > 10:
+            return "openrouter_gemini_2.5", openrouter_key
         if google_key and len(google_key) > 10:
             return "google", google_key
         if thinklabs_key and len(thinklabs_key) > 10:
@@ -456,11 +484,12 @@ class PainRecordLLMService:
         except Exception:
             pass
 
-        thinklabs_key = os.getenv("THINKLABS_API_KEY", "").strip()
-        google_key    = os.getenv("GOOGLE_API_KEY", "").strip()
-        groq_key      = os.getenv("GROQ_API_KEY", "").strip()
-        openai_key    = os.getenv("OPENAI_API_KEY", "").strip()
-        model_name    = os.getenv("THINKLABS_MODEL_NAME", "gemma-4-26b-a4b-it-4bit-MLX-VLM").strip()
+        openrouter_key = (os.getenv("OPEN_ROUTER") or os.getenv("OPENROUTER_API_KEY", "")).strip()
+        thinklabs_key  = os.getenv("THINKLABS_API_KEY", "").strip()
+        google_key     = os.getenv("GOOGLE_API_KEY", "").strip()
+        groq_key       = os.getenv("GROQ_API_KEY", "").strip()
+        openai_key     = os.getenv("OPENAI_API_KEY", "").strip()
+        model_name     = os.getenv("THINKLABS_MODEL_NAME", "gemma-4-26b-a4b-it-4bit-MLX-VLM").strip()
 
         sep = "-" * 72
         print(f"\n{sep}")
@@ -469,15 +498,18 @@ class PainRecordLLMService:
 
         def _key_status(key: str, name: str, extra_check: bool = True) -> str:
             if not key:
-                return f"  [FAIL] {name:<28} | Chua co API key (bien moi truong rong)"
+                return f"  [FAIL] {name:<32} | Chua co API key (bien moi truong rong)"
             if len(key) <= 10:
-                return f"  [FAIL] {name:<28} | Key qua ngan ({len(key)} ky tu) — co the chua hop le"
+                return f"  [FAIL] {name:<32} | Key qua ngan ({len(key)} ky tu) — co the chua hop le"
             if not extra_check:
-                return f"  [FAIL] {name:<28} | Key la placeholder (sk-...) — chua thay the"
+                return f"  [FAIL] {name:<32} | Key la placeholder (sk-...) — chua thay the"
             preview = f"{key[:6]}...{key[-4:]}"
-            return f"  [OK]   {name:<28} | Key hop le [{preview}]"
+            return f"  [OK]   {name:<32} | Key hop le [{preview}]"
 
-        print(_key_status(google_key, "Google Gemini 2.5 (Top 1)"))
+        print(_key_status(openrouter_key, "OpenRouter Gemini 2.5 (Top 1)"))
+        print(_key_status(openrouter_key, "OpenRouter DeepSeek (Top 2 Fallback)"))
+        print(_key_status(openrouter_key, "OpenRouter Gemini 3.8 (Top 3 Fallback)"))
+        print(_key_status(google_key, "Google Gemini 2.5 (Direct)"))
         print(_key_status(thinklabs_key, "Thinklabs Gemma"))
         print(_key_status(groq_key, "Groq (qwen3.6-27b)"))
         print(_key_status(
@@ -524,8 +556,19 @@ class PainRecordLLMService:
         if warning_msg:
             print(f"│  ⚠️  Cảnh báo : {warning_msg}", flush=True)
         print(f"│  🤖 Provider : {provider_display} [{time_str}]", flush=True)
-        print(f"│  📊 Kết quả  : Đã bóc tách {count} trường ({page_summary})", flush=True)
+        print(f"│  📊 Tổng kết  : Đã bóc tách {count} trường ({page_summary})", flush=True)
+        
         if count > 0:
+            print(f"│  📋 Chi tiết các trường đã trích xuất:", flush=True)
+            for item in updates:
+                page = item.get("page", "?")
+                fid = item.get("field_id", "unknown")
+                if "checked" in item:
+                    val_str = "☑️ Checked" if item.get("checked") else "⬜ Unchecked"
+                else:
+                    val = item.get("value", "")
+                    val_str = f'"{val}"' if isinstance(val, str) else str(val)
+                print(f"│     • [T{page}] {fid:<25} = {val_str}", flush=True)
             print(f"└── [MediAI LLM] ✅ Đã trích xuất & đồng bộ dữ liệu vào form 19 trang.\n", flush=True)
         else:
             print(f"└── [MediAI LLM] ℹ️  Không phát hiện thêm thực thể y khoa mới trong lượt thoại.\n", flush=True)
@@ -546,15 +589,40 @@ class PainRecordLLMService:
         start_t = time.time()
 
         # Xác định danh sách các provider có thể thử theo thứ tự ưu tiên
-        thinklabs_key = os.getenv("THINKLABS_API_KEY", "").strip()
-        google_key    = os.getenv("GOOGLE_API_KEY", "").strip()
-        groq_key      = os.getenv("GROQ_API_KEY", "").strip()
-        openai_key    = os.getenv("OPENAI_API_KEY", "").strip()
+        openrouter_key = (os.getenv("OPEN_ROUTER") or os.getenv("OPENROUTER_API_KEY", "")).strip()
+        thinklabs_key  = os.getenv("THINKLABS_API_KEY", "").strip()
+        google_key     = os.getenv("GOOGLE_API_KEY", "").strip()
+        groq_key       = os.getenv("GROQ_API_KEY", "").strip()
+        openai_key     = os.getenv("OPENAI_API_KEY", "").strip()
 
         candidate_providers = []
         if custom_provider and custom_key and len(custom_key.strip()) > 10:
             candidate_providers.append((custom_provider, custom_key.strip()))
-        else:
+        elif custom_provider:
+            # Nếu người dùng chỉ định provider cụ thể nhưng không truyền key riêng
+            if custom_provider == "openrouter_gemini_2.5" and openrouter_key:
+                candidate_providers.append(("openrouter_gemini_2.5", openrouter_key))
+            elif custom_provider == "openrouter_deepseek" and openrouter_key:
+                candidate_providers.append(("openrouter_deepseek", openrouter_key))
+            elif custom_provider == "openrouter_gemini_3.8" and openrouter_key:
+                candidate_providers.append(("openrouter_gemini_3.8", openrouter_key))
+            elif custom_provider == "google" and google_key:
+                candidate_providers.append(("google", google_key))
+            elif custom_provider == "thinklabs" and thinklabs_key:
+                candidate_providers.append(("thinklabs", thinklabs_key))
+            elif custom_provider == "groq" and groq_key:
+                candidate_providers.append(("groq", groq_key))
+            elif custom_provider == "openai" and openai_key:
+                candidate_providers.append(("openai", openai_key))
+
+        if not candidate_providers:
+            # Chuỗi ưu tiên tự động (Auto Priority Chain):
+            # 1. OpenRouter Gemini 2.5 Flash -> 2. OpenRouter DeepSeek -> 3. OpenRouter Gemini 3.8 Flash
+            # -> 4. Google Gemini trực tiếp -> 5. Thinklabs -> 6. Groq -> 7. OpenAI
+            if openrouter_key and len(openrouter_key) > 10:
+                candidate_providers.append(("openrouter_gemini_2.5", openrouter_key))
+                candidate_providers.append(("openrouter_deepseek", openrouter_key))
+                candidate_providers.append(("openrouter_gemini_3.8", openrouter_key))
             if google_key and len(google_key) > 10:
                 candidate_providers.append(("google", google_key))
             if thinklabs_key and len(thinklabs_key) > 10:
@@ -588,7 +656,17 @@ YÊU CẦU:
         for prov_name, prov_key in candidate_providers:
             prov_start = time.time()
             try:
-                if prov_name == "google":
+                if prov_name == "openrouter_gemini_2.5":
+                    result = await self._call_openrouter(prov_key, "google/gemini-2.5-flash", prompt_content)
+                elif prov_name == "openrouter_deepseek":
+                    result = await self._call_openrouter(prov_key, "deepseek/deepseek-chat", prompt_content)
+                elif prov_name == "openrouter_gemini_3.8":
+                    result = await self._call_openrouter(prov_key, "google/gemini-3.8-flash", prompt_content)
+                elif prov_name.startswith("openrouter:") or prov_name == "openrouter":
+                    # Hỗ trợ custom model nếu truyền dạng openrouter:<model_id>
+                    custom_model = prov_name.split("openrouter:", 1)[1] if "openrouter:" in prov_name else "google/gemini-2.5-flash"
+                    result = await self._call_openrouter(prov_key, custom_model, prompt_content)
+                elif prov_name == "google":
                     result = await self._call_gemini(prov_key, prompt_content)
                 elif prov_name == "thinklabs":
                     result = await self._call_thinklabs(prov_key, prompt_content)
@@ -1060,6 +1138,40 @@ YÊU CẦU:
             parsed["provider"] = f"Thinklabs Gemma ({model_name})"
             return parsed
 
+    async def _call_openrouter(self, api_key: str, model_name: str, prompt_content: str) -> Dict[str, Any]:
+        """Call OpenRouter API (Gemini 2.5 Flash, DeepSeek Chat, Gemini 3.8 Flash, v.v.)."""
+        url = "https://openrouter.ai/api/v1/chat/completions"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "HTTP-Referer": "http://localhost:8005",
+            "X-Title": "Auto Fill Form Clinical AI"
+        }
+        payload = {
+            "model": model_name,
+            "messages": [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": prompt_content}
+            ],
+            "temperature": 0.1,
+            "response_format": {"type": "json_object"}
+        }
+
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            response = await client.post(url, headers=headers, json=payload)
+            if response.status_code != 200:
+                raise RuntimeError(f"OpenRouter [{model_name}] HTTP {response.status_code}: {response.text[:250]}")
+
+            result = response.json()
+            if "error" in result:
+                raise RuntimeError(f"OpenRouter [{model_name}] API Error: {result['error']}")
+
+            raw_text = result["choices"][0]["message"]["content"]
+            parsed = self._clean_and_parse_json(raw_text)
+            parsed["success"] = True
+            parsed["provider"] = f"OpenRouter ({model_name})"
+            return parsed
+
     def _clean_and_parse_json(self, raw_text: str) -> Dict[str, Any]:
         """Clean markdown wrapping, trailing commas, and safely parse JSON with updates-first recovery."""
         cleaned = raw_text.strip()
@@ -1140,11 +1252,40 @@ YÊU CẦU:
             return {"status": "success", "speakers": {}, "labeled_turns": []}
 
 
-        provider, api_key = self.get_available_provider(custom_provider)
-        if custom_key:
-            api_key = custom_key
-            if custom_provider:
-                provider = custom_provider
+        # Xác định chuỗi fallback cho phân vai
+        openrouter_key = (os.getenv("OPEN_ROUTER") or os.getenv("OPENROUTER_API_KEY", "")).strip()
+        thinklabs_key  = os.getenv("THINKLABS_API_KEY", "").strip()
+        google_key     = os.getenv("GOOGLE_API_KEY", "").strip()
+        groq_key       = os.getenv("GROQ_API_KEY", "").strip()
+
+        candidate_providers = []
+        if custom_provider and custom_key and len(custom_key.strip()) > 10:
+            candidate_providers.append((custom_provider, custom_key.strip()))
+        elif custom_provider:
+            if custom_provider == "openrouter_gemini_2.5" and openrouter_key:
+                candidate_providers.append(("openrouter_gemini_2.5", openrouter_key))
+            elif custom_provider == "openrouter_deepseek" and openrouter_key:
+                candidate_providers.append(("openrouter_deepseek", openrouter_key))
+            elif custom_provider == "openrouter_gemini_3.8" and openrouter_key:
+                candidate_providers.append(("openrouter_gemini_3.8", openrouter_key))
+            elif custom_provider == "google" and google_key:
+                candidate_providers.append(("google", google_key))
+            elif custom_provider == "thinklabs" and thinklabs_key:
+                candidate_providers.append(("thinklabs", thinklabs_key))
+            elif custom_provider == "groq" and groq_key:
+                candidate_providers.append(("groq", groq_key))
+
+        if not candidate_providers:
+            if openrouter_key and len(openrouter_key) > 10:
+                candidate_providers.append(("openrouter_gemini_2.5", openrouter_key))
+                candidate_providers.append(("openrouter_deepseek", openrouter_key))
+                candidate_providers.append(("openrouter_gemini_3.8", openrouter_key))
+            if google_key and len(google_key) > 10:
+                candidate_providers.append(("google", google_key))
+            if thinklabs_key and len(thinklabs_key) > 10:
+                candidate_providers.append(("thinklabs", thinklabs_key))
+            if groq_key and len(groq_key) > 10:
+                candidate_providers.append(("groq", groq_key))
 
         # Chuẩn bị danh sách lượt thoại rút gọn cho LLM
         lines = []
@@ -1181,13 +1322,18 @@ TRẢ VỀ DUY NHẤT MỘT ĐỐI TƯỢNG JSON VỚI CẤU TRÚC SAU (không c
 }}"""
 
         mapping_result = None
-        if provider != "none":
-            try:
-                mapping_result = await self._call_llm_role_assign(provider, api_key, prompt_content)
-            except Exception as e:
-                logger.warning(f"[RoleAssign LLM] Lỗi gọi {provider}: {e}")
+        used_provider = "none"
 
-        # Nếu LLM không thành công, chạy Fallback Rule-based
+        for prov_name, prov_key in candidate_providers:
+            try:
+                mapping_result = await self._call_llm_role_assign(prov_name, prov_key, prompt_content)
+                if mapping_result and mapping_result.get("speaker_mapping"):
+                    used_provider = prov_name
+                    break
+            except Exception as e:
+                logger.warning(f"[RoleAssign LLM] {prov_name} thất bại ({e}), thử provider tiếp theo...")
+
+        # Nếu toàn bộ LLM không thành công, chạy Fallback Rule-based
         if not mapping_result or not mapping_result.get("speaker_mapping"):
             return self._rule_based_role_assignment(raw_turns)
 
@@ -1228,7 +1374,7 @@ TRẢ VỀ DUY NHẤT MỘT ĐỐI TƯỢNG JSON VỚI CẤU TRÚC SAU (không c
 
         return {
             "status": "success",
-            "provider": f"LLM Role Assignment ({provider})",
+            "provider": f"LLM Role Assignment ({used_provider})",
             "speakers": speakers,
             "labeled_turns": labeled_turns
         }
@@ -1238,7 +1384,36 @@ TRẢ VỀ DUY NHẤT MỘT ĐỐI TƯỢNG JSON VỚI CẤU TRÚC SAU (không c
         system_role_prompt = "Bạn là chuyên gia AI Y tế phân tích cấu trúc hội thoại lâm sàng Bác sĩ - Bệnh nhân - Người nhà."
         
         async with httpx.AsyncClient(timeout=40.0) as client:
-            if provider == "google":
+            if provider.startswith("openrouter") or provider in ("openrouter_gemini_2.5", "openrouter_deepseek", "openrouter_gemini_3.8"):
+                if provider == "openrouter_deepseek":
+                    model_id = "deepseek/deepseek-chat"
+                elif provider == "openrouter_gemini_3.8":
+                    model_id = "google/gemini-3.8-flash"
+                else:
+                    model_id = "google/gemini-2.5-flash"
+
+                url = "https://openrouter.ai/api/v1/chat/completions"
+                headers = {
+                    "Authorization": f"Bearer {api_key}",
+                    "Content-Type": "application/json",
+                    "HTTP-Referer": "http://localhost:8005",
+                    "X-Title": "Auto Fill Form Role Assign"
+                }
+                payload = {
+                    "model": model_id,
+                    "messages": [
+                        {"role": "system", "content": system_role_prompt},
+                        {"role": "user", "content": prompt_content}
+                    ],
+                    "temperature": 0.1,
+                    "response_format": {"type": "json_object"}
+                }
+                res = await client.post(url, headers=headers, json=payload)
+                if res.status_code == 200:
+                    raw_text = res.json()["choices"][0]["message"]["content"]
+                    return json.loads(re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text.strip(), flags=re.IGNORECASE))
+
+            elif provider == "google":
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
                 payload = {
                     "contents": [{"parts": [{"text": system_role_prompt + "\n\n" + prompt_content}]}],
