@@ -1,0 +1,39 @@
+{
+  "status": "success",
+  "updates": [
+    {
+      "page": 1,
+      "field_id": "patient_name",
+      "value": "Nguyễn Văn An",
+      "type": "text",
+      "source_turn_id": "turn_2",
+      "source_snippet": "Bệnh nhân: Tôi tên là Nguyễn Văn An, năm nay 58 tuổi."
+    },
+    {
+      "page": 1,
+      "field_id": "age",
+      "value": "58",
+      "type": "text",
+      "source_turn_id": "turn_2",
+      "source_snippet": "Bệnh nhân: Tôi tên là Nguyễn Văn An, năm nay 58 tuổi."
+    },
+    {
+      "page": 3,
+      "field_id": "primary_location",
+      "value": "Khớp gối",
+      "type": "text",
+      "source_turn_id": "turn_4",
+      "source_snippet": "Bệnh nhân: Tôi bị đau khớp gối dữ dội, thang điểm đau chắc phải 8 trên 10."
+    },
+    {
+      "page": 5,
+      "field_id": "vas_current",
+      "value": 8,
+      "type": "vas",
+      "source_turn_id": "turn_4",
+      "source_snippet": "Bệnh nhân: Tôi bị đau khớp gối dữ dội, thang điểm đau chắc phải 8 trên 10."
+    }
+  ],
+  "message": "Điền 4 trường: hành chính (T1), vị trí đau (T3), VAS hiện tại (T5).",
+  "provider": "Google Gemini (gemini-2.5-flash)"
+}

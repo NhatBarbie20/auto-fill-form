@@ -1,0 +1,152 @@
+Total lines: 2879
+Found 149 matching lines:
+
+  15: this.beckScores = {};
+  16: this.ratingLevels = {};
+ 247: <label class="doc-chk-label" id="wrapper_${fieldId}">
+ 248: <input type="checkbox" id="chk_${fieldId}" data-page="${pageNum}" class="doc-chk-box"/>
+ 249: <span class="doc-chk-text"><strong>${labelVi}</strong>/ <em>${labelEn}</em></span>
+ 274: this.calculateP6Score();
+ 275: this.calculateDN4Score();
+ 276: this.calculateBeckScore();
+ 538: <div class="checkbox-pill-grid grid-col-4">
+ 539: <label class="checkbox-pill"><input type="checkbox" id="chk_suddenly" name="suddenly"><span class="custom-box">✔</span> Đột ngột / <em>Suddenly</em></label>
+ 540: <label class="checkbox-pill"><input type="checkbox" id="chk_spontaneously" name="spontaneously"><span class="custom-box">✔</span> Tự phát / <em>Spontaneously</em></label>
+ 541: <label class="checkbox-pill"><input type="checkbox" id="chk_progressive" name="progressive"><span class="custom-box">✔</span> Từ từ / <em>Progressive</em></label>
+ 542: <label class="checkbox-pill"><input type="checkbox" id="chk_trigger" name="trigger"><span class="custom-box">✔</span> Nhói / <em>Trigger</em></label>
+ 552: <div class="checkbox-pill-grid grid-col-3">
+ 553: <label class="checkbox-pill"><input type="checkbox" id="chk_beating" name="beating"><span class="custom-box">✔</span> Đau như cú đấm / <em>Beating</em></label>
+ 554: <label class="checkbox-pill"><input type="checkbox" id="chk_crushed" name="crushed"><span class="custom-box">✔</span> Đau thắt / <em>Crushed</em></label>
+ 555: <label class="checkbox-pill"><input type="checkbox" id="chk_burning" name="burning"><span class="custom-box">✔</span> Đau bỏng rát / <em>Burning</em></label>
+ 556: <label class="checkbox-pill"><input type="checkbox" id="chk_tingling" name="tingling"><span class="custom-box">✔</span> Đau râm ran / <em>Tingling</em></label>
+ 557: <label class="checkbox-pill"><input type="checkbox" id="chk_stabbing" name="stabbing"><span class="custom-box">✔</span> Đau như dao đâm / <em>Stabbing</em></label>
+ 558: <label class="checkbox-pill"><input type="checkbox" id="chk_radiating" name="radiating"><span class="custom-box">✔</span> Đau lan tỏa / <em>Radiating</em></label>
+ 559: <label class="checkbox-pill"><input type="checkbox" id="chk_cramps" name="cramps"><span class="custom-box">✔</span> Đau như chuột rút / <em>Cramps</em></label>
+ 560: <label class="checkbox-pill"><input type="checkbox" id="chk_electric_shock" name="electric_shock"><span class="custom-box">✔</span> Cảm giác điện giật / <em>Electric shock</em></label>
+ 561: <label class="checkbox-pill"><input type="checkbox" id="chk_scratching" name="scratching"><span class="custom-box">✔</span> Ngứa / <em>Scratching</em></label>
+ 562: <label class="checkbox-pill"><input type="checkbox" id="chk_clenching" name="clenching"><span class="custom-box">✔</span> Đau thắt / <em>Clenching</em></label>
+ 563: <label class="checkbox-pill"><input type="checkbox" id="chk_slenderness" name="slenderness"><span class="custom-box">✔</span> Đau âm ỉ / <em>Slenderness</em></label>
+ 564: <label class="checkbox-pill"><input type="checkbox" id="chk_pins_and_needles" name="pins_and_needles"><span class="custom-box">✔</span> Đau như kim châm / <em>Pins and needles</em></label>
+ 571: <label class="checkbox-pill"><input type="checkbox" id="chk_continuous_pain" name="continuous_pain"><span class="custom-box">✔</span> Đau liên tục / <em>Continuous pain</em></label>
+ 580: <label class="checkbox-pill"><input type="checkbox" id="chk_intermittent_pain" name="intermittent_pain"><span class="custom-box">✔</span> Đau từng hồi / <em>Intermittent pain</em></label>
+ 589: <label class="checkbox-pill"><input type="checkbox" id="chk_pain_by_crisis" name="pain_by_crisis"><span class="custom-box">✔</span> Đau theo cơn / <em>Pain by crisis</em></label>
+ 612: <div class="checkbox-pill-grid grid-col-4">
+ 613: <label class="checkbox-pill"><input type="checkbox" id="chk_mechanical" name="mechanical"><span class="custom-box">✔</span> Cơ học / <em>Mechanical</em></label>
+ 614: <label class="checkbox-pill"><input type="checkbox" id="chk_movement" name="movement"><span class="custom-box">✔</span> Cử động / <em>Movement</em></label>
+ 615: <label class="checkbox-pill"><input type="checkbox" id="chk_walking" name="walking"><span class="custom-box">✔</span> Đi bộ / <em>Walking</em></label>
+ 616: <label class="checkbox-pill"><input type="checkbox" id="chk_distance" name="distance"><span class="custom-box">✔</span> Khoảng cách / <em>Distance</em></label>
+ 617: <label class="checkbox-pill"><input type="checkbox" id="chk_positional" name="positional"><span class="custom-box">✔</span> Tư thế / <em>Positional</em></label>
+ 618: <label class="checkbox-pill"><input type="checkbox" id="chk_standing" name="standing"><span class="custom-box">✔</span> Đứng / <em>Standing</em></label>
+ 619: <label class="checkbox-pill"><input type="checkbox" id="chk_lying" name="lying"><span class="custom-box">✔</span> Nằm / <em>Lying</em></label>
+ 620: <label class="checkbox-pill"><input type="checkbox" id="chk_sitting" name="sitting"><span class="custom-box">✔</span> Ngồi / <em>Sitting</em></label>
+ 621: <label class="checkbox-pill"><input type="checkbox" id="chk_skin_contact" name="skin_contact"><span class="custom-box">✔</span> Tiếp xúc da / <em>Skin contact</em></label>
+ 622: <label class="checkbox-pill"><input type="checkbox" id="chk_simple_contact" name="simple_contact"><span class="custom-box">✔</span> Tiếp xúc đơn thuần / <em>Simple contact</em></label>
+ 623: <label class="checkbox-pill"><input type="checkbox" id="chk_local_cold" name="local_cold"><span class="custom-box">✔</span> Tiếp xúc lạnh / <em>Local cold</em></label>
+ 624: <label class="checkbox-pill"><input type="checkbox" id="chk_local_heat" name="local_heat"><span class="custom-box">✔</span> Tiếp xúc nóng / <em>Local heat</em></label>
+ 625: <label class="checkbox-pill"><input type="checkbox" id="chk_other_factors" name="other_factors"><span class="custom-box">✔</span> Các yếu tố khác / <em>Other factors</em></label>
+ 626: <label class="checkbox-pill"><input type="checkbox" id="chk_fatigue" name="fatigue"><span class="custom-box">✔</span> Mệt mỏi / <em>Fatigue</em></label>
+ 627: <label class="checkbox-pill"><input type="checkbox" id="chk_stress" name="stress"><span class="custom-box">✔</span> Căng thẳng / <em>Stress</em></label>
+ 628: <label class="checkbox-pill"><input type="checkbox" id="chk_others" name="others"><span class="custom-box">✔</span> Khác / <em>Others</em></label>
+ 666: <label class="checkbox-pill shrink-0" style="white-space:nowrap;">
+ 667: <input type="checkbox" id="chk_${id}" name="${id}">
+ 724: <button type="button" class="vas-num-btn ${v === 8 ? 'active' : ''}" data-val="${v}" onclick="painRecordApp.selectVasLevel('vas_current', ${v})">${v}</button>
+ 747: <button type="button" class="vas-num-btn ${v === 9 ? 'active' : ''}" data-val="${v}" onclick="painRecordApp.selectVasLevel('vas_max', ${v})">${v}</button>
+ 769: <button type="button" class="vas-num-btn ${v === 4 ? 'active' : ''}" data-val="${v}" onclick="painRecordApp.selectVasLevel('vas_min', ${v})">${v}</button>
+ 821: <div class="p6-option-btn" data-val="${lvl}" onclick="painRecordApp.selectP6Option(${qNum}, ${lvl})">
+ 863: <div class="p7-course-card" id="card_course_1" onclick="painRecordApp.selectPainCourse(1)">
+ 866: <input type="checkbox" id="chk_course_1" name="course_1" style="display:none;">
+ 878: <div class="p7-course-card" id="card_course_2" onclick="painRecordApp.selectPainCourse(2)">
+ 881: <input type="checkbox" id="chk_course_2" name="course_2" style="display:none;">
+ 893: <div class="p7-course-card" id="card_course_3" onclick="painRecordApp.selectPainCourse(3)">
+ 896: <input type="checkbox" id="chk_course_3" name="course_3" style="display:none;">
+ 908: <div class="p7-course-card" id="card_course_4" onclick="painRecordApp.selectPainCourse(4)">
+ 911: <input type="checkbox" id="chk_course_4" name="course_4" style="display:none;">
+1007: <div class="checkbox-pill-grid grid-col-3" style="margin-bottom:10px;">
+1008: <label class="checkbox-pill"><input type="checkbox" id="chk_dn4_burning" name="dn4_burning" onchange="painRecordApp.calculateDN4Score()"><span class="custom-box">✔</span> Nóng rát / <em>Burning</em></label>
+1009: <label class="checkbox-pill"><input type="checkbox" id="chk_dn4_painful_cold" name="dn4_painful_cold" onchange="painRecordApp.calculateDN4Score()"><span class="custom-box">✔</span> Đau buốt lạnh / <em>Painful cold</em></label>
+1010: <label class="checkbox-pill"><input type="checkbox" id="chk_dn4_electric_shocks" name="dn4_electric_shocks" onchange="painRecordApp.calculateDN4Score()"><span class="custom-box">✔</span> Điện giật / <em>Electric shock</em></label>
+1016: <div class="checkbox-pill-grid grid-col-4" style="margin-bottom:14px;">
+1017: <label class="checkbox-pill"><input type="checkbox" id="chk_dn4_pins_needles" name="dn4_pins_needles" onchange="painRecordApp.calculateDN4Score()"><span class="custom-box">✔</span> Kim châm / <em>Pins & needles</em></label>
+1018: <label class="checkbox-pill"><input type="checkbox" id="chk_dn4_tingling" name="dn4_tingling" onchange="painRecordApp.calculateDN4Score()"><span class="custom-box">✔</span> Râm ran / <em>Tingling</em></label>
+1019: <label class="checkbox-pill"><input type="checkbox" id="chk_dn4_numbness" name="dn4_numbness" onchange="painRecordApp.calculateDN4Score()"><span class="custom-box">✔</span> Tê bì / <em>Numbness</em></label>
+1020: <label class="checkbox-pill"><input type="checkbox" id="chk_dn4_itching" name="dn4_itching" onchange="painRecordApp.calculateDN4Score()"><span class="custom-box">✔</span> Ngứa / <em>Itching</em></label>
+1029: <div class="checkbox-pill-grid grid-col-2" style="margin-bottom:10px;">
+1030: <label class="checkbox-pill"><input type="checkbox" id="chk_dn4_hypoesthesia_touch" name="dn4_hypoesthesia_touch" onchange="painRecordApp.calculateDN4Score()"><span class="custom-box">✔</span> Mất cảm giác tiếp xúc <em>(Hypoesthesia to touch)</em></label>
+1031: <label class="checkbox-pill"><input type="checkbox" id="chk_dn4_hypoesthesia_prick" name="dn4_hypoesthesia_prick" onchange="painRecordApp.calculateDN4Score()"><span class="custom-box">✔</span> Mất cảm giác chích kim <em>(Hypoesthesia to pinprick)</em></label>
+1037: <div class="checkbox-pill-grid grid-col-1">
+1038: <label class="checkbox-pill"><input type="checkbox" id="chk_dn4_brushing" name="dn4_brushing" onchange="painRecordApp.calculateDN4Score()"><span class="custom-box">✔</span> Đau tăng lên khi cọ xát nhẹ <em>(Pain caused or increased by brushing / rubbing)</em></label>
+1060: <div class="checkbox-pill-grid grid-col-2">
+1061: <label class="checkbox-pill"><input type="checkbox" id="chk_crps_allodynia" name="crps_allodynia"><span class="custom-box">✔</span> Loạn cảm đau / <em>Allodynia</em></label>
+1062: <label class="checkbox-pill"><input type="checkbox" id="chk_crps_hyperalgesia" name="crps_hyperalgesia"><span class="custom-box">✔</span> Tăng cảm giác đau (châm kim) / <em>Hyperalgesia</em></label>
+1066: <div class="checkbox-pill-grid grid-col-2">
+1067: <label class="checkbox-pill"><input type="checkbox" id="chk_crps_skin_temp_diff" name="crps_skin_temp_diff"><span class="custom-box">✔</span> Nhiệt độ da khác nhau (>1°C) / <em>Skin temp diff</em></label>
+1068: <label class="checkbox-pill"><input type="checkbox" id="chk_crps_skin_colour_diff" name="crps_skin_colour_diff"><span class="custom-box">✔</span> Khác biệt màu da ở các bên cơ thể / <em>Colouration diff</em></label>
+1072: <div class="checkbox-pill-grid grid-col-2">
+1073: <label class="checkbox-pill"><input type="checkbox" id="chk_crps_swelling_asymmetry" name="crps_swelling_asymmetry"><span class="custom-box">✔</span> Hai bên cơ thể sưng nề khác nhau / <em>Swelling asymmetry</em></label>
+1074: <label class="checkbox-pill"><input type="checkbox" id="chk_crps_sweating_asymmetry" name="crps_sweating_asymmetry"><span class="custom-box">✔</span> Hai bên toát mồ hôi khác nhau / <em>Sweating asymmetry</em></label>
+1078: <div class="checkbox-pill-grid grid-col-3">
+1079: <label class="checkbox-pill"><input type="checkbox" id="chk_crps_decreased_movement" name="crps_decreased_movement"><span class="custom-box">✔</span> Hạn chế vận động / <em>Decreased ROM</em></label>
+1080: <label class="checkbox-pill"><input type="checkbox" id="chk_crps_motor_symptoms" name="crps_motor_symptoms"><span class="custom-box">✔</span> Triệu chứng vận động / <em>Motor symptoms</em></label>
+1081: <label class="checkbox-pill"><input type="checkbox" id="chk_crps_trophic_changes" name="crps_trophic_changes"><span class="custom-box">✔</span> Thay đổi tóc, da, móng / <em>Trophic changes</em></label>
+1085: <div class="checkbox-pill-grid grid-col-2">
+1086: <label class="checkbox-pill"><input type="checkbox" id="chk_budapest_yes" name="budapest_yes"><span class="custom-box">✔</span> <strong>CÓ / YES</strong> (Đạt tiêu chuẩn CRPS)</label>
+1087: <label class="checkbox-pill"><input type="checkbox" id="chk_budapest_no" name="budapest_no"><span class="custom-box">✔</span> <strong>KHÔNG / NO</strong> (Chưa đạt tiêu chuẩn)</label>
+1144: <div class="beck-option-item" id="beck_card_${g.id}_${o.l}" data-group="${g.id}" data-val="${o.l}" onclick="painRecordApp.selectBeckOption('${g.id}', ${o.l})">
+1145: <input type="radio" name="radio_beck_${g.id}" id="radio_beck_${g.id}_${o.l}" value="${o.l}" class="beck-radio-input" style="pointer-events:none;">
+1216: <div class="beck-option-item" id="beck_card_${g.id}_${o.l}" data-group="${g.id}" data-val="${o.l}" onclick="painRecordApp.selectBeckOption('${g.id}', ${o.l})">
+1217: <input type="radio" name="radio_beck_${g.id}" id="radio_beck_${g.id}_${o.l}" value="${o.l}" class="beck-radio-input" style="pointer-events:none;">
+1538: <div class="checkbox-pill-grid grid-col-2">
+1539: <label class="checkbox-pill">
+1540: <input type="checkbox" id="chk_oral_benefits_risks" name="oral_benefits_risks">
+1547: <label class="checkbox-pill">
+1548: <input type="checkbox" id="chk_admission_instructions" name="admission_instructions">
+1555: <label class="checkbox-pill">
+1556: <input type="checkbox" id="chk_price_information" name="price_information">
+1563: <label class="checkbox-pill">
+1564: <input type="checkbox" id="chk_written_information" name="written_information">
+1595: <div class="checkbox-pill-grid grid-col-3">
+1596: <label class="checkbox-pill"><input type="checkbox" id="chk_neuro_superficial_skin" name="neuro_superficial_skin"><span class="custom-box">✔</span> TK dưới da / <em>Superficial skin</em></label>
+1597: <label class="checkbox-pill"><input type="checkbox" id="chk_neuro_troncular" name="neuro_troncular"><span class="custom-box">✔</span> Trục TK / <em>Troncular</em></label>
+1598: <label class="checkbox-pill"><input type="checkbox" id="chk_neuro_radicular" name="neuro_radicular"><span class="custom-box">✔</span> Rễ TK / <em>Radicular</em></label>
+1602: <div class="checkbox-pill-grid grid-col-2">
+1603: <label class="checkbox-pill"><input type="checkbox" id="chk_neuro_medullar" name="neuro_medullar"><span class="custom-box">✔</span> Tủy sống / <em>Medullar</em></label>
+1604: <label class="checkbox-pill"><input type="checkbox" id="chk_neuro_supra_medullar" name="neuro_supra_medullar"><span class="custom-box">✔</span> Cạnh tủy sống / <em>Supra-medullar</em></label>
+1638: <div class="checkbox-pill-grid grid-col-2">
+1639: <label class="checkbox-pill"><input type="checkbox" id="chk_patient_acceptance_yes" name="patient_acceptance_yes"><span class="custom-box">✔</span> <strong>CÓ / YES</strong></label>
+1640: <label class="checkbox-pill"><input type="checkbox" id="chk_patient_acceptance_no" name="patient_acceptance_no"><span class="custom-box">✔</span> <strong>KHÔNG / NO</strong></label>
+1706: this.calculateP6Score();
+1707: this.calculateDN4Score();
+1708: this.calculateBeckScore();
+1813: this.calculateP6Score();
+1820: calculateP6Score() {
+1934: calculateDN4Score() {
+1975: this.beckScores[groupId] = level;
+1976: this.calculateBeckScore();
+1988: calculateBeckScore() {
+1996: } else if (this.beckScores[grp] !== undefined && this.beckScores[grp] !== "") {
+1997: total += parseInt(this.beckScores[grp]) || 0;
+2053: collectCurrentFormData() {
+2070: root.querySelectorAll('input[type="checkbox"]').forEach(el => {
+2081: root.querySelectorAll('input[type="radio"]:checked').forEach(el => {
+2099: data['dn4_score'] = this.calculateDN4Score();
+2100: data['beck_score'] = this.calculateBeckScore();
+2105: populateFormData(formData, isReadOnly = false) {
+2145: root.querySelectorAll('input[type="checkbox"]').forEach(el => {
+2170: root.querySelectorAll('input[type="radio"]').forEach(el => {
+2224: this.calculateP6Score();
+2225: this.calculateDN4Score();
+2226: this.calculateBeckScore();
+2376: this.calculateP6Score();
+2377: this.calculateDN4Score();
+2378: this.calculateBeckScore();
+2408: element.classList.contains('checkbox-pill') ||
+2418: element.closest('.checkbox-pill') ||
+2463: document.querySelectorAll('#formContentArea input[type="checkbox"]').forEach(el => {
+2466: document.querySelectorAll('#formContentArea input[type="radio"]').forEach(el => {
+2484: this.calculateP6Score();
+2497: this.beckScores = {};
+2512: this.calculateDN4Score();
+2513: this.calculateBeckScore();
+2596: const currentData = this.collectCurrentFormData();
+2659: const data = this.collectCurrentFormData();
+2826: <button type="button" onclick="painRecordApp.focusCriticalField('${m.targetId}', ${m.page})" class="suggestion-chip" title="Bấm để chuyển tới Trang ${m.page} và điền ${m.label}">

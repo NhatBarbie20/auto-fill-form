@@ -1,0 +1,31 @@
+{
+  "status": "success",
+  "updates": [
+    {
+      "page": 1,
+      "field_id": "patient_name",
+      "value": "NGUYỄN THỊ ÁNH TUYẾT",
+      "type": "text",
+      "source_turn_id": "turn_1",
+      "source_snippet": "NGUYỄN THỊ ÁNH TUYẾT MƯỜI HAI THÁNG MỘT MỘT CHÍN BẢY TƯ"
+    },
+    {
+      "page": 1,
+      "field_id": "dob",
+      "value": "12/01/1974",
+      "type": "text",
+      "source_turn_id": null,
+      "source_snippet": null
+    },
+    {
+      "page": 1,
+      "field_id": "pid",
+      "value": "821062537",
+      "type": "text",
+      "source_turn_id": null,
+      "source_snippet": null
+    }
+  ],
+  "message": "Điền thông tin hành chính bệnh nhân (T1).",
+  "provider": "Google Gemini (gemini-2.5-flash)"
+}
