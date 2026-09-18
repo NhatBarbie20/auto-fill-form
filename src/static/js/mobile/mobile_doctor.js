@@ -26,6 +26,7 @@ class MobileDoctorApp {
     this.recordedAudioDuration = null;
     this.sessionTranscript = [];
     this.isSessionDirty = false;
+    this.isHistDirty = false;
     
     // Audio Player State
     this.uploadedAudio = null;
@@ -1087,7 +1088,7 @@ class MobileDoctorApp {
     if (sheet) {
       sheet.classList.add('show', 'active');
     }
-    this.showToast('Đang nạp hồ sơ bệnh án 19 trang...');
+    this.toast('Đang nạp hồ sơ bệnh án 19 trang...');
 
     let h = null;
     try {
@@ -1137,6 +1138,10 @@ class MobileDoctorApp {
       if (!this.mHistPainRenderer) {
         this.mHistPainRenderer = new PainRecordRenderer('mHistFormContainer', null, 19);
         await this.mHistPainRenderer.init();
+      } else {
+        if (typeof this.mHistPainRenderer.clearAllFormData === 'function') {
+          this.mHistPainRenderer.clearAllFormData(true);
+        }
       }
 
       let formData = h.form_data_parsed;
@@ -1149,7 +1154,20 @@ class MobileDoctorApp {
       }
       formData = formData || {};
 
-      this.mHistPainRenderer.populateFormData(formData, true);
+      this.mHistPainRenderer.populateFormData(formData, false);
+
+      // Gắn sự kiện theo dõi thay đổi dữ liệu (dirty state tracking)
+      if (formContainer && !formContainer.dataset.dirtyBound) {
+        formContainer.dataset.dirtyBound = 'true';
+        const onInput = (e) => {
+          if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) {
+            this.isHistDirty = true;
+          }
+        };
+        formContainer.addEventListener('input', onInput);
+        formContainer.addEventListener('change', onInput);
+      }
+      this.isHistDirty = false;
     }
 
     // 4. Summary Tab
@@ -1191,6 +1209,13 @@ class MobileDoctorApp {
   }
 
   closeHistoricalViewer() {
+    if (this.isHistDirty) {
+      const confirmClose = window.confirm('Bạn có thay đổi chưa lưu trên bệnh án này. Bạn có chắc muốn thoát mà không lưu không?');
+      if (!confirmClose) {
+        return;
+      }
+    }
+    this.isHistDirty = false;
     const sheet = document.getElementById('mSheetHistoricalViewer');
     if (sheet) sheet.classList.remove('show', 'active');
   }
@@ -1339,7 +1364,6 @@ class MobileDoctorApp {
 
     this.switchStudioTab('audio');
     this.switchStudioRightMode('form');
-    this.syncA4Preview();
     this.toast(`Đã mở ca khám: ${name}`);
   }
 
@@ -2606,7 +2630,70 @@ class MobileDoctorApp {
       el.classList.remove('show');
     }, 2500);
   }
+
+  showToast(msg) {
+    this.toast(msg);
+  }
+
+  async saveHistoricalFormChanges() {
+    if (!this.currentViewingEncounterCode || !this.mHistPainRenderer) {
+      this.toast('Không có hồ sơ nào đang mở.');
+      return;
+    }
+    const btn = document.getElementById('mHistBtnSave');
+    const originalText = btn ? btn.textContent : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Đang lưu...';
+    }
+
+    try {
+      const updatedFormData = this.mHistPainRenderer.collectCurrentFormData();
+      const preliminaryDiagnosis = updatedFormData['inp_preliminary_diagnosis'] || updatedFormData['preliminary_diagnosis'];
+      const icd10 = updatedFormData['inp_icd10'] || updatedFormData['icd10'];
+      const medications = updatedFormData['inp_medications'] || updatedFormData['medications'];
+
+      const res = await fetch(`/api/v1/encounters/${this.currentViewingEncounterCode}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          form_data: updatedFormData,
+          diagnosis: preliminaryDiagnosis,
+          icd10: icd10,
+          medications: medications
+        })
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.detail || `HTTP ${res.status}`);
+      }
+
+      this.isHistDirty = false;
+      this.toast('Đã lưu thay đổi bệnh án thành công!');
+
+      const pdfFrame = document.getElementById('mHistPdfFrame');
+      if (pdfFrame) {
+        pdfFrame.src = `/api/v1/encounters/${this.currentViewingEncounterCode}/preview-html?t=${Date.now()}`;
+      }
+
+      this.loadHistoryData();
+    } catch (err) {
+      console.error('[Mobile] Lỗi khi lưu bệnh án lịch sử:', err);
+      this.toast(`Không thể lưu: ${err.message || 'Lỗi mạng'}`);
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = originalText;
+      }
+    }
+  }
 }
 
 // Global instance
 window.mobileApp = new MobileDoctorApp();
+window.showToast = function(msg) {
+  if (window.mobileApp && typeof window.mobileApp.toast === 'function') {
+    window.mobileApp.toast(msg);
+  }
+};

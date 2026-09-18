@@ -825,6 +825,28 @@
   box-shadow: 0 1px 6px rgba(2, 132, 199, 0.15);
 }
 
+.p7-course-card.ai-glow-active {
+  border-color: #0284c7 !important;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.3), 0 0 20px 6px rgba(2, 132, 199, 0.45) !important;
+  animation: aiGlowPulseCard 2.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  z-index: 2;
+}
+
+@keyframes aiGlowPulseCard {
+  0% {
+    box-shadow: 0 0 0 0 rgba(2, 132, 199, 0.8), 0 0 20px 6px rgba(2, 132, 199, 0.45);
+    transform: scale(1.02);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.35), 0 0 24px 8px rgba(2, 132, 199, 0.4);
+    transform: scale(1.01);
+  }
+  100% {
+    box-shadow: 0 1px 6px rgba(2, 132, 199, 0.2);
+    transform: scale(1);
+  }
+}
+
 .p7-card-header {
   display: flex;
   align-items: center;
@@ -1751,3 +1773,9 @@
     box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
   }
 }
+
+/* Đảm bảo hộp thoại xác nhận thoát form lịch sử luôn luôn nằm ở lớp cao nhất */
+#modalConfirmCloseHistForm {
+  z-index: 10000 !important;
+}
+

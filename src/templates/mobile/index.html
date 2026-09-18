@@ -720,7 +720,8 @@
             <span id="mHistModalBadge" class="m-pat-tag m-tag-signed" style="font-size: 10px;">Đã ký số</span>
           </div>
           <div style="display: flex; align-items: center; gap: 6px;">
-            <a id="mHistBtnDownloadPdf" href="#" target="_blank" class="m-btn-pill m-btn-pill-primary" style="height: 26px; padding: 0 10px; font-size: 11px; text-decoration: none; display: inline-flex; align-items: center;">Tải PDF</a>
+            <button type="button" id="mHistBtnSave" onclick="mobileApp.saveHistoricalFormChanges()" class="m-btn-pill m-btn-pill-primary" style="height: 26px; padding: 0 10px; font-size: 11px; cursor: pointer; background: var(--primary); color: var(--on-primary); font-weight: 700;">Lưu</button>
+            <a id="mHistBtnDownloadPdf" href="#" target="_blank" class="m-btn-pill m-btn-pill-outline" style="height: 26px; padding: 0 10px; font-size: 11px; text-decoration: none; display: inline-flex; align-items: center; border: 1px solid var(--border);">PDF</a>
             <button class="m-sheet-close" onclick="mobileApp.closeHistoricalViewer()">✕</button>
           </div>
         </div>
@@ -784,6 +785,6 @@
   </div>
 
   <!-- Scripts Mobile Độc Lập -->
-  <script src="/static/js/mobile/mobile_doctor.js?v=1.0"></script>
+  <script src="/static/js/mobile/mobile_doctor.js?v=1.1"></script>
 </body>
 </html>

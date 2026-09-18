@@ -393,7 +393,6 @@ function switchExamRightPaneMode(mode) {
   }
 }
 
-let _a4PreviewDebounceTimer = null;
 window.onFormChange = function() {
   if (typeof markSessionDirty === 'function') {
     markSessionDirty();
@@ -401,22 +400,23 @@ window.onFormChange = function() {
   if (window.painRecordApp && typeof window.painRecordApp.renderCriticalFieldsSuggestions === 'function') {
     window.painRecordApp.renderCriticalFieldsSuggestions();
   }
-  clearTimeout(_a4PreviewDebounceTimer);
-  _a4PreviewDebounceTimer = setTimeout(() => {
-    renderLiveA4Preview();
-  }, 250);
 };
+
+let _isRenderingA4Preview = false;
 
 async function renderLiveA4Preview() {
   const loading = document.getElementById('previewA4LoadingIndicator');
   const iframe = document.getElementById('previewA4Iframe');
-  if (!iframe) return;
+  if (!iframe || _isRenderingA4Preview) return;
 
-  if (loading) loading.style.display = 'flex';
+  _isRenderingA4Preview = true;
+  if (loading) {
+    loading.style.display = 'flex';
+  }
 
   try {
     const formData = typeof painRecordApp !== 'undefined' ? painRecordApp.collectCurrentFormData() : {};
-    
+
     const response = await fetch('/api/pain-record/preview-html', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -441,6 +441,7 @@ async function renderLiveA4Preview() {
       <h3>⚠️ Lỗi kết nối máy chủ khi tạo bản in A4</h3>
     </div>`;
   } finally {
+    _isRenderingA4Preview = false;
     if (loading) {
       setTimeout(() => { loading.style.display = 'none'; }, 200);
     }

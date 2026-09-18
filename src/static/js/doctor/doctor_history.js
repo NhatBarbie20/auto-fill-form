@@ -298,10 +298,29 @@ function formatAudioDuration(secs) {
 
 let histPainRecordApp = null;
 let currentViewingEmrId = null;
+let currentViewingPatientName = '';
+let isHistoricalFormDirty = false;
+
+function markHistFormDirty() {
+  isHistoricalFormDirty = true;
+  const btnSave = document.getElementById('btnHistSaveForm');
+  if (btnSave) {
+    btnSave.classList.add('ring-2', 'ring-amber-400');
+  }
+}
+
+function markHistFormClean() {
+  isHistoricalFormDirty = false;
+  const btnSave = document.getElementById('btnHistSaveForm');
+  if (btnSave) {
+    btnSave.classList.remove('ring-2', 'ring-amber-400');
+  }
+}
 
 async function viewHistoricalPainForm(emrId, patCode) {
   try {
     currentViewingEmrId = emrId;
+    markHistFormClean();
     const modal = document.getElementById('modalHistoricalFormViewer');
     if (modal) modal.style.display = 'flex';
     showToast(`Đang nạp hồ sơ bệnh án 19 trang: ${emrId}...`);
@@ -318,7 +337,8 @@ async function viewHistoricalPainForm(emrId, patCode) {
     const btnDownload = document.getElementById('histBtnDownloadPdf');
 
     if (emrEl) emrEl.textContent = emrId;
-    if (patNameEl) patNameEl.textContent = encounter.patient_name || 'Bệnh Nhân';
+    currentViewingPatientName = encounter.patient_name || 'Bệnh Nhân';
+    if (patNameEl) patNameEl.textContent = currentViewingPatientName;
     if (patMetaEl) {
       patMetaEl.textContent = `${encounter.patient_age || '40 tuổi'} • ${encounter.patient_gender || 'Nam'} • Khám ngày ${encounter.visit_date ? encounter.visit_date.substring(0, 16) : 'Gần đây'} • BS: ${encounter.doctor_name || 'BS. Nguyễn Minh Tuấn'}`;
     }
@@ -350,8 +370,16 @@ async function viewHistoricalPainForm(emrId, patCode) {
 
     if (typeof PainRecordRenderer !== 'undefined') {
       if (!histPainRecordApp) {
-        histPainRecordApp = new PainRecordRenderer('histFormContentArea', 'histPageNavList', 19);
+        histPainRecordApp = new PainRecordRenderer('histFormContentArea', 'histPageNavList', 19, 'histPainRecordApp', () => markHistFormDirty());
+        window.histPainRecordApp = histPainRecordApp;
         await histPainRecordApp.init();
+      } else {
+        // Đảm bảo xóa sạch biểu mẫu ca trước
+        if (typeof histPainRecordApp.clearAllFormData === 'function') {
+          histPainRecordApp.clearAllFormData(false);
+        }
+        histPainRecordApp.beckScores = {};
+        histPainRecordApp.ratingLevels = {};
       }
 
       // Trích xuất form_data từ ca khám
@@ -365,8 +393,24 @@ async function viewHistoricalPainForm(emrId, patCode) {
       }
       formData = formData || {};
 
-      // Nạp dữ liệu vào 19 trang với chế độ chỉ đọc bảo vệ hồ sơ
-      histPainRecordApp.populateFormData(formData, true);
+      // Nạp dữ liệu vào 19 trang ở chế độ cho phép chỉnh sửa/nhập liệu
+      histPainRecordApp.populateFormData(formData, false);
+
+      // Gắn sự kiện theo dõi thay đổi dữ liệu (dirty tracking)
+      if (formContainer && !formContainer.dataset.dirtyBound) {
+        formContainer.dataset.dirtyBound = 'true';
+        const onFormInput = () => {
+          markHistFormDirty();
+        };
+        formContainer.addEventListener('input', onFormInput);
+        formContainer.addEventListener('change', onFormInput);
+        formContainer.addEventListener('click', (e) => {
+          if (e.target.closest('.vas-num-btn, .p6-option-btn, .p7-course-card, .beck-option-item')) {
+            markHistFormDirty();
+          }
+        });
+      }
+      markHistFormClean();
     }
 
     // Mặc định mở tab Bản Nhập Liệu
@@ -378,6 +422,130 @@ async function viewHistoricalPainForm(emrId, patCode) {
   }
 }
 window.viewHistoricalPainForm = viewHistoricalPainForm;
+
+async function saveHistoricalFormChanges() {
+  if (!currentViewingEmrId || !histPainRecordApp) {
+    showToast('Không có hồ sơ bệnh án nào đang được mở.');
+    return false;
+  }
+
+  const btn = document.getElementById('btnHistSaveForm');
+  const originalHtml = btn ? btn.innerHTML : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<span class="material-symbols-outlined text-sm animate-spin">progress_activity</span><span>Đang lưu...</span>';
+  }
+
+  try {
+    const updatedFormData = histPainRecordApp.collectCurrentFormData();
+    const preliminaryDiagnosis = updatedFormData['inp_preliminary_diagnosis'] || updatedFormData['preliminary_diagnosis'];
+    const icd10 = updatedFormData['inp_icd10'] || updatedFormData['icd10'];
+    const medications = updatedFormData['inp_medications'] || updatedFormData['medications'];
+
+    const res = await fetch(`/api/v1/encounters/${currentViewingEmrId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        form_data: updatedFormData,
+        diagnosis: preliminaryDiagnosis,
+        icd10: icd10,
+        medications: medications
+      })
+    });
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.detail || `HTTP ${res.status}`);
+    }
+
+    markHistFormClean();
+    showToast(`Đã lưu thành công các thay đổi của bệnh án ${currentViewingEmrId}!`);
+
+    // Tự động làm mới Iframe PDF Preview A4 với timestamp tránh cache
+    const pdfFrame = document.getElementById('histPdfFrame');
+    if (pdfFrame) {
+      pdfFrame.src = `/api/v1/encounters/${currentViewingEmrId}/preview-html?t=${Date.now()}`;
+    }
+
+    // Làm mới dữ liệu SQLite nếu DataManager khả dụng
+    if (window.DataManager && typeof window.DataManager.loadAllInitialData === 'function') {
+      window.DataManager.loadAllInitialData();
+    }
+    return true;
+  } catch (err) {
+    console.error('Lỗi khi lưu bệnh án lịch sử:', err);
+    showToast(`Không thể lưu thay đổi: ${err.message || 'Lỗi hệ thống'}`);
+    return false;
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = originalHtml;
+    }
+  }
+}
+window.saveHistoricalFormChanges = saveHistoricalFormChanges;
+
+function requestCloseHistoricalForm() {
+  if (isHistoricalFormDirty) {
+    const confirmModal = document.getElementById('modalConfirmCloseHistForm');
+    const emrEl = document.getElementById('confirmCloseHistEmrId');
+    const patEl = document.getElementById('confirmCloseHistPatName');
+    if (emrEl) emrEl.textContent = currentViewingEmrId || 'EMR';
+    if (patEl) patEl.textContent = currentViewingPatientName || 'Bệnh nhân';
+    if (confirmModal) {
+      confirmModal.style.zIndex = '10000';
+      confirmModal.style.display = 'flex';
+    }
+  } else {
+    forceCloseHistoricalForm();
+  }
+}
+window.requestCloseHistoricalForm = requestCloseHistoricalForm;
+
+function forceCloseHistoricalForm() {
+  const confirmModal = document.getElementById('modalConfirmCloseHistForm');
+  if (confirmModal) confirmModal.style.display = 'none';
+  const mainModal = document.getElementById('modalHistoricalFormViewer');
+  if (mainModal) mainModal.style.display = 'none';
+  markHistFormClean();
+}
+window.forceCloseHistoricalForm = forceCloseHistoricalForm;
+
+async function resolveCloseHistoricalForm(action) {
+  const confirmModal = document.getElementById('modalConfirmCloseHistForm');
+  if (action === 'cancel') {
+    if (confirmModal) confirmModal.style.display = 'none';
+  } else if (action === 'discard') {
+    forceCloseHistoricalForm();
+    showToast('Đã đóng biểu mẫu và hủy bỏ các thay đổi chưa lưu.');
+  } else if (action === 'save') {
+    if (confirmModal) confirmModal.style.display = 'none';
+    const saved = await saveHistoricalFormChanges();
+    if (saved !== false) {
+      forceCloseHistoricalForm();
+    }
+  }
+}
+window.resolveCloseHistoricalForm = resolveCloseHistoricalForm;
+
+// Lắng nghe phím ESC để kích hoạt cơ chế xác nhận thoát nếu có thay đổi
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    const confirmModal = document.getElementById('modalConfirmCloseHistForm');
+    if (confirmModal && confirmModal.style.display !== 'none') {
+      e.preventDefault();
+      e.stopPropagation();
+      resolveCloseHistoricalForm('cancel');
+      return;
+    }
+    const mainModal = document.getElementById('modalHistoricalFormViewer');
+    if (mainModal && mainModal.style.display !== 'none') {
+      e.preventDefault();
+      e.stopPropagation();
+      requestCloseHistoricalForm();
+    }
+  }
+}, true);
 
 function switchHistoricalViewMode(mode) {
   const inputContainer = document.getElementById('histInputViewContainer');

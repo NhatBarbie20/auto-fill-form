@@ -23,11 +23,15 @@
 
       <!-- Action Buttons & Close -->
       <div class="flex items-center gap-2">
+        <button type="button" id="btnHistSaveForm" onclick="saveHistoricalFormChanges()" class="px-3 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-container shadow-xs flex items-center gap-1 cursor-pointer transition-all active:scale-95" title="Lưu thay đổi thông tin bệnh án vào EMR">
+          <span class="material-symbols-outlined text-sm">save</span>
+          <span>Lưu thay đổi</span>
+        </button>
         <button type="button" onclick="printHistoricalForm()" class="px-2.5 py-1.5 rounded-lg border border-outline-variant text-xs font-semibold hover:bg-surface-container flex items-center gap-1 text-on-surface cursor-pointer" title="In ấn bệnh án A4">
           <span class="material-symbols-outlined text-sm">print</span>
           <span class="hidden sm:inline">In ấn</span>
         </button>
-        <a id="histBtnDownloadPdf" href="#" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-semibold hover:bg-primary-container shadow-xs flex items-center gap-1 cursor-pointer" title="Tải file PDF 19 trang">
+        <a id="histBtnDownloadPdf" href="#" target="_blank" class="px-2.5 py-1.5 rounded-lg border border-outline-variant text-xs font-semibold hover:bg-surface-container flex items-center gap-1 text-on-surface cursor-pointer" title="Tải file PDF 19 trang">
           <span class="material-symbols-outlined text-sm">picture_as_pdf</span>
           <span class="hidden sm:inline">Tải PDF</span>
         </a>
@@ -35,7 +39,7 @@
           <span class="material-symbols-outlined text-sm">description</span>
           <span class="hidden sm:inline">Word</span>
         </button>
-        <button type="button" onclick="closeModal('modalHistoricalFormViewer')" class="text-outline hover:text-on-surface p-1 rounded-full hover:bg-surface-container ml-1 cursor-pointer">
+        <button type="button" onclick="requestCloseHistoricalForm()" class="text-outline hover:text-on-surface p-1 rounded-full hover:bg-surface-container ml-1 cursor-pointer" title="Đóng xem bệnh án">
           <span class="material-symbols-outlined text-lg">close</span>
         </button>
       </div>
@@ -58,7 +62,7 @@
       <!-- Quick Info / Help -->
       <div class="text-[11px] text-on-surface-variant hidden md:flex items-center gap-2">
         <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-        <span>Dữ liệu đã khóa sổ điện tử EMR an toàn</span>
+        <span id="histFormModeHint">Chế độ xem & chỉnh sửa bệnh án EMR (Nhấn "Lưu thay đổi" sau khi cập nhật)</span>
       </div>
     </div>
 
@@ -90,5 +94,45 @@
       </div>
     </div>
 
+  </div>
+</div>
+
+<!-- Modal Xác Nhận Thoát Biểu Mẫu Lịch Sử (Khi có thay đổi chưa lưu) -->
+<div id="modalConfirmCloseHistForm" style="display: none; z-index: 10000;" onclick="if (event.target === this) resolveCloseHistoricalForm('cancel')" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-[10000] flex items-center justify-center p-4">
+  <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant p-6 max-w-md w-full shadow-2xl flex flex-col gap-4 animate-in fade-in zoom-in-95 duration-150">
+    <div class="flex items-center justify-between border-b border-outline-variant pb-3">
+      <div class="flex items-center gap-2 text-amber-600 font-bold text-base">
+        <span class="material-symbols-outlined text-xl">warning</span>
+        <span>Có thay đổi chưa được lưu</span>
+      </div>
+      <button type="button" onclick="resolveCloseHistoricalForm('cancel')" class="text-outline hover:text-on-surface p-1 rounded-full hover:bg-surface-container cursor-pointer" title="Đóng">
+        <span class="material-symbols-outlined text-base">close</span>
+      </button>
+    </div>
+
+    <div class="text-xs text-on-surface leading-relaxed">
+      Bạn đã thực hiện chỉnh sửa dữ liệu trên bệnh án <strong id="confirmCloseHistEmrId" class="text-primary font-mono font-bold">EMR</strong> của bệnh nhân <strong id="confirmCloseHistPatName" class="text-on-surface font-semibold">Bệnh nhân</strong>.
+    </div>
+
+    <div class="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
+      <span class="material-symbols-outlined text-base text-amber-600 shrink-0 mt-0.5">info</span>
+      <div class="space-y-1">
+        <p class="font-semibold text-[11px]">Nếu thoát mà không lưu, toàn bộ các thay đổi vừa chỉnh sửa sẽ bị mất hoàn toàn.</p>
+        <p class="text-[10.5px] text-amber-800">Bạn muốn lưu lại thay đổi này vào hồ sơ EMR hay hủy bỏ?</p>
+      </div>
+    </div>
+
+    <div class="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2 border-t border-outline-variant">
+      <button type="button" onclick="resolveCloseHistoricalForm('discard')" class="px-3 py-2 rounded-xl border border-error/40 text-error text-xs font-bold hover:bg-error/10 transition-colors cursor-pointer text-center">
+        Hủy bỏ thay đổi & Thoát
+      </button>
+      <button type="button" onclick="resolveCloseHistoricalForm('cancel')" class="px-3 py-2 rounded-xl border border-outline text-xs font-semibold hover:bg-surface-container text-on-surface-variant transition-colors cursor-pointer text-center">
+        Tiếp tục chỉnh sửa
+      </button>
+      <button type="button" onclick="resolveCloseHistoricalForm('save')" class="px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold hover:bg-primary-container shadow-xs transition-all active:scale-95 cursor-pointer text-center flex items-center justify-center gap-1">
+        <span class="material-symbols-outlined text-sm">save</span>
+        <span>Lưu & Thoát</span>
+      </button>
+    </div>
   </div>
 </div>

@@ -331,5 +331,16 @@ class TestDoctorFormParity(unittest.TestCase):
         self.assertIn("procedure_type", field_ids)
         self.assertIn("followup_1_next_app", field_ids)
 
+        # Kiểm tra procedure_type được gán đúng Trang 17
+        proc_update = next(u for u in updates if u.get("field_id") == "procedure_type")
+        self.assertEqual(proc_update.get("page"), 17, "procedure_type phải thuộc Trang 17")
+
+        # Kiểm tra System Prompt định nghĩa chính xác Trang 17 và Trang 18
+        self.assertIn("TRANG 17 — Điều trị có xâm lấn & Thủ thuật can thiệp", SYSTEM_PROMPT)
+        self.assertIn("procedure_type", SYSTEM_PROMPT)
+        self.assertIn("TRANG 18 — Chẩn đoán định hướng & Kế hoạch", SYSTEM_PROMPT)
+        self.assertIn("neuro_troncular", SYSTEM_PROMPT)
+        self.assertIn("treatment_plan", SYSTEM_PROMPT)
+
 if __name__ == "__main__":
     unittest.main()

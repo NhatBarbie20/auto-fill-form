@@ -13,6 +13,7 @@ from src.services.db_manager import (
     finalize_encounter,
     search_matching_patients,
     relink_encounter,
+    update_encounter_form_data,
     RECORDINGS_DIR
 )
 from src.services.form_preview_service import FormPreviewService
@@ -88,6 +89,26 @@ class FinalizeEncounterRequest(BaseModel):
 
 class RelinkEncounterRequest(BaseModel):
     target_patient_id: str = Field(..., description="Mã bệnh nhân đích cần ghép vào")
+
+
+class UpdateEncounterRequest(BaseModel):
+    model_config = ConfigDict(coerce_numbers_to_str=True, extra="ignore")
+
+    form_data: Optional[Union[Dict[str, Any], str]] = Field(default_factory=dict)
+    diagnosis: Optional[str] = None
+    icd10: Optional[str] = None
+    vitals: Optional[Union[Dict[str, Any], str]] = None
+    medications: Optional[str] = None
+
+    @field_validator("form_data", "vitals", mode="before")
+    @classmethod
+    def parse_dict_field(cls, v):
+        if isinstance(v, str):
+            try:
+                return json.loads(v)
+            except Exception:
+                return {}
+        return v or {}
 
 
 @router.get("/match-patient", summary="Tìm kiếm gợi ý bệnh nhân cũ trùng tên/SĐT cho ca Khám Ngay")
@@ -180,6 +201,29 @@ async def relink_exam(encounter_id: str, req: RelinkEncounterRequest):
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Lỗi khi ghép ca khám: {str(e)}")
+
+
+@router.put("/{encounter_id}", summary="Cập nhật form_data & thông tin ca khám EMR")
+async def update_encounter_api(encounter_id: str, req: UpdateEncounterRequest):
+    """Cập nhật dữ liệu nhập liệu (19 trang) và thông tin ca khám trong lịch sử."""
+    try:
+        res = update_encounter_form_data(
+            encounter_id=encounter_id,
+            form_data=req.form_data,
+            diagnosis=req.diagnosis,
+            icd10=req.icd10,
+            vitals=req.vitals,
+            medications=req.medications
+        )
+        return {
+            "status": "success",
+            "message": f"Đã cập nhật dữ liệu ca khám {encounter_id}.",
+            "encounter": res
+        }
+    except ValueError as val_err:
+        raise HTTPException(status_code=404, detail=str(val_err))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Lỗi khi cập nhật ca khám: {str(e)}")
 
 
 @router.get("/{encounter_id}/audio", summary="Phát file âm thanh ghi âm ca khám thực tế")

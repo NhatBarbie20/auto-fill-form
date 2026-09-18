@@ -2153,6 +2153,28 @@ html, body {
   box-shadow: 0 0 0 1.5px var(--primary);
 }
 
+.p7-course-card.ai-glow-active {
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.3), 0 0 18px 5px rgba(37, 99, 235, 0.4) !important;
+  animation: aiGlowPulseCard 2.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  z-index: 2;
+}
+
+@keyframes aiGlowPulseCard {
+  0% {
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.8), 0 0 18px 5px rgba(37, 99, 235, 0.4);
+    transform: scale(1.02);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.35), 0 0 22px 7px rgba(37, 99, 235, 0.35);
+    transform: scale(1.01);
+  }
+  100% {
+    box-shadow: 0 0 0 1.5px var(--primary);
+    transform: scale(1);
+  }
+}
+
 .p7-card-header {
   display: flex;
   justify-content: space-between;

@@ -41,13 +41,17 @@ NHIỆM VỤ:
     { "page": 15, "field_id": "treatment_tolerability_1", "value": "Dung nạp tốt", "type": "text" },
     { "page": 15, "field_id": "treatment_effect_1", "value": "Giảm đau 40%", "type": "text" },
     { "page": 16, "field_id": "etiological_factors", "value": "Tổn thương rễ L5 sau mổ L4-L5", "type": "text" },
-    { "page": 16, "field_id": "diag_strategy", "value": "Kế hoạch điều trị...", "type": "text" },
+    { "page": 16, "field_id": "etio_traumatic", "value": "Chấn thương thể thao", "type": "text" },
+    { "page": 17, "field_id": "procedure_type", "value": "Phong bế ngoài màng cứng L4-L5 TFESI", "type": "text" },
+    { "page": 17, "field_id": "procedure_level", "value": "L4-L5", "type": "text" },
+    { "page": 17, "field_id": "icd10_code", "value": "M54.5", "type": "text" },
+    { "page": 17, "field_id": "cpt_code", "value": "62323", "type": "text" },
     { "page": 17, "field_id": "oral_benefits_risks", "checked": true, "type": "checkbox" },
-    { "page": 18, "field_id": "procedure_type", "value": "Phong bế ngoài màng cứng L4-L5 TFESI", "type": "text" },
-    { "page": 18, "field_id": "procedure_level", "value": "L4-L5", "type": "text" },
-    { "page": 18, "field_id": "icd10_code", "value": "M54.5", "type": "text" },
-    { "page": 18, "field_id": "cpt_code", "value": "62323", "type": "text" },
-    { "page": 18, "field_id": "procedure_report", "value": "Chi tiết diễn biến thủ thuật...", "type": "text" },
+    { "page": 17, "field_id": "procedure_report", "value": "Chi tiết diễn biến thủ thuật...", "type": "text" },
+    { "page": 18, "field_id": "neuro_radicular", "checked": true, "type": "checkbox" },
+    { "page": 18, "field_id": "treatment_plan", "value": "Kế hoạch điều trị kết hợp vật lý trị liệu", "type": "text" },
+    { "page": 18, "field_id": "patient_acceptance_yes", "checked": true, "type": "checkbox" },
+    { "page": 18, "field_id": "doctor_sign_name", "value": "BS. Nguyễn Minh Tuấn", "type": "text" },
     { "page": 19, "field_id": "followup_1_date", "value": "04/09/2026", "type": "text" },
     { "page": 19, "field_id": "followup_1_physician", "value": "BS. Nguyễn Minh Tuấn", "type": "text" },
     { "page": 19, "field_id": "followup_1_next_step", "value": "VAS 2/10, giảm liều thuốc", "type": "text" },
@@ -162,19 +166,23 @@ TRANG 15 — Lâm sàng & Bảng điều trị (8 dòng):
   treatment_name_1..8, treatment_date_1..8, treatment_duration_1..8,
   treatment_tolerability_1..8, treatment_effect_1..8
 
-TRANG 16 — Căn nguyên & Kế hoạch:
-  topographic_diagnostic, diagnostic_etiology, target_pain,
-  etiological_factors, diag_strategy, treatment_plan
+TRANG 16 — Căn nguyên (Etiological factor):
+  topographic_diagnostic, diagnostic_etiology, target_pain_location, etiological_factors
+  [Chi tiết căn nguyên]: etio_infectious, etio_traumatic, etio_vascular,
+                         etio_metabolic, etio_inflammatory, etio_toxic, etio_other
 
-TRANG 17 — Tư vấn & Cam kết (checkbox):
-  oral_benefits_risks, admission_instructions, price_information,
-  written_information, physician_signature_notes
-
-TRANG 18 — Thủ thuật can thiệp:
+TRANG 17 — Điều trị có xâm lấn & Thủ thuật can thiệp (Invasive treatment):
   [Text]: procedure_type, procedure_level, block_type, procedure_side,
           icd10_code, cpt_code, procedure_date, procedure_time, procedure_report
-  [Checkbox]: neuro_superficial_skin, neuro_trunk, neuro_radicular,
-              central_brain, central_medullary, diag_patient_priority, patient_agreed
+  [Checkbox]: oral_benefits_risks, admission_instructions, price_information, written_information
+
+TRANG 18 — Chẩn đoán định hướng & Kế hoạch (Diagnostic orientation & Synthesis):
+  [Checkbox]: neuro_superficial_skin, neuro_troncular, neuro_radicular,
+              neuro_medullar, neuro_supra_medullar,
+              patient_acceptance_yes, patient_acceptance_no
+  [Text]: diag_patient_priority, diag_amelioration_rate, diag_specific_attitude,
+          treatment_plan, diag_benefits, diag_success_rate, diag_risks,
+          doctor_signature_date, doctor_sign_name
 
 TRANG 19 — Theo dõi tái khám (6 lần, N = 1..6):
   followup_N_date, followup_N_physician, followup_N_next_step, followup_N_next_app
@@ -265,6 +273,49 @@ Beck BDI (Trang 10-11, value 0-3):
   Nhóm K (beck_group_k): làm việc khó khăn / kiệt sức khi làm việc
   Nhóm L (beck_group_l): mệt mỏi / không có sức lực / fatigue
   Nhóm M (beck_group_m): chán ăn / mất cảm giác ngon / ăn quá nhiều
+
+Căn nguyên lâm sàng Trang 16:
+  "chẩn đoán căn nguyên" → diagnostic_etiology (type: "text")
+  "vị trí đau đích / vị trí mục tiêu" → target_pain_location (type: "text")
+  "yếu tố căn nguyên khác" → etiological_factors (type: "text")
+  "nhiễm trùng" → etio_infectious (type: "text")
+  "chấn thương" → etio_traumatic (type: "text")
+  "mạch máu" → etio_vascular (type: "text")
+  "chuyển hóa" → etio_metabolic (type: "text")
+  "viêm nhiễm" → etio_inflammatory (type: "text")
+  "nhiễm độc" → etio_toxic (type: "text")
+  "khác" → etio_other (type: "text")
+
+Thủ thuật can thiệp Trang 17:
+  "chỉ định thủ thuật / phong bế / can thiệp / tên thủ thuật" → procedure_type (page: 17, type: "text")
+  "vị trí / tầng / đốt sống can thiệp (ví dụ L4-L5, C5-C6)" → procedure_level (page: 17, type: "text")
+  "loại block / phong bế (ví dụ TFESI, rễ thần kinh, mấu khớp)" → block_type (page: 17, type: "text")
+  "bên thực hiện (Trái / Phải / Hai bên)" → procedure_side (page: 17, type: "text")
+  "mã ICD-10" → icd10_code (page: 17, type: "text")
+  "mã CPT" → cpt_code (page: 17, type: "text")
+  "ngày làm thủ thuật" → procedure_date (page: 17, type: "text")
+  "giờ làm thủ thuật" → procedure_time (page: 17, type: "text")
+  "báo cáo thủ thuật / tường trình" → procedure_report (page: 17, type: "text")
+  "đã giải thích lợi ích nguy cơ / tư vấn kỹ" → oral_benefits_risks (page: 17, checked: true, type: "checkbox")
+  "hướng dẫn nhập viện" → admission_instructions (page: 17, checked: true, type: "checkbox")
+  "hướng dẫn chi phí / viện phí" → price_information (page: 17, checked: true, type: "checkbox")
+  "thông tin đã ghi chép / văn bản" → written_information (page: 17, checked: true, type: "checkbox")
+
+Chẩn đoán định hướng & Tổng hợp kế hoạch Trang 18:
+  "đau thần kinh ngoại biên dưới da" → neuro_superficial_skin (page: 18, checked: true, type: "checkbox")
+  "đau thân / trục thần kinh / troncular" → neuro_troncular (page: 18, checked: true, type: "checkbox")
+  "đau rễ thần kinh / radicular" → neuro_radicular (page: 18, checked: true, type: "checkbox")
+  "đau thần kinh trung ương tủy sống / medullar" → neuro_medullar (page: 18, checked: true, type: "checkbox")
+  "đau thần kinh trên tủy / não / supra-medullar" → neuro_supra_medullar (page: 18, checked: true, type: "checkbox")
+  "ưu tiên của bệnh nhân / mong muốn lớn nhất" → diag_patient_priority (page: 18, type: "text")
+  "mức độ cải thiện mong đợi / tỷ lệ % giảm đau kỳ vọng" → diag_amelioration_rate (page: 18, type: "text")
+  "thái độ đối với điều trị đặc biệt / thuốc hướng thần kinh" → diag_specific_attitude (page: 18, type: "text")
+  "đề xuất chiến lược / kế hoạch điều trị / phác đồ dự kiến" → treatment_plan (page: 18, type: "text")
+  "lợi ích điều trị" → diag_benefits (page: 18, type: "text")
+  "tỷ lệ thành công" → diag_success_rate (page: 18, type: "text")
+  "nguy cơ / tai biến có thể gặp" → diag_risks (page: 18, type: "text")
+  "bệnh nhân đồng ý" → patient_acceptance_yes (page: 18, checked: true, type: "checkbox")
+  "bệnh nhân không đồng ý / từ chối" → patient_acceptance_no (page: 18, checked: true, type: "checkbox")
 
 ═══════════════════════════════════════════════════
 VÍ DỤ MẪU (FEW-SHOT EXAMPLES)
@@ -840,13 +891,14 @@ YÊU CẦU:
         if "mệt mỏi" in lower:
             updates.append({"page": 11, "group_id": "L", "field_id": "beck_group_l", "score": 2, "value": 2, "type": "beck_score"})
 
-        # 9. Trang 15 & 16: Tổng hợp lâm sàng & Thuốc
+        # 9. Trang 15 & 16: Tổng hợp lâm sàng, Căn nguyên & Thuốc
         diag_match = re.search(r"(?:chẩn đoán|kết luận|bị bệnh)[:\s]*([^\.\n;]+)", text, re.IGNORECASE)
         if diag_match:
             d_txt = diag_match.group(1).strip().capitalize()
             updates.append({"page": 15, "field_id": "clinical_synthesis", "value": d_txt, "type": "text"})
             updates.append({"page": 16, "field_id": "diagnostic_etiology", "value": d_txt, "type": "text"})
             updates.append({"page": 16, "field_id": "topographic_diagnostic", "value": d_txt, "type": "text"})
+            updates.append({"page": 16, "field_id": "target_pain_location", "value": d_txt, "type": "text"})
 
         if "pregabalin" in lower:
             updates.append({"page": 15, "field_id": "treatment_name_1", "value": "Pregabalin 75mg", "type": "text"})
@@ -858,17 +910,25 @@ YÊU CẦU:
             updates.append({"page": 15, "field_id": "treatment_duration_2", "value": "Khi đau nhiều", "type": "text"})
             updates.append({"page": 15, "field_id": "treatment_tolerability_2", "value": "Tốt", "type": "text"})
 
-        # 10. Trang 17 & 18: Thủ thuật can thiệp
+        # 10. Trang 17: Thủ thuật can thiệp (Invasive treatment)
         icd_match = re.search(r"(?:mã icd-10|icd10|icd-10|icd)[:\s]*([A-Z]\d{2}(?:\.\d+)?)", text, re.IGNORECASE)
         if icd_match:
-            updates.append({"page": 18, "field_id": "icd10_code", "value": icd_match.group(1).strip().upper(), "type": "text"})
+            updates.append({"page": 17, "field_id": "icd10_code", "value": icd_match.group(1).strip().upper(), "type": "text"})
 
         proc_match = re.search(r"(?:chỉ định thủ thuật|thủ thuật|phong bế|can thiệp)[:\s]*([^\.\n;]+)", text, re.IGNORECASE)
         if proc_match:
-            updates.append({"page": 18, "field_id": "procedure_type", "value": proc_match.group(0).strip().capitalize(), "type": "text"})
-            updates.append({"page": 18, "field_id": "procedure_report", "value": f"Thực hiện thủ thuật {proc_match.group(0).strip()} an toàn, bệnh nhân dung nạp tốt.", "type": "text"})
+            updates.append({"page": 17, "field_id": "procedure_type", "value": proc_match.group(0).strip().capitalize(), "type": "text"})
+            updates.append({"page": 17, "field_id": "procedure_report", "value": f"Thực hiện thủ thuật {proc_match.group(0).strip()} an toàn, bệnh nhân dung nạp tốt.", "type": "text"})
+            updates.append({"page": 17, "field_id": "oral_benefits_risks", "checked": True, "type": "checkbox"})
 
-        # 11. Trang 19: Tái khám
+        # 11. Trang 18: Chẩn đoán định hướng & Kế hoạch (Orientation & Plan)
+        plan_match = re.search(r"(?:kế hoạch|phác đồ|chiến lược)[:\s]*([^\.\n;]+)", text, re.IGNORECASE)
+        if plan_match:
+            updates.append({"page": 18, "field_id": "treatment_plan", "value": plan_match.group(1).strip().capitalize(), "type": "text"})
+        if any(w in lower for w in ["đồng ý", "nhất trí", "chấp nhận"]):
+            updates.append({"page": 18, "field_id": "patient_acceptance_yes", "checked": True, "type": "checkbox"})
+
+        # 12. Trang 19: Tái khám
         reexam_match = re.search(r"(?:hẹn khám|tái khám|khám lại)[:\s]*([^\.\n;]+)", text, re.IGNORECASE)
         if reexam_match:
             updates.append({"page": 19, "field_id": "followup_1_next_app", "value": reexam_match.group(1).strip(), "type": "text"})

@@ -4,10 +4,12 @@
  */
 
 class PainRecordRenderer {
-  constructor(containerId = 'formContentArea', navContainerId = 'pageNavList', maxPages = 19) {
+  constructor(containerId = 'formContentArea', navContainerId = 'pageNavList', maxPages = 19, instanceName = 'painRecordApp', onChangeCallback = null) {
     this.containerId = containerId;
     this.navContainerId = navContainerId;
     this.maxPages = maxPages || 19;
+    this.instanceName = instanceName || 'painRecordApp';
+    this.onChangeCallback = onChangeCallback;
     this.container = document.getElementById(containerId) || document.getElementById('formContentArea') || document.getElementById('painRecordFormContent');
     this.navContainer = document.getElementById(navContainerId) || document.getElementById('pageNavList') || document.getElementById('pageJumpNav');
     this.schema = null;
@@ -17,6 +19,115 @@ class PainRecordRenderer {
     this.observer = null;
     this.isTOCOpen = true;
     this.isVasExplicitlySet = false;
+  }
+
+  getScopedEl(id) {
+    if (!id) return null;
+    if (this.container) {
+      const cleanId = id.replace(/^[#]/, '');
+      const scoped = this.container.querySelector(`#${cleanId}`);
+      if (scoped) return scoped;
+      const named = this.container.querySelector(`[name="${cleanId}"]`);
+      if (named) return named;
+    }
+    return document.getElementById(id);
+  }
+
+  notifyChange() {
+    if (typeof this.onChangeCallback === 'function') {
+      try { this.onChangeCallback(); } catch (e) { console.warn('onChangeCallback error:', e); }
+    } else if (this.instanceName === 'painRecordApp' && typeof window.onFormChange === 'function') {
+      window.onFormChange();
+    }
+  }
+
+  setupInteractiveDelegation() {
+    if (!this.container || this.container.dataset.interactiveBound) return;
+    this.container.dataset.interactiveBound = 'true';
+
+    // 1. Click delegation (VAS, P6, P7 waveforms, Beck options)
+    this.container.addEventListener('click', (e) => {
+      // a. VAS button
+      const vasBtn = e.target.closest('.vas-num-btn');
+      if (vasBtn) {
+        const grid = vasBtn.closest('.vas-btn-grid');
+        const gridId = grid ? grid.id : '';
+        const barId = gridId.replace(/^grid_/, '') || 'vas_current';
+        const val = parseInt(vasBtn.getAttribute('data-val'));
+        if (!isNaN(val)) {
+          this.selectVasLevel(barId, val);
+        }
+        return;
+      }
+
+      // b. P6 option button
+      const p6Btn = e.target.closest('.p6-option-btn');
+      if (p6Btn) {
+        const card = p6Btn.closest('.p6-question-card');
+        const cardId = card ? card.id : '';
+        const qNum = parseInt(cardId.replace(/^wrapper_p6_q/, ''));
+        const val = parseInt(p6Btn.getAttribute('data-val'));
+        if (!isNaN(qNum) && !isNaN(val)) {
+          this.selectP6Option(qNum, val);
+        }
+        return;
+      }
+
+      // c. P7 course card
+      const courseCard = e.target.closest('.p7-course-card');
+      if (courseCard) {
+        const match = courseCard.id ? courseCard.id.match(/card_course_(\d+)/) : null;
+        if (match) {
+          this.selectPainCourse(parseInt(match[1]));
+        }
+        return;
+      }
+
+      // d. Beck option item
+      const beckItem = e.target.closest('.beck-option-item');
+      if (beckItem) {
+        const grp = beckItem.getAttribute('data-group');
+        const val = parseInt(beckItem.getAttribute('data-val'));
+        if (grp && !isNaN(val)) {
+          this.selectBeckOption(grp, val);
+        }
+        return;
+      }
+    });
+
+    // 2. Change delegation (DN4 recalculate, Budapest Có/Không, Patient acceptance Có/Không)
+    this.container.addEventListener('change', (e) => {
+      const target = e.target;
+      if (!target || target.tagName !== 'INPUT') return;
+
+      // a. DN4 checkboxes
+      if (target.id && target.id.startsWith('chk_dn4_')) {
+        this.calculateDN4Score(true);
+        return;
+      }
+
+      // b. Budapest CRPS Có / Không mutual exclusion
+      if (target.id === 'chk_budapest_yes' && target.checked) {
+        const noChk = this.getScopedEl('chk_budapest_no');
+        if (noChk) noChk.checked = false;
+        this.notifyChange();
+      } else if (target.id === 'chk_budapest_no' && target.checked) {
+        const yesChk = this.getScopedEl('chk_budapest_yes');
+        if (yesChk) yesChk.checked = false;
+        this.notifyChange();
+      }
+
+      // c. Patient acceptance Có / Không mutual exclusion (Trang 18)
+      if (target.id === 'chk_patient_acceptance_yes' && target.checked) {
+        const noChk = this.getScopedEl('chk_patient_acceptance_no');
+        if (noChk) noChk.checked = false;
+        this.notifyChange();
+      } else if (target.id === 'chk_patient_acceptance_no' && target.checked) {
+        const yesChk = this.getScopedEl('chk_patient_acceptance_yes');
+        if (yesChk) yesChk.checked = false;
+        this.notifyChange();
+      }
+    });
   }
 
   async init() {
@@ -40,15 +151,16 @@ class PainRecordRenderer {
       this.initScoreListeners();
       this.setupResizers();
       this.renderCriticalFieldsSuggestions();
+      this.setupInteractiveDelegation();
 
       if (this.container) {
         this.container.addEventListener('input', () => {
           this.renderCriticalFieldsSuggestions();
-          if (typeof window.onFormChange === 'function') window.onFormChange();
+          this.notifyChange();
         });
         this.container.addEventListener('change', () => {
           this.renderCriticalFieldsSuggestions();
-          if (typeof window.onFormChange === 'function') window.onFormChange();
+          this.notifyChange();
         });
       }
     } catch (e) {
@@ -107,8 +219,11 @@ class PainRecordRenderer {
     this.currentPage = pageNum;
     this.updateActiveNavButton(pageNum);
 
-    const targetEl = document.getElementById(`page_section_${pageNum}`);
-    if (targetEl && targetEl.offsetParent !== null) {
+    const targetEl = this.container
+      ? (this.container.querySelector(`[data-page="${pageNum}"]`) || this.container.querySelector(`#page_section_${pageNum}`))
+      : document.getElementById(`page_section_${pageNum}`);
+
+    if (targetEl) {
       targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
@@ -119,7 +234,7 @@ class PainRecordRenderer {
     }
 
     // Nếu đang ở chế độ Xem trước Bản in A4, cuộn iframe trực tiếp đến trang tương ứng
-    const iframe = document.getElementById('previewA4Iframe') || document.getElementById('previewA4IframeMobile');
+    const iframe = document.getElementById('previewA4Iframe') || document.getElementById('previewA4IframeMobile') || document.getElementById('histPdfFrame');
     if (iframe && iframe.contentWindow) {
       try {
         const doc = iframe.contentDocument || iframe.contentWindow.document;
@@ -135,54 +250,59 @@ class PainRecordRenderer {
 
   updateActiveNavButton(pageNum) {
     this.currentPage = pageNum;
-    for (let i = 1; i <= 19; i++) {
-      const btn = document.getElementById(`nav_page_btn_${i}`);
-      if (btn) {
-        const badge = btn.querySelector('span');
-        if (i === pageNum) {
-          btn.className = 'w-full text-left p-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all bg-primary text-on-primary shadow-xs';
-          if (badge) badge.className = 'w-5 h-5 rounded-md flex items-center justify-center font-bold text-[10px] shrink-0 bg-white/20 text-white';
-          btn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        } else {
-          btn.className = 'w-full text-left p-2 rounded-lg text-xs font-semibold flex items-center gap-2 transition-all hover:bg-surface-container text-on-surface-variant';
-          if (badge) badge.className = 'w-5 h-5 rounded-md flex items-center justify-center font-bold text-[10px] shrink-0 bg-surface-container text-primary';
+    const navRoot = this.navContainer || (this.navContainerId ? document.getElementById(this.navContainerId) : null);
+    if (navRoot) {
+      for (let i = 1; i <= (this.maxPages || 19); i++) {
+        const btn = navRoot.querySelector(`[data-page="${i}"]`) || navRoot.querySelector(`#nav_page_btn_${i}`);
+        if (btn) {
+          const badge = btn.querySelector('span');
+          if (i === pageNum) {
+            btn.className = 'w-full text-left p-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all bg-primary text-on-primary shadow-xs';
+            if (badge) badge.className = 'w-5 h-5 rounded-md flex items-center justify-center font-bold text-[10px] shrink-0 bg-white/20 text-white';
+            btn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          } else {
+            btn.className = 'w-full text-left p-2 rounded-lg text-xs font-semibold flex items-center gap-2 transition-all hover:bg-surface-container text-on-surface-variant';
+            if (badge) badge.className = 'w-5 h-5 rounded-md flex items-center justify-center font-bold text-[10px] shrink-0 bg-surface-container text-primary';
+          }
         }
       }
     }
 
-    const currentTitleEl = document.getElementById('activePageTitleHeader');
-    const pageIndicator = document.getElementById('pageIndicatorBadge');
-    const mobileTOCLabel = document.getElementById('mTOCLabel');
-    if (currentTitleEl) {
-      currentTitleEl.innerHTML = `Đang xem: <span class="text-primary font-bold">Trang ${pageNum} / ${this.maxPages}</span>`;
-    }
-    if (pageIndicator) {
-      pageIndicator.textContent = `P.${pageNum} / ${this.maxPages}`;
-    }
-    if (mobileTOCLabel) {
-      const titles = [
-        "Trang 1: Bệnh án đau & Thông tin người bệnh",
-        "Trang 2: Tiền sử bệnh, Thuốc & Cơn đau",
-        "Trang 3: Bệnh sử đau & Miêu tả cơn đau",
-        "Trang 4: Cuộc sống hàng ngày & Chất lượng sống",
-        "Trang 5: Đo cường độ đau (Thang điểm VAS)",
-        "Trang 6: Đánh giá các đặc tính cơn đau",
-        "Trang 7: Diễn tiến đau, Thước đo & Body Map",
-        "Trang 8: Bảng câu hỏi DN4 (Đau thần kinh)",
-        "Trang 9: Tiêu chuẩn chẩn đoán CRPS Budapest",
-        "Trang 10: Thang trầm cảm Beck (Phần 1: A-G)",
-        "Trang 11: Thang trầm cảm Beck (Phần 2: H-M)",
-        "Trang 12: Khám cảm giác thần kinh toàn thân",
-        "Trang 13: Khám cảm giác toàn thân mặt nghiêng",
-        "Trang 14: Khám cảm giác cục bộ (Mặt, Tay, Vùng kín)",
-        "Trang 15: Quan sát lâm sàng & Lịch sử điều trị",
-        "Trang 16: Tổng hợp kết quả & Căn nguyên",
-        "Trang 17: Điều trị có xâm lấn & Cam kết thủ thuật",
-        "Trang 18: Chẩn đoán định hướng & Kế hoạch",
-        "Trang 19: Theo dõi định kỳ (Tái khám)"
-      ];
-      if (titles[pageNum - 1]) {
-        mobileTOCLabel.textContent = titles[pageNum - 1];
+    if (this.instanceName === 'painRecordApp') {
+      const currentTitleEl = document.getElementById('activePageTitleHeader');
+      const pageIndicator = document.getElementById('pageIndicatorBadge');
+      const mobileTOCLabel = document.getElementById('mTOCLabel');
+      if (currentTitleEl) {
+        currentTitleEl.innerHTML = `Đang xem: <span class="text-primary font-bold">Trang ${pageNum} / ${this.maxPages}</span>`;
+      }
+      if (pageIndicator) {
+        pageIndicator.textContent = `P.${pageNum} / ${this.maxPages}`;
+      }
+      if (mobileTOCLabel) {
+        const titles = [
+          "Trang 1: Bệnh án đau & Thông tin người bệnh",
+          "Trang 2: Tiền sử bệnh, Thuốc & Cơn đau",
+          "Trang 3: Bệnh sử đau & Miêu tả cơn đau",
+          "Trang 4: Cuộc sống hàng ngày & Chất lượng sống",
+          "Trang 5: Đo cường độ đau (Thang điểm VAS)",
+          "Trang 6: Đánh giá các đặc tính cơn đau",
+          "Trang 7: Diễn tiến đau, Thước đo & Body Map",
+          "Trang 8: Bảng câu hỏi DN4 (Đau thần kinh)",
+          "Trang 9: Tiêu chuẩn chẩn đoán CRPS Budapest",
+          "Trang 10: Thang trầm cảm Beck (Phần 1: A-G)",
+          "Trang 11: Thang trầm cảm Beck (Phần 2: H-M)",
+          "Trang 12: Khám cảm giác thần kinh toàn thân",
+          "Trang 13: Khám cảm giác toàn thân mặt nghiêng",
+          "Trang 14: Khám cảm giác cục bộ (Mặt, Tay, Vùng kín)",
+          "Trang 15: Quan sát lâm sàng & Lịch sử điều trị",
+          "Trang 16: Tổng hợp kết quả & Căn nguyên",
+          "Trang 17: Điều trị có xâm lấn & Cam kết thủ thuật",
+          "Trang 18: Chẩn đoán định hướng & Kế hoạch",
+          "Trang 19: Theo dõi định kỳ (Tái khám)"
+        ];
+        if (titles[pageNum - 1]) {
+          mobileTOCLabel.textContent = titles[pageNum - 1];
+        }
       }
     }
   }
@@ -660,7 +780,7 @@ class PainRecordRenderer {
               <div style="display:flex; gap:8px;">
                 <input type="text" class="form-input flex-grow" id="inp_${id}" name="${id}">
                 <label class="checkbox-pill shrink-0" style="white-space:nowrap;">
-                  <input type="checkbox" id="chk_${id}" name="${id}">
+                  <input type="checkbox" id="chk_${id}" name="chk_${id}">
                   <span class="custom-box">✔</span> Có
                 </label>
               </div>
@@ -717,7 +837,7 @@ class PainRecordRenderer {
           </div>
           <div class="vas-btn-grid" id="grid_vas_current">
             ${[0,1,2,3,4,5,6,7,8,9,10].map(v => `
-              <button type="button" class="vas-num-btn ${v === 8 ? 'active' : ''}" data-val="${v}" onclick="painRecordApp.selectVasLevel('vas_current', ${v})">${v}</button>
+              <button type="button" class="vas-num-btn ${v === 8 ? 'active' : ''}" data-val="${v}" onclick="${this.instanceName}.selectVasLevel('vas_current', ${v})">${v}</button>
             `).join('')}
           </div>
           <div class="vas-scale-legend">
@@ -740,7 +860,7 @@ class PainRecordRenderer {
           </div>
           <div class="vas-btn-grid" id="grid_vas_max">
             ${[0,1,2,3,4,5,6,7,8,9,10].map(v => `
-              <button type="button" class="vas-num-btn ${v === 9 ? 'active' : ''}" data-val="${v}" onclick="painRecordApp.selectVasLevel('vas_max', ${v})">${v}</button>
+              <button type="button" class="vas-num-btn ${v === 9 ? 'active' : ''}" data-val="${v}" onclick="${this.instanceName}.selectVasLevel('vas_max', ${v})">${v}</button>
             `).join('')}
           </div>
           <div class="vas-scale-legend">
@@ -762,7 +882,7 @@ class PainRecordRenderer {
           </div>
           <div class="vas-btn-grid" id="grid_vas_min">
             ${[0,1,2,3,4,5,6,7,8,9,10].map(v => `
-              <button type="button" class="vas-num-btn ${v === 4 ? 'active' : ''}" data-val="${v}" onclick="painRecordApp.selectVasLevel('vas_min', ${v})">${v}</button>
+              <button type="button" class="vas-num-btn ${v === 4 ? 'active' : ''}" data-val="${v}" onclick="${this.instanceName}.selectVasLevel('vas_min', ${v})">${v}</button>
             `).join('')}
           </div>
           <div class="vas-scale-legend">
@@ -814,7 +934,7 @@ class PainRecordRenderer {
             </div>
             <div class="p6-options-grid" id="grid_p6_q${qNum}">
               ${optsP6.map(([lvl, lvi, len]) => `
-                <div class="p6-option-btn" data-val="${lvl}" onclick="painRecordApp.selectP6Option(${qNum}, ${lvl})">
+                <div class="p6-option-btn" data-val="${lvl}" onclick="${this.instanceName}.selectP6Option(${qNum}, ${lvl})">
                   <div class="opt-tick">✔</div>
                   <div class="opt-level">${lvl}</div>
                   <div class="opt-text-vi">${lvi}</div>
@@ -856,7 +976,7 @@ class PainRecordRenderer {
         <div class="section-subheading">CHỌN MẪU HÌNH ẢNH DIỄN TIẾN CƠN ĐAU <em>COURSE OF PAIN</em></div>
         <div class="p7-course-grid">
           <!-- Mẫu 1 -->
-          <div class="p7-course-card" id="card_course_1" onclick="painRecordApp.selectPainCourse(1)">
+          <div class="p7-course-card" id="card_course_1" onclick="${this.instanceName}.selectPainCourse(1)">
             <div class="p7-card-header">
               <span class="p7-card-badge">+0</span>
               <input type="checkbox" id="chk_course_1" name="course_1" style="display:none;">
@@ -871,7 +991,7 @@ class PainRecordRenderer {
           </div>
 
           <!-- Mẫu 2 -->
-          <div class="p7-course-card" id="card_course_2" onclick="painRecordApp.selectPainCourse(2)">
+          <div class="p7-course-card" id="card_course_2" onclick="${this.instanceName}.selectPainCourse(2)">
             <div class="p7-card-header">
               <span class="p7-card-badge">-1</span>
               <input type="checkbox" id="chk_course_2" name="course_2" style="display:none;">
@@ -886,7 +1006,7 @@ class PainRecordRenderer {
           </div>
 
           <!-- Mẫu 3 -->
-          <div class="p7-course-card" id="card_course_3" onclick="painRecordApp.selectPainCourse(3)">
+          <div class="p7-course-card" id="card_course_3" onclick="${this.instanceName}.selectPainCourse(3)">
             <div class="p7-card-header">
               <span class="p7-card-badge">+1</span>
               <input type="checkbox" id="chk_course_3" name="course_3" style="display:none;">
@@ -901,7 +1021,7 @@ class PainRecordRenderer {
           </div>
 
           <!-- Mẫu 4 -->
-          <div class="p7-course-card" id="card_course_4" onclick="painRecordApp.selectPainCourse(4)">
+          <div class="p7-course-card" id="card_course_4" onclick="${this.instanceName}.selectPainCourse(4)">
             <div class="p7-card-header">
               <span class="p7-card-badge">+1</span>
               <input type="checkbox" id="chk_course_4" name="course_4" style="display:none;">
@@ -938,7 +1058,7 @@ class PainRecordRenderer {
 
           <!-- Thanh kéo trượt gọn gàng trên 1 hàng ngang -->
           <div class="p7-slider-container">
-            <input type="range" min="0" max="38" value="0" class="p7-range-slider" id="p7_range_slider" oninput="painRecordApp.onPainSliderInput(this.value)">
+            <input type="range" min="0" max="38" value="0" class="p7-range-slider" id="p7_range_slider" oninput="${this.instanceName}.onPainSliderInput(this.value)">
             <div class="p7-slider-ticks-bar">
               <span class="tick-major">0</span>
               <span>6</span>
@@ -973,7 +1093,7 @@ class PainRecordRenderer {
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
               <label class="form-label" style="margin-bottom:0; font-weight:700;">Điểm số (0 - 38):</label>
-              <input type="number" min="0" max="38" class="form-input" style="width:75px; text-align:center; font-family:'JetBrains Mono', monospace; font-size:15px; font-weight:800; color:#0284c7;" id="inp_pain_scale_score" name="pain_scale_score" value="" oninput="painRecordApp.selectPainScaleScore(this.value)">
+              <input type="number" min="0" max="38" class="form-input" style="width:75px; text-align:center; font-family:'JetBrains Mono', monospace; font-size:15px; font-weight:800; color:#0284c7;" id="inp_pain_scale_score" name="pain_scale_score" value="" oninput="${this.instanceName}.selectPainScaleScore(this.value)">
             </div>
           </div>
         </div>
@@ -1001,19 +1121,19 @@ class PainRecordRenderer {
           CÂU 1: Cơn đau có một hoặc nhiều đặc điểm sau? <em>Characteristics</em>
         </div>
         <div class="checkbox-pill-grid grid-col-3" style="margin-bottom:10px;">
-          <label class="checkbox-pill"><input type="checkbox" id="chk_dn4_burning" name="dn4_burning" onchange="painRecordApp.calculateDN4Score()"><span class="custom-box">✔</span> Nóng rát / <em>Burning</em></label>
-          <label class="checkbox-pill"><input type="checkbox" id="chk_dn4_painful_cold" name="dn4_painful_cold" onchange="painRecordApp.calculateDN4Score()"><span class="custom-box">✔</span> Đau buốt lạnh / <em>Painful cold</em></label>
-          <label class="checkbox-pill"><input type="checkbox" id="chk_dn4_electric_shocks" name="dn4_electric_shocks" onchange="painRecordApp.calculateDN4Score()"><span class="custom-box">✔</span> Điện giật / <em>Electric shock</em></label>
+          <label class="checkbox-pill"><input type="checkbox" id="chk_dn4_burning" name="dn4_burning" onchange="${this.instanceName}.calculateDN4Score(true)"><span class="custom-box">✔</span> Nóng rát / <em>Burning</em></label>
+          <label class="checkbox-pill"><input type="checkbox" id="chk_dn4_painful_cold" name="dn4_painful_cold" onchange="${this.instanceName}.calculateDN4Score(true)"><span class="custom-box">✔</span> Đau buốt lạnh / <em>Painful cold</em></label>
+          <label class="checkbox-pill"><input type="checkbox" id="chk_dn4_electric_shocks" name="dn4_electric_shocks" onchange="${this.instanceName}.calculateDN4Score(true)"><span class="custom-box">✔</span> Điện giật / <em>Electric shock</em></label>
         </div>
 
         <div style="font-size:11.5px; font-weight:700; color:var(--text-main); margin-bottom:4px;">
           CÂU 2: Cùng vị trí có liên quan đến các cảm giác sau? <em>Related symptoms</em>
         </div>
         <div class="checkbox-pill-grid grid-col-4" style="margin-bottom:14px;">
-          <label class="checkbox-pill"><input type="checkbox" id="chk_dn4_pins_needles" name="dn4_pins_needles" onchange="painRecordApp.calculateDN4Score()"><span class="custom-box">✔</span> Kim châm / <em>Pins & needles</em></label>
-          <label class="checkbox-pill"><input type="checkbox" id="chk_dn4_tingling" name="dn4_tingling" onchange="painRecordApp.calculateDN4Score()"><span class="custom-box">✔</span> Râm ran / <em>Tingling</em></label>
-          <label class="checkbox-pill"><input type="checkbox" id="chk_dn4_numbness" name="dn4_numbness" onchange="painRecordApp.calculateDN4Score()"><span class="custom-box">✔</span> Tê bì / <em>Numbness</em></label>
-          <label class="checkbox-pill"><input type="checkbox" id="chk_dn4_itching" name="dn4_itching" onchange="painRecordApp.calculateDN4Score()"><span class="custom-box">✔</span> Ngứa / <em>Itching</em></label>
+          <label class="checkbox-pill"><input type="checkbox" id="chk_dn4_pins_needles" name="dn4_pins_needles" onchange="${this.instanceName}.calculateDN4Score(true)"><span class="custom-box">✔</span> Kim châm / <em>Pins & needles</em></label>
+          <label class="checkbox-pill"><input type="checkbox" id="chk_dn4_tingling" name="dn4_tingling" onchange="${this.instanceName}.calculateDN4Score(true)"><span class="custom-box">✔</span> Râm ran / <em>Tingling</em></label>
+          <label class="checkbox-pill"><input type="checkbox" id="chk_dn4_numbness" name="dn4_numbness" onchange="${this.instanceName}.calculateDN4Score(true)"><span class="custom-box">✔</span> Tê bì / <em>Numbness</em></label>
+          <label class="checkbox-pill"><input type="checkbox" id="chk_dn4_itching" name="dn4_itching" onchange="${this.instanceName}.calculateDN4Score(true)"><span class="custom-box">✔</span> Ngứa / <em>Itching</em></label>
         </div>
 
         <!-- PHẦN 2 -->
@@ -1023,15 +1143,15 @@ class PainRecordRenderer {
           CÂU 3: Khám cảm giác tại vùng đau <em>Hypoesthesia in pain area</em>
         </div>
         <div class="checkbox-pill-grid grid-col-2" style="margin-bottom:10px;">
-          <label class="checkbox-pill"><input type="checkbox" id="chk_dn4_hypoesthesia_touch" name="dn4_hypoesthesia_touch" onchange="painRecordApp.calculateDN4Score()"><span class="custom-box">✔</span> Mất cảm giác tiếp xúc <em>(Hypoesthesia to touch)</em></label>
-          <label class="checkbox-pill"><input type="checkbox" id="chk_dn4_hypoesthesia_prick" name="dn4_hypoesthesia_prick" onchange="painRecordApp.calculateDN4Score()"><span class="custom-box">✔</span> Mất cảm giác chích kim <em>(Hypoesthesia to pinprick)</em></label>
+          <label class="checkbox-pill"><input type="checkbox" id="chk_dn4_hypoesthesia_touch" name="dn4_hypoesthesia_touch" onchange="${this.instanceName}.calculateDN4Score(true)"><span class="custom-box">✔</span> Mất cảm giác tiếp xúc <em>(Hypoesthesia to touch)</em></label>
+          <label class="checkbox-pill"><input type="checkbox" id="chk_dn4_hypoesthesia_prick" name="dn4_hypoesthesia_prick" onchange="${this.instanceName}.calculateDN4Score(true)"><span class="custom-box">✔</span> Mất cảm giác chích kim <em>(Hypoesthesia to pinprick)</em></label>
         </div>
 
         <div style="font-size:11.5px; font-weight:700; color:var(--text-main); margin-bottom:4px;">
           CÂU 4: Cọ xát nhẹ gây tăng cảm giác đau <em>Allodynia / Brushing</em>
         </div>
         <div class="checkbox-pill-grid grid-col-1">
-          <label class="checkbox-pill"><input type="checkbox" id="chk_dn4_brushing" name="dn4_brushing" onchange="painRecordApp.calculateDN4Score()"><span class="custom-box">✔</span> Đau tăng lên khi cọ xát nhẹ <em>(Pain caused or increased by brushing / rubbing)</em></label>
+          <label class="checkbox-pill"><input type="checkbox" id="chk_dn4_brushing" name="dn4_brushing" onchange="${this.instanceName}.calculateDN4Score(true)"><span class="custom-box">✔</span> Đau tăng lên khi cọ xát nhẹ <em>(Pain caused or increased by brushing / rubbing)</em></label>
         </div>
 
         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; padding:10px 14px; background:#e0f2fe; border:1px solid #bae6fd; border-radius:var(--radius-md);">
@@ -1137,7 +1257,7 @@ class PainRecordRenderer {
         let optItems = '';
         g.opts.forEach(o => {
           optItems += `
-            <div class="beck-option-item" id="beck_card_${g.id}_${o.l}" data-group="${g.id}" data-val="${o.l}" onclick="painRecordApp.selectBeckOption('${g.id}', ${o.l})">
+            <div class="beck-option-item" id="beck_card_${g.id}_${o.l}" data-group="${g.id}" data-val="${o.l}" onclick="${this.instanceName}.selectBeckOption('${g.id}', ${o.l})">
               <input type="radio" name="radio_beck_${g.id}" id="radio_beck_${g.id}_${o.l}" value="${o.l}" class="beck-radio-input" style="pointer-events:none;">
               <span class="beck-option-num">${o.l}</span>
               <div class="beck-option-content">${o.vi}<em>${o.en}</em></div>
@@ -1209,7 +1329,7 @@ class PainRecordRenderer {
         let optItems = '';
         g.opts.forEach(o => {
           optItems += `
-            <div class="beck-option-item" id="beck_card_${g.id}_${o.l}" data-group="${g.id}" data-val="${o.l}" onclick="painRecordApp.selectBeckOption('${g.id}', ${o.l})">
+            <div class="beck-option-item" id="beck_card_${g.id}_${o.l}" data-group="${g.id}" data-val="${o.l}" onclick="${this.instanceName}.selectBeckOption('${g.id}', ${o.l})">
               <input type="radio" name="radio_beck_${g.id}" id="radio_beck_${g.id}_${o.l}" value="${o.l}" class="beck-radio-input" style="pointer-events:none;">
               <span class="beck-option-num">${o.l}</span>
               <div class="beck-option-content">${o.vi}<em>${o.en}</em></div>
@@ -1725,7 +1845,7 @@ class PainRecordRenderer {
     ].filter(Boolean);
 
     inputIds.forEach(inputId => {
-      const el = document.getElementById(inputId);
+      const el = this.getScopedEl(inputId);
       if (el) el.value = v;
     });
 
@@ -1740,7 +1860,7 @@ class PainRecordRenderer {
     ].filter(Boolean);
 
     badgeIds.forEach(bId => {
-      const bEl = document.getElementById(bId);
+      const bEl = this.getScopedEl(bId);
       if (bEl) bEl.textContent = `${v} / 10`;
     });
 
@@ -1755,7 +1875,7 @@ class PainRecordRenderer {
     ].filter(Boolean);
 
     gridIds.forEach(gId => {
-      const gEl = document.getElementById(gId);
+      const gEl = this.getScopedEl(gId);
       if (gEl) {
         gEl.querySelectorAll('.vas-num-btn').forEach(btn => {
           if (parseInt(btn.getAttribute('data-val')) === v) {
@@ -1769,17 +1889,15 @@ class PainRecordRenderer {
 
     if (rawId === 'vas_current' || rawId === 'vas_now' || rawId === 'vas_score') {
       this.isVasExplicitlySet = true;
-      const ptr = document.getElementById('vasLinePointer') || document.getElementById('vasPointer');
+      const ptr = this.getScopedEl('vasLinePointer') || this.getScopedEl('vasPointer');
       if (ptr) {
         ptr.style.left = `${Math.min(100, Math.max(0, v * 10))}%`;
       }
-      const valDisplay = document.getElementById('vasLineVal') || document.getElementById('line_vas_score_display');
+      const valDisplay = this.getScopedEl('vasLineVal') || this.getScopedEl('line_vas_score_display');
       if (valDisplay) valDisplay.textContent = v;
     }
 
-    if (typeof window.onFormChange === 'function') {
-      window.onFormChange();
-    }
+    this.notifyChange();
   }
 
   updateVASDisplay(barId, val) {
@@ -1788,12 +1906,12 @@ class PainRecordRenderer {
 
   // --- TRANG 6: PAIN CHARACTERISTICS 6-COL OPTIONS & MULTIPLIER ---
   selectP6Option(qIdx, level) {
-    const inputEl = document.getElementById(`inp_p6_q${qIdx}`) || document.getElementById(`p6_q${qIdx}`);
+    const inputEl = this.getScopedEl(`inp_p6_q${qIdx}`) || this.getScopedEl(`p6_q${qIdx}`);
     if (inputEl) {
       inputEl.value = level;
     }
 
-    const gridEl = document.getElementById(`grid_p6_q${qIdx}`);
+    const gridEl = this.getScopedEl(`grid_p6_q${qIdx}`);
     if (gridEl) {
       gridEl.querySelectorAll('.p6-option-btn').forEach(btn => {
         if (parseInt(btn.getAttribute('data-val')) === parseInt(level)) {
@@ -1807,16 +1925,13 @@ class PainRecordRenderer {
     }
 
     this.calculateP6Score();
-
-    if (typeof window.onFormChange === 'function') {
-      window.onFormChange();
-    }
+    this.notifyChange();
   }
 
   calculateP6Score() {
     const counts = [0, 0, 0, 0, 0, 0];
     for (let i = 1; i <= 7; i++) {
-      const el = document.getElementById(`inp_p6_q${i}`) || document.getElementById(`p6_q${i}`);
+      const el = this.getScopedEl(`inp_p6_q${i}`) || this.getScopedEl(`p6_q${i}`);
       if (el && el.value !== "") {
         const val = parseInt(el.value);
         if (val >= 0 && val <= 5) {
@@ -1829,13 +1944,13 @@ class PainRecordRenderer {
     for (let c = 0; c <= 5; c++) {
       const multVal = counts[c] * c;
       totalScore += multVal;
-      const multEl = document.getElementById(`p6_mult_${c}`);
+      const multEl = this.getScopedEl(`p6_mult_${c}`);
       if (multEl) {
         multEl.textContent = `${counts[c]} × ${c} = ${multVal}`;
       }
     }
 
-    const scoreInput = document.getElementById('inp_p6_score') || document.getElementById('p6_score');
+    const scoreInput = this.getScopedEl('inp_p6_score') || this.getScopedEl('p6_score');
     if (scoreInput) {
       scoreInput.value = totalScore;
     }
@@ -1848,12 +1963,12 @@ class PainRecordRenderer {
   }
 
   selectPainCourse(courseNum) {
-    const hiddenOpt = document.getElementById('inp_pain_course_option');
+    const hiddenOpt = this.getScopedEl('inp_pain_course_option');
     if (hiddenOpt) hiddenOpt.value = courseNum;
 
     for (let i = 1; i <= 4; i++) {
-      const card = document.getElementById(`card_course_${i}`);
-      const chk = document.getElementById(`chk_course_${i}`);
+      const card = this.getScopedEl(`card_course_${i}`);
+      const chk = this.getScopedEl(`chk_course_${i}`);
       const isSelected = (i === courseNum);
 
       if (chk) chk.checked = isSelected;
@@ -1868,9 +1983,7 @@ class PainRecordRenderer {
       }
     }
 
-    if (typeof window.onFormChange === 'function') {
-      window.onFormChange();
-    }
+    this.notifyChange();
   }
 
   onPainSliderInput(val) {
@@ -1879,35 +1992,33 @@ class PainRecordRenderer {
 
   selectPainScaleScore(val) {
     if (val === '' || val === null || val === undefined) {
-      const input = document.getElementById('inp_pain_scale_score');
+      const input = this.getScopedEl('inp_pain_scale_score');
       if (input) input.value = '';
-      const slider = document.getElementById('p7_range_slider');
+      const slider = this.getScopedEl('p7_range_slider');
       if (slider) slider.value = 0;
-      const textEl = document.getElementById('p7_scale_level_text');
+      const textEl = this.getScopedEl('p7_scale_level_text');
       if (textEl) {
         textEl.textContent = 'Chưa đánh giá / Unrated';
         textEl.style.color = 'var(--text-muted, #64748b)';
       }
-      if (typeof window.onFormChange === 'function') {
-        window.onFormChange();
-      }
+      this.notifyChange();
       return;
     }
 
     const num = Math.min(38, Math.max(0, parseInt(val) || 0));
     
-    const input = document.getElementById('inp_pain_scale_score');
+    const input = this.getScopedEl('inp_pain_scale_score');
     if (input && parseInt(input.value) !== num) {
       input.value = num;
     }
 
-    const slider = document.getElementById('p7_range_slider');
+    const slider = this.getScopedEl('p7_range_slider');
     if (slider && parseInt(slider.value) !== num) {
       slider.value = num;
     }
 
     // Update classification text & color theo chuẩn chia: 0-12 (Cảm thụ), 12-28 (Chưa xác định), 29-38 (Thần kinh)
-    const textEl = document.getElementById('p7_scale_level_text');
+    const textEl = this.getScopedEl('p7_scale_level_text');
     if (textEl) {
       if (num <= 12) {
         textEl.textContent = 'Đau cảm thụ / Nociceptive (0 - 12) (< 15% yếu tố đau TK)';
@@ -1921,13 +2032,11 @@ class PainRecordRenderer {
       }
     }
 
-    if (typeof window.onFormChange === 'function') {
-      window.onFormChange();
-    }
+    this.notifyChange();
   }
 
   // --- TRANG 8: DN4 QUESTIONNAIRE ---
-  calculateDN4Score() {
+  calculateDN4Score(triggerChange = false) {
     const dn4Ids = [
       'dn4_burning', 'dn4_painful_cold', 'dn4_electric_shocks',
       'dn4_pins_needles', 'dn4_tingling', 'dn4_numbness', 'dn4_itching',
@@ -1935,24 +2044,27 @@ class PainRecordRenderer {
     ];
     let score = 0;
     dn4Ids.forEach(id => {
-      const chk = document.getElementById(`chk_${id}`) || document.getElementById(id);
+      const chk = this.getScopedEl(`chk_${id}`) || this.getScopedEl(id);
       if (chk && chk.checked) score++;
     });
-    const scoreSummary = document.getElementById('dn4ScoreSummary') || document.getElementById('val_dn4_score');
+    const scoreSummary = this.getScopedEl('dn4ScoreSummary') || this.getScopedEl('val_dn4_score');
     if (scoreSummary) scoreSummary.textContent = score;
-    const inpEl = document.getElementById('inp_dn4_score') || document.getElementById('dn4_score');
+    const inpEl = this.getScopedEl('inp_dn4_score') || this.getScopedEl('dn4_score');
     if (inpEl) inpEl.value = score;
+    if (triggerChange) {
+      this.notifyChange();
+    }
     return score;
   }
 
   // --- TRANG 10 & 11: BECK DEPRESSION INVENTORY ---
   selectBeckOption(groupId, level) {
-    const hiddenInp = document.getElementById(`inp_beck_group_${groupId}`);
+    const hiddenInp = this.getScopedEl(`inp_beck_group_${groupId}`);
     if (hiddenInp) hiddenInp.value = level;
 
     // Cập nhật giao diện 4 thẻ tùy chọn trong nhóm
     for (let l = 0; l <= 3; l++) {
-      const card = document.getElementById(`beck_card_${groupId}_${l}`);
+      const card = this.getScopedEl(`beck_card_${groupId}_${l}`);
       if (card) {
         if (l === level) {
           card.classList.add('active');
@@ -1962,7 +2074,7 @@ class PainRecordRenderer {
           card.classList.remove('selected');
         }
       }
-      const radio = document.getElementById(`radio_beck_${groupId}_${l}`);
+      const radio = this.getScopedEl(`radio_beck_${groupId}_${l}`);
       if (radio) {
         radio.checked = (l === level);
       }
@@ -1970,11 +2082,7 @@ class PainRecordRenderer {
 
     this.beckScores[groupId] = level;
     this.calculateBeckScore();
-
-    // Trigger form change for real-time live preview synchronization
-    if (typeof window.onFormChange === 'function') {
-      window.onFormChange();
-    }
+    this.notifyChange();
   }
 
   selectBeckSelect(groupId, val) {
@@ -1985,7 +2093,7 @@ class PainRecordRenderer {
     let total = 0;
     let hasAnswer = false;
     ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm'].forEach(grp => {
-      const hiddenInp = document.getElementById(`inp_beck_group_${grp}`);
+      const hiddenInp = this.getScopedEl(`inp_beck_group_${grp}`);
       if (hiddenInp && hiddenInp.value !== "") {
         total += parseInt(hiddenInp.value) || 0;
         hasAnswer = true;
@@ -1995,12 +2103,12 @@ class PainRecordRenderer {
       }
     });
 
-    const displayEl = document.getElementById('inp_beck_score_display');
-    const valEl = document.getElementById('val_beck_score');
-    const inpEl = document.getElementById('inp_beck_score');
-    const sevEl = document.getElementById('beck_severity_text');
-    const levelInp = document.getElementById('inp_beck_level');
-    const scoreDisplay = document.getElementById('beckScoreDisplay');
+    const displayEl = this.getScopedEl('inp_beck_score_display');
+    const valEl = this.getScopedEl('val_beck_score');
+    const inpEl = this.getScopedEl('inp_beck_score');
+    const sevEl = this.getScopedEl('beck_severity_text');
+    const levelInp = this.getScopedEl('inp_beck_level');
+    const scoreDisplay = this.getScopedEl('beckScoreDisplay');
 
     if (!hasAnswer) {
       if (displayEl) displayEl.textContent = '--';
@@ -2068,7 +2176,10 @@ class PainRecordRenderer {
         const key = el.name || el.id;
         const rawKey = key.replace(/^(inp_|chk_)/, '');
         data[key] = el.checked;
-        data[rawKey] = el.checked;
+        // Chỉ gán data[rawKey] = el.checked nếu rawKey chưa có giá trị chuỗi (tránh đè text input Trang 4)
+        if (data[rawKey] === undefined || typeof data[rawKey] === 'boolean') {
+          data[rawKey] = el.checked;
+        }
         if (el.id) data[el.id] = el.checked;
       }
     });
@@ -2092,7 +2203,7 @@ class PainRecordRenderer {
     data['p6_score'] = parseInt(root.querySelector('#inp_p6_score')?.value || 0);
     const painScaleVal = root.querySelector('#inp_pain_scale_score')?.value;
     data['pain_scale_score'] = (painScaleVal !== "" && painScaleVal !== undefined && painScaleVal !== null) ? parseInt(painScaleVal) : '';
-    data['dn4_score'] = this.calculateDN4Score();
+    data['dn4_score'] = this.calculateDN4Score(false);
     data['beck_score'] = this.calculateBeckScore();
 
     return data;
@@ -2127,6 +2238,13 @@ class PainRecordRenderer {
           el.readOnly = true;
           el.classList.add('bg-surface-container-low/40');
         }
+      } else {
+        if (el.tagName === 'SELECT') {
+          el.disabled = false;
+        } else if (el.type !== 'hidden') {
+          el.readOnly = false;
+          el.classList.remove('bg-surface-container-low/40');
+        }
       }
     });
 
@@ -2138,10 +2256,13 @@ class PainRecordRenderer {
       const rawName = name.replace(/^(inp_|chk_)/, '');
 
       let checked = undefined;
-      for (const k of [id, name, rawId, rawName]) {
+      for (const k of [`chk_${rawId}`, id, name, rawId, rawName]) {
         if (k && formData[k] !== undefined && formData[k] !== null) {
-          checked = formData[k];
-          break;
+          const valK = formData[k];
+          if (typeof valK === 'boolean' || valK === 'true' || valK === 'false' || valK === 1 || valK === 0 || valK === '1' || valK === '0' || valK === 'on') {
+            checked = valK;
+            break;
+          }
         }
       }
 
@@ -2150,6 +2271,8 @@ class PainRecordRenderer {
       }
       if (isReadOnly) {
         el.disabled = true;
+      } else {
+        el.disabled = false;
       }
     });
 
@@ -2160,6 +2283,8 @@ class PainRecordRenderer {
       }
       if (isReadOnly) {
         el.disabled = true;
+      } else {
+        el.disabled = false;
       }
     });
 
@@ -2242,12 +2367,16 @@ class PainRecordRenderer {
       'treatment_8': 'treatment_name_8',
       'observation_content': 'clinical_synthesis',
 
-      // Trang 18 Diagnostic & Procedure aliases
-      'neuro_troncular': 'neuro_trunk',
-      'neuro_medullar': 'central_medullary',
-      'neuro_supra_medullar': 'central_brain',
-      'patient_acceptance': 'patient_agreed',
-      'patient_acceptance_yes': 'patient_agreed'
+      // Trang 16, 17 & 18 Diagnostic & Procedure aliases (alias -> real clean DOM ID)
+      'neuro_trunk': 'neuro_troncular',
+      'central_medullary': 'neuro_medullar',
+      'central_brain': 'neuro_supra_medullar',
+      'patient_agreed': 'patient_acceptance_yes',
+      'patient_acceptance': 'patient_acceptance_yes',
+      'diag_strategy': 'treatment_plan',
+      'target_pain': 'target_pain_location',
+      'etiological_factors': 'etio_other',
+      'etiology_factors': 'etio_other'
     };
 
     const updatedPages = new Set();
@@ -2272,7 +2401,24 @@ class PainRecordRenderer {
         }
       };
 
-      if (up.type === 'checkbox' || typeof up.checked === 'boolean') {
+      // 1. DIỄN TIẾN CƠN ĐAU TRANG 7 (Ưu tiên xử lý trước nhánh checkbox chung)
+      if (cleanId.startsWith('course_') || cleanId === 'pain_course_option') {
+        let cNum = 0;
+        if (cleanId.startsWith('course_')) {
+          cNum = parseInt(cleanId.replace('course_', ''));
+        } else {
+          cNum = parseInt(up.value !== undefined ? up.value : (up.level !== undefined ? up.level : 0));
+        }
+        if (cNum >= 1 && cNum <= 4) {
+          this.selectPainCourse(cNum);
+          const card = document.getElementById(`card_course_${cNum}`);
+          if (card) {
+            this.triggerGlow(card);
+            markElementPage(card);
+          }
+          updatedPages.add(7);
+        }
+      } else if (up.type === 'checkbox' || typeof up.checked === 'boolean') {
         if (chkEl) {
           chkEl.checked = !!up.checked;
           this.triggerGlow(chkEl);
@@ -2282,23 +2428,32 @@ class PainRecordRenderer {
         this.isVasExplicitlySet = true;
         const val = up.value !== undefined ? parseInt(up.value) : (up.level !== undefined ? parseInt(up.level) : 0);
         this.selectVasLevel(cleanId, val);
+        const vasGrid = document.getElementById(`grid_${cleanId}`) || document.getElementById('grid_vas_current');
+        if (vasGrid) {
+          this.triggerGlow(vasGrid);
+          markElementPage(vasGrid);
+        }
         updatedPages.add(5);
       } else if (cleanId.startsWith('p6_q')) {
         const qNum = parseInt(cleanId.replace('p6_q', ''));
         const val = parseInt(up.value !== undefined ? up.value : (up.level !== undefined ? up.level : 0));
         if (qNum >= 1 && qNum <= 7) {
           this.selectP6Option(qNum, val);
+          const rowEl = document.getElementById(`grid_p6_q${qNum}`) || document.getElementById(`inp_p6_q${qNum}`);
+          if (rowEl) {
+            this.triggerGlow(rowEl);
+            markElementPage(rowEl);
+          }
           updatedPages.add(6);
         }
       } else if (cleanId === 'pain_scale_score' || cleanId === 'pain_scale') {
         this.selectPainScaleScore(up.value !== undefined ? up.value : up.level);
-        updatedPages.add(7);
-      } else if (cleanId.startsWith('course_')) {
-        const cNum = parseInt(cleanId.replace('course_', ''));
-        if (cNum >= 1 && cNum <= 4) {
-          this.selectPainCourse(cNum);
-          updatedPages.add(7);
+        const rulerEl = document.getElementById('painRulerSlider') || document.getElementById('inp_pain_scale_score') || document.querySelector('.p7-ruler-container');
+        if (rulerEl) {
+          this.triggerGlow(rulerEl);
+          markElementPage(rulerEl);
         }
+        updatedPages.add(7);
       } else if (up.type === 'beck_score' || up.group_id) {
         const grp = (up.group_id || cleanId.replace(/^(beck_group_|beck_)/, '')).toLowerCase();
         const scoreVal = parseInt(up.score !== undefined ? up.score : (up.value !== undefined ? up.value : (up.level !== undefined ? up.level : 0)));
@@ -2355,8 +2510,28 @@ class PainRecordRenderer {
 
   triggerGlow(element) {
     if (!element) return;
-    const parentWrapper = element.closest('.form-group') || element.closest('.checkbox-pill') || element.parentElement;
-    const target = parentWrapper || element;
+    let target = element;
+    if (element.classList && (
+        element.classList.contains('p7-course-card') || 
+        element.classList.contains('beck-group-card') || 
+        element.classList.contains('form-group') ||
+        element.classList.contains('checkbox-pill') ||
+        element.classList.contains('vas-grid') ||
+        element.classList.contains('p6-grid-options') ||
+        element.classList.contains('p7-ruler-container'))) {
+      target = element;
+    } else {
+      const parentWrapper = (typeof element.closest === 'function') ? (
+        element.closest('.p7-course-card') || 
+        element.closest('.beck-group-card') || 
+        element.closest('.form-group') || 
+        element.closest('.checkbox-pill') ||
+        element.closest('.vas-grid') ||
+        element.closest('.p6-grid-options') ||
+        element.closest('.p7-ruler-container')
+      ) : null;
+      target = parentWrapper || element;
+    }
     target.classList.add('ai-glow-active');
     setTimeout(() => target.classList.remove('ai-glow-active'), 2500);
   }
@@ -2724,8 +2899,9 @@ class PainRecordRenderer {
     const missingPages = new Set(missing.map(m => m.page));
 
     // 1. Cập nhật chấm cảnh báo trên mục lục 19 trang
+    const navRoot = this.navContainer || (this.navContainerId ? document.getElementById(this.navContainerId) : null) || document;
     for (let p = 1; p <= (this.maxPages || 19); p++) {
-      const btn = document.getElementById(`nav_page_btn_${p}`);
+      const btn = navRoot.querySelector(`[data-page="${p}"]`) || navRoot.querySelector(`#nav_page_btn_${p}`);
       if (btn) {
         const dot = btn.querySelector('.toc-warning-dot');
         if (dot) {

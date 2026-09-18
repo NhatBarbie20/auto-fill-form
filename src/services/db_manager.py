@@ -994,6 +994,52 @@ def finalize_encounter(
         return get_encounter_by_id(encounter_id)
 
 
+def update_encounter_form_data(
+    encounter_id: str,
+    form_data: Dict[str, Any],
+    diagnosis: Optional[str] = None,
+    icd10: Optional[str] = None,
+    vitals: Optional[Dict[str, Any]] = None,
+    medications: Optional[str] = None
+) -> Dict[str, Any]:
+    """Cập nhật dữ liệu form_data và thông tin lâm sàng của ca khám đã lưu trong EMR."""
+    with get_db_connection() as conn:
+        now_iso = datetime.now().isoformat()
+        enc = conn.execute("SELECT id, patient_id, diagnosis, icd10, vitals, medications FROM encounters WHERE id = ?;", (encounter_id,)).fetchone()
+        if not enc:
+            raise ValueError(f"Không tìm thấy ca khám: {encounter_id}")
+        
+        target_pid = enc[1]
+        form_json = json.dumps(form_data, ensure_ascii=False) if form_data is not None else "{}"
+
+        final_diag = diagnosis or (form_data.get("inp_preliminary_diagnosis") if form_data else None) or enc[2]
+        final_icd = icd10 or (form_data.get("inp_icd10") if form_data else None) or enc[3]
+        final_meds = medications or (form_data.get("inp_medications") if form_data else None) or enc[5]
+        vitals_json = json.dumps(vitals, ensure_ascii=False) if vitals else enc[4]
+
+        conn.execute("""
+            UPDATE encounters SET
+                form_data = ?,
+                diagnosis = COALESCE(?, diagnosis),
+                icd10 = COALESCE(?, icd10),
+                vitals = COALESCE(?, vitals),
+                medications = COALESCE(?, medications),
+                updated_at = ?
+            WHERE id = ?;
+        """, (form_json, final_diag, final_icd, vitals_json, final_meds, now_iso, encounter_id))
+
+        if vitals and target_pid:
+            conn.execute("""
+                UPDATE patients SET
+                    vitals_latest = ?,
+                    updated_at = ?
+                WHERE id = ?;
+            """, (vitals_json, now_iso, target_pid))
+
+        conn.commit()
+        return get_encounter_by_id(encounter_id)
+
+
 def relink_encounter(encounter_id: str, target_patient_id: str) -> Dict[str, Any]:
     """Hỗ trợ đổi/ghép ca khám sang một bệnh nhân khác (Post-Exam Reconcile)."""
     with get_db_connection() as conn:
