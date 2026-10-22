@@ -248,6 +248,7 @@ let liveIsSpeaking = false;
 let currentVadSensitivity = 75; // 0% - 100%
 let vadEnergyThreshold = 0.010; // Active RMS threshold
 const VAD_SILENCE_MS = 650;
+const VAD_MAX_TURN_SEC = 30; // Nói liên tục quá 30s thì cắt cưỡng bức, không đợi khoảng lặng
 
 function calculateVadRmsThreshold(percent) {
   const p = Math.max(0, Math.min(100, Number(percent) || 75));
@@ -561,6 +562,9 @@ async function startLiveMicrophone() {
       }
       for (let i = 0; i < inputData.length; i++) {
         liveSpeechBuffer.push(inputData[i]);
+      }
+      if (liveSpeechBuffer.length >= 16000 * VAD_MAX_TURN_SEC) {
+        finalizeCurrentSpeechTurn();
       }
     } else {
       if (liveIsSpeaking) {

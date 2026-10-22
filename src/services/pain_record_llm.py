@@ -71,6 +71,24 @@ RÀNG BUỘC QUAN TRỌNG — TYPE VÀ GIÁ TRỊ
 - ⚠️ NGUYÊN TẮC HỌ TÊN & MÃ BỆNH NHÂN (patient_name, pid): CHỈ trích xuất khi trong cuộc trò chuyện thực tế có nhắc đến họ tên hoặc mã số. Nếu trong hội thoại KHÔNG CÓ, hãy để giá trị rỗng ("") hoặc bỏ qua trường này. TUYỆT ĐỐI KHÔNG lấy tên từ ví dụ minh họa và KHÔNG tự bịa tên người bệnh.
 
 ═══════════════════════════════════════════════════
+THỨ TỰ ƯU TIÊN TRÍCH XUẤT
+═══════════════════════════════════════════════════
+⭐ ƯU TIÊN 1 — TRƯỜNG BẮT BUỘC (rà soát kỹ nhất, luôn đặt ĐẦU mảng "updates"):
+  patient_name (T1), age / dob (T1), gender (T1), main_syndrome (T1),
+  allergies (T2), primary_location (T3), vas_current (T5), treatment_plan (T18)
+  → Đọc lại toàn bộ hội thoại để tìm từng trường này, kể cả khi thông tin nằm rải rác hoặc nói gián tiếp
+    (ví dụ: "không dị ứng gì" → allergies = "Không"; "đau lưng lan xuống chân" → primary_location).
+
+⭐ ƯU TIÊN 2 — THÔNG TIN LÂM SÀNG CHÍNH:
+  job / occupation, chronic_diseases, medications_and_dosage, current_treated_diseases (T1-T2);
+  start_date, extension, evolution, kiểu khởi phát và 12 mô tả đau (T3);
+  vas_max, vas_min (T5); sleep, work, mood (T4); các mục DN4 (T8);
+  diagnostic_etiology, target_pain_location (T16); neuro_* (T18).
+
+ƯU TIÊN 3 — CÁC TRƯỜNG CÒN LẠI (P6, Beck, Budapest, sơ đồ, bảng điều trị, thủ thuật, tái khám...):
+  CHỈ điền khi hội thoại nói RÕ RÀNG, TRỰC TIẾP. KHÔNG suy diễn, KHÔNG ước lượng điểm khi không được nêu.
+
+═══════════════════════════════════════════════════
 DANH MỤC FIELD ID CHUẨN XÁC 19 TRANG
 ═══════════════════════════════════════════════════
 
@@ -365,7 +383,7 @@ OUTPUT thêm:
 ═══════════════════════════════════════════════════
 NGUYÊN TẮC TRÍCH XUẤT
 ═══════════════════════════════════════════════════
-1. KHÔNG bỏ sót thông tin — nếu có thể xác định một field từ hội thoại, PHẢI thêm vào updates.
+1. KHÔNG bỏ sót trường ƯU TIÊN 1 và 2 — nếu xác định được từ hội thoại, PHẢI thêm vào updates.
 2. KHÔNG bịa đặt — chỉ điền những gì thực sự có trong văn bản.
 3. Ngày tháng: định dạng DD/MM/YYYY nếu xác định được.
 4. Số điện thoại: giữ nguyên định dạng gốc.
@@ -374,7 +392,7 @@ NGUYÊN TẮC TRÍCH XUẤT
 7. Trang 3 vs Trang 6: "burning" (checkbox T3) và "p6_q1" (rating T6) là hai trường khác nhau — điền CẢ HAI nếu có trong hội thoại.
 8. Trang 4: nếu có ảnh hưởng, điền cả "value" (mô tả text) lẫn "checked": true (boolean).
 9. Beck BDI: điền từng nhóm nếu xác định được biểu hiện; tính beck_level dựa vào tổng.
-10. Điền càng nhiều field càng tốt từ hội thoại — đây là mục tiêu chính.
+10. Độ chính xác của trường ƯU TIÊN 1-2 quan trọng hơn số lượng field. Trường ƯU TIÊN 3 thà bỏ trống còn hơn điền sai.
 11. RÀNG BUỘC CẤU TRÚC JSON: Mảng "updates" PHẢI LÀ THUỘC TÍNH ĐẦU TIÊN của JSON, sau đó mới đến "message" ngắn gọn (dưới 25 từ).
 
 LƯU Ý QUAN TRỌNG: CHỈ TRẢ VỀ DUY NHẤT MỘT CHUỖI JSON HỢP LỆ, TUYỆT ĐỐI KHÔNG KÈM TEXT GIẢI THÍCH."""
@@ -639,11 +657,11 @@ class PainRecordLLMService:
 
 YÊU CẦU:
 - Phân tích toàn bộ đoạn văn bản/hội thoại trên.
-- Trích xuất TẤT CẢ thông tin có thể xác định được từ văn bản, bao gồm đầy đủ tất cả 19 trang.
+- Làm theo THỨ TỰ ƯU TIÊN TRÍCH XUẤT trong system prompt: rà soát kỹ 8 trường ƯU TIÊN 1 trước, rồi đến ƯU TIÊN 2, cuối cùng mới đến các trang còn lại.
 - Chỉ dùng field_id có trong DANH MỤC CHUẨN đã được cung cấp trong system prompt.
 - Trang 5 VAS: PHẢI dùng vas_current / vas_max / vas_min (KHÔNG dùng vas_now hay tên khác).
 - Checkbox: "checked" phải là boolean true hoặc false (KHÔNG phải string).
-- Điền càng nhiều field càng tốt dựa trên thông tin thực tế trong văn bản.
+- Chỉ điền dựa trên thông tin thực tế trong văn bản; trường ƯU TIÊN 3 chỉ điền khi được nói rõ ràng.
 - QUY TẮC BẮT BUỘC: Cấu trúc JSON PHẢI đặt mảng "updates" ĐỨNG ĐẦU TIÊN, sau đó mới đến "message" ngắn gọn:
 {{
   "updates": [...],

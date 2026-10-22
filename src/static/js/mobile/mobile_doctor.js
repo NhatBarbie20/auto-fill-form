@@ -2033,6 +2033,7 @@ class MobileDoctorApp {
         this.liveIsSpeaking = false;
         this.vadEnergyThreshold = 0.009;
         this.vadSilenceMs = 650;
+        this.vadMaxTurnSec = 30; // Nói liên tục quá 30s thì cắt cưỡng bức, không đợi khoảng lặng
 
         this.liveProcessorNode.onaudioprocess = (e) => {
           if (!this.isRecording) return;
@@ -2052,6 +2053,9 @@ class MobileDoctorApp {
             }
             for (let i = 0; i < inputData.length; i++) {
               this.liveSpeechBuffer.push(inputData[i]);
+            }
+            if (this.liveSpeechBuffer.length >= 16000 * this.vadMaxTurnSec) {
+              this.finalizeCurrentSpeechTurn();
             }
           } else {
             if (this.liveIsSpeaking) {
