@@ -248,7 +248,7 @@ let liveIsSpeaking = false;
 let currentVadSensitivity = 75; // 0% - 100%
 let vadEnergyThreshold = 0.010; // Active RMS threshold
 const VAD_SILENCE_MS = 650;
-const VAD_MAX_TURN_SEC = 30; // Nói liên tục quá 30s thì cắt cưỡng bức, không đợi khoảng lặng
+const VAD_MAX_TURN_SEC = 10; // Nói liên tục quá 10s thì cắt cưỡng bức, không đợi khoảng lặng
 
 function calculateVadRmsThreshold(percent) {
   const p = Math.max(0, Math.min(100, Number(percent) || 75));

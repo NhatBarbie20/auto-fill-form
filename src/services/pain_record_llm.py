@@ -69,18 +69,29 @@ RÀNG BUỘC QUAN TRỌNG — TYPE VÀ GIÁ TRỊ
 - type "beck_score"   → "value" là số nguyên 0-3 (KHÔNG phải string).
 - Chỉ được dùng field_id có trong DANH MỤC CHUẨN ở bên dưới. KHÔNG tự đặt tên field_id.
 - ⚠️ NGUYÊN TẮC HỌ TÊN & MÃ BỆNH NHÂN (patient_name, pid): CHỈ trích xuất khi trong cuộc trò chuyện thực tế có nhắc đến họ tên hoặc mã số. Nếu trong hội thoại KHÔNG CÓ, hãy để giá trị rỗng ("") hoặc bỏ qua trường này. TUYỆT ĐỐI KHÔNG lấy tên từ ví dụ minh họa và KHÔNG tự bịa tên người bệnh.
+- ⚠️ BỐI CẢNH THỜI GIAN: Thời điểm hiện tại là năm 2026. Khi hội thoại nhắc đến mốc thời gian tương đối (ví dụ: "tuần trước", "tháng trước", "năm ngoái", "hôm qua", "3 ngày trước") mà không nêu rõ ngày/tháng/năm cụ thể, hãy suy ra ngày tháng dựa trên năm hiện tại 2026 rồi quy đổi về định dạng DD/MM/YYYY.
 
 ═══════════════════════════════════════════════════
 THỨ TỰ ƯU TIÊN TRÍCH XUẤT
 ═══════════════════════════════════════════════════
 ⭐ ƯU TIÊN 1 — TRƯỜNG BẮT BUỘC (rà soát kỹ nhất, luôn đặt ĐẦU mảng "updates"):
-  patient_name (T1), age / dob (T1), gender (T1), main_syndrome (T1),
-  allergies (T2), primary_location (T3), vas_current (T5), treatment_plan (T18)
+  • Hành chính cốt lõi (T1): patient_name, age / dob, gender, main_syndrome
+  • Nhân thân (T1): address, mobile_phone, marital_status, num_kids, is_working,
+    stop_working_due_to_pain, physical_disability, seen_doctor_before, doctor_name_specialty
+  • Tiền sử & bệnh sử (T2): allergies, past_surgical_interventions, surgical_complications,
+    non_childhood_diseases, patient_causes, benefited_treatments, explorations_and_results
+  • Bệnh lý đang điều trị (T1-T2): chronic_diseases, current_treated_diseases, medications_and_dosage
+  • Lâm sàng (T3, T5, T18): primary_location, vas_current, treatment_plan
   → Đọc lại toàn bộ hội thoại để tìm từng trường này, kể cả khi thông tin nằm rải rác hoặc nói gián tiếp
-    (ví dụ: "không dị ứng gì" → allergies = "Không"; "đau lưng lan xuống chân" → primary_location).
+    (ví dụ: "không dị ứng gì" → allergies = "Không"; "đau lưng lan xuống chân" → primary_location;
+    "đã từng mổ ruột thừa" → past_surgical_interventions; "đang nghỉ làm vì đau" → stop_working_due_to_pain;
+    "đã từng khám / chưa từng khám bác sĩ nào trước đây" → seen_doctor_before (giá trị "Có"/"Chưa" hoặc mô tả ngắn);
+    "đã được bác sĩ chuyên khoa [tên/ngành] khám" hoặc nêu tên + chuyên khoa bác sĩ từng khám → doctor_name_specialty).
+  ⚠️ LUÔN rà soát kỹ seen_doctor_before và doctor_name_specialty — đây là 2 trường hay bị bỏ sót dù hội thoại
+    có nhắc gián tiếp (ví dụ chỉ nói "bác sĩ A đã khám tôi rồi" vẫn phải suy ra seen_doctor_before = "Có").
 
 ⭐ ƯU TIÊN 2 — THÔNG TIN LÂM SÀNG CHÍNH:
-  job / occupation, chronic_diseases, medications_and_dosage, current_treated_diseases (T1-T2);
+  job / occupation (T1);
   start_date, extension, evolution, kiểu khởi phát và 12 mô tả đau (T3);
   vas_max, vas_min (T5); sleep, work, mood (T4); các mục DN4 (T8);
   diagnostic_etiology, target_pain_location (T16); neuro_* (T18).
