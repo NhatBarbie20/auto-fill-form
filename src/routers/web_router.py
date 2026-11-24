@@ -30,7 +30,7 @@ async def login_view(request: Request):
     next_url = request.query_params.get("next")
     
     if user:
-        if next_url and next_url.startswith(("/", "/doctor", "/m")):
+        if next_url and next_url.startswith(("/", "/doctor", "/m", "/meeting")):
             return RedirectResponse(url=next_url, status_code=302)
         target = "/m" if is_mobile_request(request) else "/doctor"
         return RedirectResponse(url=target, status_code=302)
@@ -99,6 +99,20 @@ async def mobile_portal_view(request: Request):
         context={
             "page_title": "Bàn Khám Mobile — MediAI",
             "active_tab": "queue",
+            "current_user": user
+        }
+    )
+
+
+@router.get("/meeting", summary="Tóm Tắt Cuộc Họp (ASR - DIAR - Summary)")
+async def meeting_summary_view(request: Request):
+    """Giao diện tối giản: ASR + Diarization trực tiếp & Tóm tắt cuộc họp."""
+    user = get_current_user_from_request(request)
+    return templates.TemplateResponse(
+        request=request,
+        name="meeting/index.html",
+        context={
+            "page_title": "Tóm tắt cuộc họp",
             "current_user": user
         }
     )

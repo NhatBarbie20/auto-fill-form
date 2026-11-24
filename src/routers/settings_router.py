@@ -12,7 +12,7 @@ router = APIRouter(prefix="/api/v1/settings", tags=["System Settings"])
 
 
 class ASRModelChangeRequest(BaseModel):
-    model: str = Field(..., description="ID của mô hình ASR (zipformer hoặc gipformer)")
+    model: str = Field(..., description="ID của mô hình ASR (elevenlabs, zipformer hoặc gipformer)")
 
 
 @router.get("/asr", summary="Lấy danh sách và cấu hình mô hình ASR hiện tại")
@@ -35,7 +35,7 @@ async def get_asr_settings():
 @router.post("/asr", summary="Thay đổi mô hình ASR đang hoạt động")
 async def update_asr_model(req: ASRModelChangeRequest):
     """
-    Chuyển đổi mô hình nhận diện giọng nói ASR (Zipformer-30M hoặc Gipformer-65M).
+    Chuyển đổi mô hình nhận diện giọng nói ASR (ElevenLabs Scribe, Zipformer-30M hoặc Gipformer-65M).
     Tự động nạp vào bộ nhớ RAM và giữ cache cho các lần chuyển đổi sau.
     """
     target_id = req.model.lower().strip()
@@ -50,9 +50,14 @@ async def update_asr_model(req: ASRModelChangeRequest):
     elapsed = time.time() - t0
 
     if not success:
+        err_msg = (
+            "Không thể khởi tạo ElevenLabs STT. Vui lòng kiểm tra ELEVENLABS_STT_KEY trong .env."
+            if target_id == "elevenlabs"
+            else f"Không thể khởi tạo mô hình '{target_id}'. Vui lòng kiểm tra lại file trọng số trong thư mục models/{target_id}."
+        )
         raise HTTPException(
             status_code=500,
-            detail=f"Không thể khởi tạo mô hình '{target_id}'. Vui lòng kiểm tra lại file trọng số trong thư mục models/{target_id}."
+            detail=err_msg
         )
 
     model_meta = SUPPORTED_MODELS[target_id]

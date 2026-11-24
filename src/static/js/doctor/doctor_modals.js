@@ -23,7 +23,13 @@ function calculateBMI() {
   }
 }
 
-let currentAsrModel = 'zipformer';
+let currentAsrModel = 'elevenlabs';
+
+function getAsrShortLabel(modelId) {
+  if (modelId === 'elevenlabs') return 'ElevenLabs Scribe';
+  if (modelId === 'gipformer') return 'Gipformer-65M';
+  return 'Zipformer-30M';
+}
 
 async function fetchASRSettings() {
   try {
@@ -31,7 +37,7 @@ async function fetchASRSettings() {
     if (!res.ok) return;
     const data = await res.json();
     if (data.status === 'success') {
-      currentAsrModel = data.active_model || 'zipformer';
+      currentAsrModel = data.active_model || 'elevenlabs';
       updateASRUI(data.active_model, data.active_model_name, data.models);
     }
   } catch (err) {
@@ -41,18 +47,21 @@ async function fetchASRSettings() {
 
 function updateASRUI(activeId, activeName, models) {
   currentAsrModel = activeId;
+  const labelText = getAsrShortLabel(activeId);
   
   // Header chip label
   const headerChip = document.getElementById('headerAsrModelLabel');
   if (headerChip) {
-    headerChip.textContent = activeId === 'zipformer' ? 'Zipformer-30M' : 'Gipformer-65M';
+    headerChip.textContent = labelText;
   }
 
   // Modal badge
   const activeBadge = document.getElementById('asrActiveBadge');
   if (activeBadge) {
-    activeBadge.textContent = activeId === 'zipformer' ? 'Zipformer-30M' : 'Gipformer-65M';
-    if (activeId === 'zipformer') {
+    activeBadge.textContent = labelText;
+    if (activeId === 'elevenlabs') {
+      activeBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-purple-50 text-purple-700 border border-purple-200';
+    } else if (activeId === 'zipformer') {
       activeBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
     } else {
       activeBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-blue-50 text-blue-700 border border-blue-200';
@@ -60,21 +69,22 @@ function updateASRUI(activeId, activeName, models) {
   }
 
   // Radio inputs
+  const rEl = document.getElementById('radioAsrElevenlabs');
   const rZip = document.getElementById('radioAsrZipformer');
   const rGip = document.getElementById('radioAsrGipformer');
-  if (rZip && rGip) {
-    if (activeId === 'gipformer') {
-      rGip.checked = true;
-    } else {
-      rZip.checked = true;
-    }
+  if (activeId === 'elevenlabs' && rEl) {
+    rEl.checked = true;
+  } else if (activeId === 'gipformer' && rGip) {
+    rGip.checked = true;
+  } else if (rZip) {
+    rZip.checked = true;
   }
 }
 
 function onAsrModelRadioChange(modelId) {
   const activeBadge = document.getElementById('asrActiveBadge');
   if (activeBadge) {
-    activeBadge.textContent = modelId === 'zipformer' ? 'Zipformer-30M • Chờ lưu' : 'Gipformer-65M • Chờ lưu';
+    activeBadge.textContent = `${getAsrShortLabel(modelId)} • Chờ lưu`;
   }
 }
 

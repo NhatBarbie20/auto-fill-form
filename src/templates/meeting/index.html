@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Tóm tắt cuộc họp</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --blue: #004ac6;
+      --blue-hover: #00399e;
+      --blue-light: #eff6ff;
+      --black: #0f172a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--surface);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      padding: 12px;
+      gap: 12px;
+    }
+
+    .panel {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .panel-left {
+      width: 44%;
+      min-width: 320px;
+    }
+
+    .panel-right {
+      flex: 1;
+    }
+
+    .panel-bar {
+      height: 52px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      background: var(--bg);
+    }
+
+    .bar-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      transition: all 0.15s ease;
+      user-select: none;
+      text-decoration: none;
+    }
+
+    .btn:hover {
+      background: var(--surface);
+      border-color: #cbd5e1;
+    }
+
+    .btn-primary {
+      background: var(--blue);
+      color: #ffffff;
+      border-color: var(--blue);
+    }
+
+    .btn-primary:hover {
+      background: var(--blue-hover);
+      border-color: var(--blue-hover);
+    }
+
+    .btn-stop {
+      background: var(--black);
+      color: #ffffff;
+      border-color: var(--black);
+    }
+
+    .btn-stop:hover {
+      opacity: 0.9;
+    }
+
+    .timer {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      min-width: 46px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--border);
+      display: inline-block;
+    }
+
+    .status-dot.live {
+      background: var(--blue);
+      box-shadow: 0 0 0 3px rgba(0, 74, 198, 0.18);
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .empty-state {
+      margin: auto;
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* Turn items */
+    .turn-item {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .turn-item.highlight {
+      border-color: var(--blue);
+      background: var(--blue-light);
+    }
+
+    .turn-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+      font-size: 11.5px;
+    }
+
+    .turn-speaker {
+      font-weight: 700;
+      color: var(--blue);
+    }
+
+    .turn-time {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .turn-text {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text);
+    }
+
+    /* Summary sections */
+    .sum-block {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      background: var(--bg);
+    }
+
+    .sum-heading {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--blue);
+      margin-bottom: 8px;
+    }
+
+    .sum-text {
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--text);
+    }
+
+    .sum-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sum-list li {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text);
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid transparent;
+    }
+
+    .sum-list li.clickable {
+      cursor: pointer;
+    }
+
+    .sum-list li.clickable:hover {
+      border-color: var(--blue);
+      background: var(--blue-light);
+    }
+
+    .tag-owner {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--blue);
+      margin-right: 6px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      background: var(--black);
+      color: #ffffff;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    @media (max-width: 768px) {
+      body {
+        flex-direction: column;
+      }
+      .panel-left {
+        width: 100%;
+        height: 48%;
+      }
+      .panel-right {
+        height: 52%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- KHUNG TRÁI: HỘI THOẠI (ASR + DIAR TRỰC TIẾP) -->
+  <section class="panel panel-left">
+    <div class="panel-bar">
+      <div class="bar-group">
+        <button id="btnRecord" class="btn btn-primary" onclick="meetingApp.toggleRecord()">
+          <span id="recDot" class="status-dot" style="background:#ffffff;"></span>
+          <span id="recBtnText">Ghi âm</span>
+        </button>
+        <span id="recTimer" class="timer">00:00</span>
+      </div>
+      <div class="bar-group">
+        <label class="btn" title="Tải tệp âm thanh">
+          <input type="file" id="fileUploadInput" accept="audio/*" style="display:none;" onchange="meetingApp.handleFileUpload(event)"/>
+          <span>Tải tệp</span>
+        </label>
+        <button class="btn" onclick="meetingApp.clearAll()" title="Làm mới">Xóa</button>
+      </div>
+    </div>
+
+    <div id="transcriptList" class="scroll-area">
+      <div id="emptyTranscript" class="empty-state">Bấm Ghi âm hoặc Tải tệp</div>
+    </div>
+  </section>
+
+  <!-- KHUNG PHẢI: BẢN TÓM TẮT CUỘC HỌP -->
+  <section class="panel panel-right">
+    <div class="panel-bar">
+      <span class="panel-title">Tóm tắt cuộc họp</span>
+      <div class="bar-group">
+        <button class="btn" onclick="meetingApp.copySummary()">Sao chép</button>
+        <button class="btn btn-primary" onclick="meetingApp.exportWord()">Tải Word</button>
+      </div>
+    </div>
+
+    <div id="summaryContainer" class="scroll-area">
+      <div id="emptySummary" class="empty-state">Ấn Dừng sau khi ghi âm để tạo tóm tắt</div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="/static/js/meeting/meeting_studio.js?v=1.0"></script>
+</body>
+</html>
+

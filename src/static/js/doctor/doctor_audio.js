@@ -768,7 +768,7 @@ async function processStandardPipeline(file) {
     transcriptArea.innerHTML = `
       <div class="p-3 bg-surface-container rounded-xl border border-outline-variant/60 text-xs flex items-center gap-2.5 animate-pulse text-primary">
         <span class="material-symbols-outlined animate-spin text-sm" data-icon="sync">sync</span>
-        <span><b>Bước 1/3:</b> Đang nhận diện giọng nói & phân đoạn người nói (NeMo + Zipformer)...</span>
+        <span><b>Bước 1/3:</b> Nhận diện giọng nói</span>
       </div>
     `;
   }

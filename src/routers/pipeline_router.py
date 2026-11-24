@@ -6,7 +6,7 @@ import uuid
 import tempfile
 import logging
 from pathlib import Path
-from typing import Dict, Any, Optional, List
+from typing import Dict, Any, Optional, List, Tuple
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
@@ -152,16 +152,20 @@ async def run_asr_pipeline(file: UploadFile = File(...)):
     from src.services.audio_utils import convert_audio_to_wav
     wav_path = convert_audio_to_wav(audio_path)
 
+    import asyncio
+    active_asr = ASRService.get_active_model()
+    turns = []
+
     try:
         from src.services.diarization_service import DiarizationService
         diar = DiarizationService()
-        segments = diar.diarize(wav_path)
-        turns = asr_service.transcribe_segments(wav_path, segments)
+        segments = await asyncio.to_thread(diar.diarize, wav_path)
+        turns = await asyncio.to_thread(asr_service.transcribe_segments, wav_path, segments, 16000, active_asr)
         if not turns:
-            turns = asr_service.transcribe_segments(wav_path, [])
+            turns = await asyncio.to_thread(asr_service.transcribe_segments, wav_path, [], 16000, active_asr)
     except Exception as exc:
         logger.warning(f"[Pipeline ASR] Exception: {exc}")
-        turns = asr_service.transcribe_segments(wav_path, [])
+        turns = await asyncio.to_thread(asr_service.transcribe_segments, wav_path, [], 16000, active_asr)
 
 
     # Chuẩn hóa danh sách các câu thoại (bảo toàn từng câu nói)
@@ -349,3 +353,328 @@ async def run_pipeline_asr_stream(
             "X-Accel-Buffering": "no"
         }
     )
+
+
+# ── MEETING SUMMARY PIPELINE & LIVE ASR+DIAR WEBSOCKET ───────────────────────
+import io
+import asyncio
+import httpx
+import numpy as np
+import soundfile as sf
+from fastapi import WebSocket, WebSocketDisconnect
+from starlette.websockets import WebSocketState
+
+
+class MeetingSummaryRequest(BaseModel):
+    turns: List[Dict[str, Any]] = Field(..., description="Danh sách lượt thoại từ ASR + Diarization")
+
+
+class MeetingExportWordRequest(BaseModel):
+    summary: Dict[str, Any]
+    turns: Optional[List[Dict[str, Any]]] = Field(default_factory=list)
+
+
+def _fallback_meeting_summary(turns: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Tạo bản tóm tắt dự phòng khi offline hoặc LLM không phản hồi."""
+    if not turns:
+        return {
+            "title": "Bản tóm tắt cuộc họp",
+            "overview": "Chưa có nội dung hội thoại.",
+            "key_points": [],
+            "decisions": [],
+            "action_items": []
+        }
+
+    speakers = sorted(list(set(t.get("speaker_id", "Speaker 1") for t in turns)))
+    key_points = []
+    decisions = []
+    action_items = []
+
+    for t in turns:
+        txt = (t.get("text") or "").strip()
+        if not txt:
+            continue
+        tid = t.get("id", "turn_1")
+        spk = t.get("speaker_id", "Speaker 1")
+        low = txt.lower()
+
+        if any(k in low for k in ["thống nhất", "quyết định", "chốt", "kết luận", "đồng ý"]):
+            decisions.append(f"{spk}: {txt}")
+        if any(k in low for k in ["sẽ làm", "phụ trách", "giao cho", "hoàn thành", "cần làm", "hạn", "tuần tới", "ngày mai"]):
+            action_items.append({"owner": spk, "task": txt, "due": ""})
+        if len(key_points) < 8 and len(txt) > 15:
+            key_points.append({"text": f"[{spk}] {txt}", "source_turn_id": tid})
+
+    if not key_points and turns:
+        for t in turns[:5]:
+            key_points.append({
+                "text": f"[{t.get('speaker_id', 'Speaker 1')}] {t.get('text', '')}",
+                "source_turn_id": t.get("id", "turn_1")
+            })
+
+    overview = f"Cuộc trao đổi gồm {len(turns)} lượt thoại giữa {len(speakers)} người nói ({', '.join(speakers)})."
+    return {
+        "title": "Bản tóm tắt cuộc họp",
+        "overview": overview,
+        "key_points": key_points,
+        "decisions": decisions,
+        "action_items": action_items
+    }
+
+
+async def generate_meeting_summary(turns: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Gọi LLM sẵn có trong hệ thống để trích xuất Bản Tóm Tắt Cuộc Họp từ hội thoại ASR+DIAR."""
+    if not turns:
+        return _fallback_meeting_summary([])
+
+    lines = []
+    for idx, t in enumerate(turns):
+        tid = t.get("id") or f"turn_{idx + 1}"
+        spk = t.get("role_display") or t.get("speaker_id") or "Speaker 1"
+        st = t.get("start", 0.0)
+        en = t.get("end", 0.0)
+        txt = (t.get("text") or "").strip()
+        if txt:
+            lines.append(f"[{tid}] ({st}s-{en}s) {spk}: {txt}")
+
+    transcript_str = "\n".join(lines)
+
+    system_prompt = (
+        "Bạn là thư ký AI chuyên tổng hợp và trích xuất biên bản tóm tắt cuộc họp / hội thảo / trao đổi chuyên môn. "
+        "Hãy phân tích đoạn hội thoại đã được nhận diện giọng nói (ASR) và phân tách người nói (Diarization), "
+        "sau đó trả về DUY NHẤT một JSON hợp lệ theo đúng cấu trúc:\n"
+        "{\n"
+        '  "title": "Tiêu đề ngắn gọn của cuộc họp",\n'
+        '  "overview": "Tóm tắt tổng quan nội dung cuộc họp trong 2-3 câu",\n'
+        '  "speaker_roles": {"Speaker 1": "Vai trò/Tên suy luận được (VD: Chủ trì / Người nói 1)", "Speaker 2": "..."},\n'
+        '  "key_points": [\n'
+        '    {"text": "Nội dung thảo luận chính...", "source_turn_id": "turn_1"}\n'
+        '  ],\n'
+        '  "decisions": [\n'
+        '    "Quyết định hoặc kết luận đã thống nhất..."\n'
+        '  ],\n'
+        '  "action_items": [\n'
+        '    {"owner": "Người phụ trách", "task": "Công việc cần thực hiện", "due": "Thời hạn (nếu có)"}\n'
+        '  ]\n'
+        "}"
+    )
+
+    openrouter_key = (os.getenv("OPEN_ROUTER") or os.getenv("OPENROUTER_API_KEY", "")).strip()
+    google_key = os.getenv("GOOGLE_API_KEY", "").strip()
+    thinklabs_key = os.getenv("THINKLABS_API_KEY", "").strip()
+    groq_key = os.getenv("GROQ_API_KEY", "").strip()
+
+    candidates = []
+    if openrouter_key and len(openrouter_key) > 10:
+        candidates.append(("openrouter", openrouter_key))
+    if google_key and len(google_key) > 10:
+        candidates.append(("google", google_key))
+    if thinklabs_key and len(thinklabs_key) > 10:
+        candidates.append(("thinklabs", thinklabs_key))
+    if groq_key and len(groq_key) > 10:
+        candidates.append(("groq", groq_key))
+
+    async with httpx.AsyncClient(timeout=45.0) as client:
+        for prov, key in candidates:
+            try:
+                raw_json_str = None
+                if prov == "openrouter":
+                    res = await client.post(
+                        "https://openrouter.ai/api/v1/chat/completions",
+                        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+                        json={
+                            "model": "google/gemini-2.5-flash",
+                            "messages": [
+                                {"role": "system", "content": system_prompt},
+                                {"role": "user", "content": transcript_str}
+                            ],
+                            "temperature": 0.1,
+                            "response_format": {"type": "json_object"}
+                        }
+                    )
+                    if res.status_code == 200:
+                        raw_json_str = res.json()["choices"][0]["message"]["content"]
+                elif prov == "google":
+                    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={key}"
+                    res = await client.post(
+                        url,
+                        headers={"Content-Type": "application/json"},
+                        json={
+                            "contents": [{"parts": [{"text": system_prompt + "\n\nHỘI THOẠI:\n" + transcript_str}]}],
+                            "generationConfig": {"response_mime_type": "application/json", "temperature": 0.1}
+                        }
+                    )
+                    if res.status_code == 200:
+                        raw_json_str = res.json()["candidates"][0]["content"]["parts"][0]["text"]
+                elif prov == "thinklabs":
+                    base_url = os.getenv("THINKLABS_API_BASE_URL", "https://llm-gateway-ih2.thinklabs.com.vn/v1").rstrip("/")
+                    model_name = os.getenv("THINKLABS_MODEL_NAME", "gemma-4-26b-a4b-it-4bit-MLX-VLM")
+                    res = await client.post(
+                        f"{base_url}/chat/completions",
+                        headers={"Authorization": f"Bearer {key}"},
+                        json={
+                            "model": model_name,
+                            "messages": [
+                                {"role": "system", "content": system_prompt},
+                                {"role": "user", "content": transcript_str}
+                            ],
+                            "temperature": 0.1,
+                            "max_tokens": 2000
+                        }
+                    )
+                    if res.status_code == 200:
+                        raw_json_str = res.json()["choices"][0]["message"]["content"]
+                elif prov == "groq":
+                    res = await client.post(
+                        "https://api.groq.com/openai/v1/chat/completions",
+                        headers={"Authorization": f"Bearer {key}"},
+                        json={
+                            "model": "qwen/qwen-2.5-72b-instruct",
+                            "messages": [
+                                {"role": "system", "content": system_prompt},
+                                {"role": "user", "content": transcript_str}
+                            ],
+                            "temperature": 0.1,
+                            "response_format": {"type": "json_object"}
+                        }
+                    )
+                    if res.status_code == 200:
+                        raw_json_str = res.json()["choices"][0]["message"]["content"]
+
+                if raw_json_str:
+                    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_json_str.strip(), flags=re.IGNORECASE)
+                    parsed = json.loads(cleaned)
+                    if isinstance(parsed, dict):
+                        spk_roles = parsed.get("speaker_roles") or {}
+                        if isinstance(spk_roles, dict) and spk_roles:
+                            for t in turns:
+                                orig = t.get("speaker_id", "Speaker 1")
+                                if orig in spk_roles and spk_roles[orig]:
+                                    t["role_display"] = str(spk_roles[orig])
+                        return {
+                            "title": parsed.get("title") or "Bản tóm tắt cuộc họp",
+                            "overview": parsed.get("overview") or "",
+                            "speaker_roles": spk_roles,
+                            "key_points": parsed.get("key_points") or [],
+                            "decisions": parsed.get("decisions") or [],
+                            "action_items": parsed.get("action_items") or []
+                        }
+            except Exception as e:
+                logger.warning(f"[Meeting Summary] Provider {prov} warning: {e}")
+
+    return _fallback_meeting_summary(turns)
+
+
+@router.post("/meeting-summary", summary="Trích xuất & Tạo Bản Tóm Tắt Cuộc Họp")
+async def run_meeting_summary(req: MeetingSummaryRequest):
+    """Tạo bản tóm tắt cuộc họp từ danh sách các lượt thoại ASR + Diarization."""
+    summary = await generate_meeting_summary(req.turns)
+    return {
+        "status": "success",
+        "summary": summary,
+        "turns": req.turns
+    }
+
+
+@router.post("/meeting-export-word", summary="Xuất File Word (.docx) Bản Tóm Tắt Cuộc Họp")
+async def run_meeting_export_word(req: MeetingExportWordRequest):
+    """Tạo file Word (.docx) cho Bản Tóm Tắt Cuộc Họp."""
+    try:
+        filepath = docx_service.export_meeting_summary(req.summary, req.turns)
+        filename = os.path.basename(filepath)
+        return {
+            "status": "success",
+            "filename": filename,
+            "download_url": f"/outputs/docx/{filename}"
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Lỗi xuất Word: {str(e)}")
+
+
+@router.websocket("/ws/meeting-live")
+async def meeting_live_ws(websocket: WebSocket):
+    """
+    WebSocket thu âm cuộc họp trực tiếp:
+    - Chạy trực tiếp DIAR (StreamingSortformerSession - NeMo Sortformer) + ASR (ElevenLabs / Zipformer) cho từng câu.
+    - Khi nhận tín hiệu stop ('stop' / 'final_flush'), tự động chạy trích xuất Bản Tóm Tắt Cuộc Họp.
+    """
+    await websocket.accept()
+    from src.services.diarization_service import StreamingSortformerSession
+
+    diar_session = StreamingSortformerSession()
+    session_turns: List[Dict[str, Any]] = []
+    audio_offset = 0.0
+
+    async def safe_send(payload: dict) -> bool:
+        if websocket.client_state != WebSocketState.CONNECTED:
+            return False
+        try:
+            await websocket.send_json(payload)
+            return True
+        except Exception:
+            return False
+
+    def _norm_spk_label(raw_spk: str) -> str:
+        m = re.search(r"(\d+)", str(raw_spk or "0"))
+        if m:
+            return f"Speaker {int(m.group(1)) + 1}"
+        return str(raw_spk or "Speaker 1")
+
+    def _process_turn_sync(sr_val: int, samples_arr: np.ndarray, st_s: float, en_s: float) -> Tuple[str, str]:
+        raw_spk = diar_session.identify_speaker_for_turn(samples_arr, st_s, en_s)
+        spk_label = _norm_spk_label(raw_spk)
+        text_val = ASRService.decode_waveform(samples_arr, sr=sr_val).strip()
+        return spk_label, text_val
+
+    try:
+        while True:
+            msg = await websocket.receive()
+
+            if "bytes" in msg and msg["bytes"]:
+                try:
+                    with io.BytesIO(msg["bytes"]) as bio:
+                        samples, sr = sf.read(bio, dtype="float32")
+                    if samples.ndim > 1:
+                        samples = np.mean(samples, axis=1)
+
+                    dur = len(samples) / float(sr)
+                    turn_st = round(audio_offset, 2)
+                    turn_en = round(audio_offset + dur, 2)
+                    audio_offset += dur
+
+                    spk_label, text = await asyncio.to_thread(_process_turn_sync, sr, samples, turn_st, turn_en)
+                    if not text:
+                        continue
+
+                    turn = {
+                        "id": f"turn_{len(session_turns) + 1}",
+                        "speaker_id": spk_label,
+                        "start": turn_st,
+                        "end": turn_en,
+                        "text": text
+                    }
+                    session_turns.append(turn)
+                    await safe_send({"event": "turn_finalized", "turn": turn})
+                except Exception as ex:
+                    logger.warning(f"[Meeting Live WS] Audio turn error: {ex}")
+
+            elif "text" in msg and msg["text"]:
+                try:
+                    data = json.loads(msg["text"])
+                    action = data.get("action")
+                    if action in ("stop", "final_flush"):
+                        await safe_send({"event": "summarizing"})
+                        summary = await generate_meeting_summary(session_turns)
+                        await safe_send({
+                            "event": "summary_ready",
+                            "summary": summary,
+                            "turns": session_turns
+                        })
+                    elif action == "ping":
+                        await safe_send({"event": "pong"})
+                except Exception as ex:
+                    logger.warning(f"[Meeting Live WS] Action error: {ex}")
+    except WebSocketDisconnect:
+        pass
+    except Exception as e:
+        logger.warning(f"[Meeting Live WS] Closed: {e}")

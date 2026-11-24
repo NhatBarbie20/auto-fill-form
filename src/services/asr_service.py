@@ -1,14 +1,19 @@
+import io
 import os
+import re
 import shutil
 import tempfile
 import logging
 from pathlib import Path
 from typing import Dict, Any, List, Optional, Tuple, AsyncGenerator
+import httpx
 import numpy as np
 import soundfile as sf
+from dotenv import load_dotenv
 from fastapi import UploadFile
 from src.services.audio_utils import load_audio_16k, convert_audio_to_wav
 
+load_dotenv()
 
 logger = logging.getLogger("auto_fill_form.asr")
 
@@ -20,16 +25,41 @@ except ImportError:
     SHERPA_AVAILABLE = False
 
 
+def _is_elevenlabs_enabled() -> bool:
+    val = (os.getenv("use_elevenlabs") or os.getenv("USE_ELEVENLABS") or "").strip().lower()
+    return val in ("true", "1", "yes", "on")
+
+
+def _get_elevenlabs_key() -> str:
+    return (os.getenv("ELEVENLABS_STT_KEY") or os.getenv("ELEVENLABS_API_KEY") or "").strip()
+
+
+def _resolve_default_asr_model() -> str:
+    if _is_elevenlabs_enabled() and _get_elevenlabs_key():
+        return "elevenlabs"
+    return os.getenv("ASR_DEFAULT_MODEL", "zipformer").lower().strip()
+
+
 SUPPORTED_MODELS: Dict[str, Dict[str, Any]] = {
+    "elevenlabs": {
+        "id": "elevenlabs",
+        "name": "ElevenLabs Scribe (Cloud STT)",
+        "badge": "Mặc định Cloud",
+        "tag_info": "ElevenLabs Scribe v1, Độ chính xác cao & Diarization",
+        "description": "Nhận diện giọng nói đám mây qua ElevenLabs Scribe API với độ chính xác y khoa vượt trội.",
+        "size_mb": 0.0,
+        "dir": None,
+        "is_default": _is_elevenlabs_enabled(),
+    },
     "zipformer": {
         "id": "zipformer",
         "name": "Zipformer-30M (RNNT)",
-        "badge": "Khuyến nghị",
+        "badge": "Khuyến nghị Offline",
         "tag_info": "Siêu nhẹ 28MB, Nhanh >46x realtime",
         "description": "Mô hình nhận diện siêu nhẹ và nhanh nhất, phản hồi tức thì cho Bàn khám.",
         "size_mb": 28.7,
         "dir": "zipformer",
-        "is_default": True,
+        "is_default": not _is_elevenlabs_enabled(),
     },
     "gipformer": {
         "id": "gipformer",
@@ -48,12 +78,13 @@ class ASRService:
     """
     Multi-Engine ASR Service for auto-fill-form.
     Supports dynamic switching between:
-      1. Zipformer-30M-RNNT (models/zipformer)
-      2. Gipformer-65M-RNNT (models/gipformer)
+      1. ElevenLabs Scribe v1 Cloud STT (default when use_elevenlabs=true)
+      2. Zipformer-30M-RNNT (models/zipformer)
+      3. Gipformer-65M-RNNT (models/gipformer)
     Provides in-memory caching of loaded recognizers for instant switching.
     """
     _recognizers: Dict[str, Any] = {}
-    _active_model: str = os.getenv("ASR_DEFAULT_MODEL", "zipformer").lower().strip()
+    _active_model: str = _resolve_default_asr_model()
     _recognizer: Optional[Any] = None  # Kept in sync with active recognizer for 100% backward compatibility
 
     def __init__(self):
@@ -99,13 +130,18 @@ class ASRService:
 
         res = []
         for mid, meta in SUPPORTED_MODELS.items():
-            m_path = models_dir / meta["dir"]
-            # Kiểm tra xem có file trọng số khả dụng không
-            is_available = False
-            if m_path.exists():
-                tokens_f = (m_path / "tokens.txt").exists() or (m_path / "config.json").exists()
-                onnx_f = len(list(m_path.glob("**/*.onnx"))) > 0
-                is_available = tokens_f and onnx_f
+            if mid == "elevenlabs":
+                is_available = bool(_get_elevenlabs_key())
+                is_loaded = is_available
+            else:
+                m_path = models_dir / meta["dir"]
+                # Kiểm tra xem có file trọng số khả dụng không
+                is_available = False
+                if m_path.exists():
+                    tokens_f = (m_path / "tokens.txt").exists() or (m_path / "config.json").exists()
+                    onnx_f = len(list(m_path.glob("**/*.onnx"))) > 0
+                    is_available = tokens_f and onnx_f
+                is_loaded = (mid in cls._recognizers)
 
             res.append({
                 "id": mid,
@@ -115,13 +151,23 @@ class ASRService:
                 "description": meta["description"],
                 "size_mb": meta["size_mb"],
                 "is_active": (mid == cls._active_model),
-                "is_loaded": (mid in cls._recognizers),
+                "is_loaded": is_loaded,
                 "is_available": is_available
             })
         return res
 
     def _ensure_recognizer(self, model_id: str) -> Optional[Any]:
-        """Khởi tạo và lưu cache OfflineRecognizer từ thư mục models."""
+        """Khởi tạo và lưu cache OfflineRecognizer hoặc Cloud STT client."""
+        if model_id == "elevenlabs":
+            api_key = _get_elevenlabs_key()
+            if not api_key:
+                logger.warning("[ASR] Chưa cấu hình ELEVENLABS_STT_KEY trong .env.")
+                return None
+            ASRService._recognizers["elevenlabs"] = "elevenlabs_cloud"
+            if ASRService._active_model == "elevenlabs":
+                ASRService._recognizer = "elevenlabs_cloud"
+            return "elevenlabs_cloud"
+
         if model_id in ASRService._recognizers:
             ASRService._recognizer = ASRService._recognizers[model_id]
             return ASRService._recognizers[model_id]
@@ -131,7 +177,7 @@ class ASRService:
             return None
 
         model_info = SUPPORTED_MODELS.get(model_id)
-        if not model_info:
+        if not model_info or not model_info.get("dir"):
             return None
 
         m_dir = self.models_dir / model_info["dir"]
@@ -206,19 +252,263 @@ class ASRService:
             return None
 
     @classmethod
+    def _clean_stt_text(cls, text: str) -> str:
+        """Làm sạch các nhãn sự kiện âm thanh không mong muốn nếu có."""
+        if not text:
+            return ""
+        cleaned = re.sub(r"\([^)]*\)|\[[^\]]*\]", "", text)
+        cleaned = re.sub(r"\s+", " ", cleaned).strip()
+        return cleaned
+
+    @classmethod
+    def _decode_elevenlabs_waveform(cls, audio_samples: np.ndarray, sr: int = 16000) -> Optional[str]:
+        """
+        Gửi đoạn âm thanh ngắn (numpy float32) lên ElevenLabs Scribe STT API.
+        Trả về None nếu gặp lỗi kết nối/quota để cho phép fallback sang mô hình local.
+        """
+        api_key = _get_elevenlabs_key()
+        if not api_key:
+            return None
+
+        if len(audio_samples) < int(sr * 0.25) or float(np.max(np.abs(audio_samples))) < 0.005:
+            return ""
+
+        try:
+            bio = io.BytesIO()
+            sf.write(bio, audio_samples, sr, format="WAV", subtype="PCM_16")
+            wav_bytes = bio.getvalue()
+
+            stt_model = os.getenv("ELEVENLABS_STT_MODEL", "scribe_v1").strip() or "scribe_v1"
+            timeout_cfg = httpx.Timeout(connect=10.0, read=35.0, write=15.0, pool=10.0)
+            for attempt in range(2):
+                try:
+                    with httpx.Client(timeout=timeout_cfg) as client:
+                        resp = client.post(
+                            "https://api.elevenlabs.io/v1/speech-to-text",
+                            headers={"xi-api-key": api_key},
+                            data={
+                                "model_id": stt_model,
+                                "language_code": "vi",
+                                "tag_audio_events": "false",
+                                "diarize": "false",
+                            },
+                            files={"file": ("turn.wav", wav_bytes, "audio/wav")},
+                        )
+                    if resp.status_code != 200:
+                        logger.warning(f"[ASR ElevenLabs] HTTP {resp.status_code}: {resp.text[:200]}")
+                        return None
+
+                    payload = resp.json()
+                    raw_text = (payload.get("text") or "").strip()
+                    return cls._clean_stt_text(raw_text)
+                except httpx.TimeoutException as te:
+                    if attempt == 0:
+                        continue
+                    logger.warning(f"[ASR ElevenLabs] Timeout giải mã waveform: {te}")
+                    return None
+        except Exception as exc:
+            logger.warning(f"[ASR ElevenLabs] Lỗi giải mã waveform: {exc}")
+            return None
+
+    def transcribe_with_elevenlabs(
+        self,
+        audio_path: str,
+        nemo_segments: Optional[List[Any]] = None
+    ) -> List[Dict[str, Any]]:
+        """
+        Phiên âm toàn bộ file âm thanh qua 1 request duy nhất tới ElevenLabs Scribe API,
+        sau đó kết hợp (align) mốc thời gian từng từ với các phân đoạn người nói từ NeMo Sortformer
+        (nếu có nemo_segments) hoặc dùng speaker_id của ElevenLabs.
+        """
+        api_key = _get_elevenlabs_key()
+        if not api_key or not os.path.exists(audio_path):
+            return []
+
+        stt_model = os.getenv("ELEVENLABS_STT_MODEL", "scribe_v1").strip() or "scribe_v1"
+        try:
+            with open(audio_path, "rb") as f:
+                file_bytes = f.read()
+
+            filename = os.path.basename(audio_path) or "audio.wav"
+            timeout_cfg = httpx.Timeout(connect=15.0, read=90.0, write=30.0, pool=15.0)
+            resp = None
+            for attempt in range(2):
+                try:
+                    with httpx.Client(timeout=timeout_cfg) as client:
+                        resp = client.post(
+                            "https://api.elevenlabs.io/v1/speech-to-text",
+                            headers={"xi-api-key": api_key},
+                            data={
+                                "model_id": stt_model,
+                                "language_code": "vi",
+                                "tag_audio_events": "false",
+                                "diarize": "true",
+                            },
+                            files={"file": (filename, file_bytes, "audio/wav")},
+                        )
+                    break
+                except httpx.TimeoutException as te:
+                    if attempt == 0:
+                        logger.info("[ASR ElevenLabs] Thử lại lần 2 sau timeout...")
+                        continue
+                    raise te
+
+            if resp is None or resp.status_code != 200:
+                code = resp.status_code if resp is not None else "None"
+                body = resp.text[:250] if resp is not None else ""
+                logger.warning(f"[ASR ElevenLabs] File STT HTTP {code}: {body}")
+                return []
+
+            data = resp.json()
+            words = data.get("words") or []
+            full_text = self._clean_stt_text(data.get("text") or "")
+
+            def _norm_spk(raw_spk: Any) -> str:
+                s = str(raw_spk or "speaker_0").strip().lower()
+                m = re.search(r"(\d+)", s)
+                if m:
+                    return f"Speaker {int(m.group(1)) + 1}"
+                if "speaker a" in s:
+                    return "Speaker 1"
+                if "speaker b" in s:
+                    return "Speaker 2"
+                if "speaker c" in s:
+                    return "Speaker 3"
+                if "speaker d" in s:
+                    return "Speaker 4"
+                return "Speaker 1"
+
+            # Chuẩn bị danh sách phân đoạn từ NeMo Sortformer nếu có
+            parsed_nemo: List[Tuple[float, float, str]] = []
+            if nemo_segments:
+                for seg in nemo_segments:
+                    st = float(getattr(seg, "start", 0.0))
+                    en = float(getattr(seg, "end", st))
+                    spk = _norm_spk(getattr(seg, "speaker_id", "speaker_0"))
+                    parsed_nemo.append((st, en, spk))
+
+            def _resolve_word_speaker(w_st: float, w_en: float, el_spk: Any) -> str:
+                if not parsed_nemo:
+                    return _norm_spk(el_spk)
+                best_spk = None
+                max_ov = 0.0
+                for n_st, n_en, n_spk in parsed_nemo:
+                    ov = max(0.0, min(w_en, n_en) - max(w_st, n_st))
+                    if ov > max_ov:
+                        max_ov = ov
+                        best_spk = n_spk
+                if best_spk is not None and max_ov > 0.0:
+                    return best_spk
+                # Nếu từ rơi vào khoảng giữa 2 segment của NeMo, tìm segment gần nhất
+                w_mid = (w_st + w_en) / 2.0
+                min_dist = float("inf")
+                for n_st, n_en, n_spk in parsed_nemo:
+                    if n_st <= w_mid <= n_en:
+                        return n_spk
+                    dist = min(abs(w_mid - n_st), abs(w_mid - n_en))
+                    if dist < min_dist:
+                        min_dist = dist
+                        best_spk = n_spk
+                return best_spk or _norm_spk(el_spk)
+
+            turns: List[Dict[str, Any]] = []
+            curr_spk: Optional[str] = None
+            curr_start: float = 0.0
+            curr_end: float = 0.0
+            curr_words: List[str] = []
+
+            for w in words:
+                w_type = w.get("type", "word")
+                if w_type and w_type not in ("word",):
+                    continue
+                w_text = (w.get("text") or "").strip()
+                if not w_text:
+                    continue
+
+                w_st = float(w.get("start") or curr_end or 0.0)
+                w_en = float(w.get("end") or w_st)
+                w_spk = _resolve_word_speaker(w_st, w_en, w.get("speaker_id"))
+
+                if curr_spk is None:
+                    curr_spk = w_spk
+                    curr_start = w_st
+                    curr_end = w_en
+                    curr_words = [w_text]
+                    continue
+
+                gap = w_st - curr_end
+                prev_word = curr_words[-1] if curr_words else ""
+                ended_sentence = prev_word.endswith((".", "?", "!"))
+                should_split = (
+                    w_spk != curr_spk
+                    or gap > 1.2
+                    or (ended_sentence and (len(curr_words) >= 12 or gap >= 0.45))
+                )
+
+                if should_split:
+                    turn_txt = self._clean_stt_text(" ".join(curr_words))
+                    if turn_txt:
+                        turns.append({
+                            "speaker_id": curr_spk,
+                            "start": round(curr_start, 2),
+                            "end": round(curr_end, 2),
+                            "text": turn_txt,
+                        })
+                    curr_spk = w_spk
+                    curr_start = w_st
+                    curr_end = w_en
+                    curr_words = [w_text]
+                else:
+                    curr_end = max(curr_end, w_en)
+                    curr_words.append(w_text)
+
+            if curr_words and curr_spk is not None:
+                turn_txt = self._clean_stt_text(" ".join(curr_words))
+                if turn_txt:
+                    turns.append({
+                        "speaker_id": curr_spk,
+                        "start": round(curr_start, 2),
+                        "end": round(curr_end, 2),
+                        "text": turn_txt,
+                    })
+
+            if not turns and full_text:
+                turns.append({
+                    "speaker_id": parsed_nemo[0][2] if parsed_nemo else "Speaker 1",
+                    "start": 0.0,
+                    "end": round(parsed_nemo[-1][1], 2) if parsed_nemo else 5.0,
+                    "text": full_text,
+                })
+
+            diar_src = f"NeMo Sortformer ({len(parsed_nemo)} segments)" if parsed_nemo else "ElevenLabs Diarization"
+            logger.info(f"[ASR ElevenLabs] Đã nhận diện {len(turns)} câu thoại từ '{filename}' (Diarization: {diar_src}).")
+            return turns
+        except Exception as exc:
+            logger.warning(f"[ASR ElevenLabs] Lỗi phiên âm file '{audio_path}': {exc}")
+            return []
+
+    @classmethod
     def decode_waveform(cls, audio_samples: np.ndarray, sr: int = 16000, model_id: Optional[str] = None) -> str:
         """
         Giải mã âm thanh sử dụng mô hình chỉ định hoặc mô hình đang kích hoạt.
         Thực hiện đồng bộ, an toàn khi chạy trong Worker Thread.
         """
-        target_model = model_id or cls._active_model
+        target_model = (model_id or cls._active_model).lower().strip()
+
+        if target_model == "elevenlabs":
+            res_text = cls._decode_elevenlabs_waveform(audio_samples, sr=sr)
+            if res_text is not None:
+                return res_text
+            logger.warning("[ASR] ElevenLabs STT không phản hồi, tự động fallback sang Zipformer-30M.")
+            target_model = "zipformer"
+
         recognizer = cls._recognizers.get(target_model)
-        if recognizer is None:
+        if recognizer is None or isinstance(recognizer, str):
             # Lazy load nếu cần
             service = cls()
             recognizer = service._ensure_recognizer(target_model)
 
-        if recognizer is not None:
+        if recognizer is not None and not isinstance(recognizer, str):
             stream = recognizer.create_stream()
             stream.accept_waveform(sr, audio_samples)
             recognizer.decode_stream(stream)
@@ -299,8 +589,34 @@ class ASRService:
     ) -> List[Dict[str, Any]]:
         """
         Nhận diện văn bản cho từng lượt thoại Diarization qua ASR.
-        Sử dụng mô hình chỉ định hoặc mô hình đang kích hoạt trong Settings.
+        - Khi target_model == "elevenlabs": Gọi 1 request duy nhất tới ElevenLabs và kết hợp (align)
+          mốc thời gian từ với các phân đoạn segments của NeMo Sortformer (không bắn lẻ từng segment).
+        - Khi target_model là zipformer / gipformer (hoặc fallback): Giải mã từng segment bằng ONNX.
         """
+        target_model = (model_id or ASRService._active_model).lower().strip()
+
+        if target_model == "elevenlabs":
+            if isinstance(audio_path_or_16k, (str, Path)) and os.path.exists(str(audio_path_or_16k)):
+                el_turns = self.transcribe_with_elevenlabs(str(audio_path_or_16k), nemo_segments=segments)
+                if el_turns:
+                    return el_turns
+            elif isinstance(audio_path_or_16k, np.ndarray):
+                with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp_f:
+                    tmp_wav = tmp_f.name
+                try:
+                    sf.write(tmp_wav, audio_path_or_16k, sr, format="WAV", subtype="PCM_16")
+                    el_turns = self.transcribe_with_elevenlabs(tmp_wav, nemo_segments=segments)
+                    if el_turns:
+                        return el_turns
+                finally:
+                    if os.path.exists(tmp_wav):
+                        try:
+                            os.remove(tmp_wav)
+                        except Exception:
+                            pass
+            logger.warning("[ASR] ElevenLabs transcribe_segments không phản hồi, fallback sang Zipformer-30M.")
+            target_model = "zipformer"
+
         if isinstance(audio_path_or_16k, (str, Path)):
             audio_16k, orig_sr = sf.read(str(audio_path_or_16k), dtype="float32")
             audio_16k = self._resample_audio(audio_16k, orig_sr, target_sr=16000)
@@ -308,34 +624,26 @@ class ASRService:
         else:
             audio_16k = audio_path_or_16k
 
-        recognizer = self._recognizers.get(model_id or ASRService._active_model)
-        if recognizer is None:
-            recognizer = self._ensure_recognizer(model_id or ASRService._active_model)
-
         turns = []
 
-        # Nếu không có diarization segments, tự phân đoạn theo silence minima
+        # Nếu không có diarization segments từ NeMo
         if not segments:
             chunks = self._split_audio_into_chunks(audio_16k, sr=sr, target_chunk_s=6.0, max_chunk_s=8.5)
             for idx, (st, en, chk_samples) in enumerate(chunks):
                 if len(chk_samples) < 1600 or np.max(np.abs(chk_samples)) < 0.005:
                     continue
-                if recognizer is not None:
-                    stream = recognizer.create_stream()
-                    stream.accept_waveform(sr, chk_samples)
-                    recognizer.decode_stream(stream)
-                    t_text = stream.result.text.strip()
-                    if t_text:
-                        spk_role = "Speaker 0" if idx % 2 == 0 else "Speaker 1"
-                        turns.append({
-                            "speaker_id": spk_role,
-                            "start": st,
-                            "end": en,
-                            "text": t_text
-                        })
+                t_text = self.decode_waveform(chk_samples, sr=sr, model_id=target_model)
+                if t_text:
+                    spk_role = "Speaker 0" if idx % 2 == 0 else "Speaker 1"
+                    turns.append({
+                        "speaker_id": spk_role,
+                        "start": st,
+                        "end": en,
+                        "text": t_text
+                    })
             return turns
 
-        # Duyệt qua từng phân đoạn của NeMo Diarization
+        # Duyệt qua từng phân đoạn của NeMo Diarization (cho mô hình ONNX local)
         for seg in segments:
             spk_id = getattr(seg, "speaker_id", "Speaker 0")
             if "0" in spk_id or "speaker a" in spk_id.lower():
@@ -361,31 +669,23 @@ class ASRService:
                 for sub_st, sub_en, sub_samples in sub_chunks:
                     if len(sub_samples) < 1600 or np.max(np.abs(sub_samples)) < 0.005:
                         continue
-                    if recognizer is not None:
-                        stream = recognizer.create_stream()
-                        stream.accept_waveform(sr, sub_samples)
-                        recognizer.decode_stream(stream)
-                        text = stream.result.text.strip()
-                        if text:
-                            turns.append({
-                                "speaker_id": spk_label,
-                                "start": round(seg.start + sub_st, 2),
-                                "end": round(seg.start + sub_en, 2),
-                                "text": text
-                            })
-            else:
-                if recognizer is not None:
-                    stream = recognizer.create_stream()
-                    stream.accept_waveform(sr, seg_samples)
-                    recognizer.decode_stream(stream)
-                    text = stream.result.text.strip()
+                    text = self.decode_waveform(sub_samples, sr=sr, model_id=target_model)
                     if text:
                         turns.append({
                             "speaker_id": spk_label,
-                            "start": round(seg.start, 2),
-                            "end": round(seg.end, 2),
+                            "start": round(seg.start + sub_st, 2),
+                            "end": round(seg.start + sub_en, 2),
                             "text": text
                         })
+            else:
+                text = self.decode_waveform(seg_samples, sr=sr, model_id=target_model)
+                if text:
+                    turns.append({
+                        "speaker_id": spk_label,
+                        "start": round(seg.start, 2),
+                        "end": round(seg.end, 2),
+                        "text": text
+                    })
 
         return turns
 
@@ -453,34 +753,40 @@ class ASRService:
             }
 
     async def transcribe_audio_file(self, file: UploadFile, model_id: Optional[str] = None) -> Dict[str, Any]:
-        """Xử lý tệp âm thanh qua NeMo Diarization & ASR Engine (Zipformer hoặc Gipformer)."""
+        """Xử lý tệp âm thanh qua ElevenLabs Scribe hoặc NeMo Diarization & ASR Engine."""
         suffix = os.path.splitext(file.filename or "audio.wav")[1] or ".wav"
         os.makedirs("outputs/uploads", exist_ok=True)
         with tempfile.NamedTemporaryFile(delete=False, suffix=suffix, dir="outputs/uploads") as tmp:
             shutil.copyfileobj(file.file, tmp)
             tmp_path = tmp.name
 
-        target_model = model_id or ASRService._active_model
+        target_model = (model_id or ASRService._active_model).lower().strip()
         model_meta = SUPPORTED_MODELS.get(target_model, SUPPORTED_MODELS["zipformer"])
 
         try:
-            # 1. Thử chạy NeMo Diarization
-            try:
-                from src.services.diarization_service import DiarizationService
-                diar = DiarizationService()
-                segments = diar.diarize(tmp_path)
-            except Exception as e:
-                logger.warning(f"[Pipeline ASR] NeMo diarization skipped: {e}")
-                segments = []
+            turns: List[Dict[str, Any]] = []
+            if target_model == "elevenlabs":
+                turns = self.transcribe_with_elevenlabs(tmp_path)
 
-            # 2. Phiên âm qua ASR
-            turns = self.transcribe_segments(tmp_path, segments, model_id=target_model)
+            if not turns:
+                # 1. Thử chạy NeMo Diarization
+                try:
+                    from src.services.diarization_service import DiarizationService
+                    diar = DiarizationService()
+                    segments = diar.diarize(tmp_path)
+                except Exception as e:
+                    logger.warning(f"[Pipeline ASR] NeMo diarization skipped: {e}")
+                    segments = []
+
+                # 2. Phiên âm qua ASR
+                fallback_model = "zipformer" if target_model == "elevenlabs" else target_model
+                turns = self.transcribe_segments(tmp_path, segments, model_id=fallback_model)
             
             if turns:
                 full_transcript = "\n".join([f"{t['speaker_id']}: {t['text']}" for t in turns])
                 return {
                     "status": "success",
-                    "engine": f"NeMo Sortformer Diarization + {model_meta['name']} ASR",
+                    "engine": model_meta["name"] if target_model == "elevenlabs" else f"NeMo Sortformer Diarization + {model_meta['name']} ASR",
                     "asr_model": target_model,
                     "filename": file.filename,
                     "raw_turns": turns,

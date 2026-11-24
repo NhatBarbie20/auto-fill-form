@@ -184,3 +184,84 @@ class DocxExportService:
 
         doc.save(str(filepath))
         return str(filepath)
+
+    def export_meeting_summary(self, summary_data: Dict[str, Any], turns: Optional[list] = None) -> str:
+        """Tạo file Word (.docx) Bản Tóm Tắt Cuộc Họp."""
+        if not DOCX_AVAILABLE:
+            raise RuntimeError("Thư viện python-docx chưa được cài đặt.")
+
+        filename = f"tom_tat_cuoc_hop_{uuid.uuid4().hex[:6]}.docx"
+        filepath = self.output_dir / filename
+
+        doc = Document()
+        for section in doc.sections:
+            section.top_margin = Inches(0.7)
+            section.bottom_margin = Inches(0.7)
+            section.left_margin = Inches(0.8)
+            section.right_margin = Inches(0.8)
+
+        title = summary_data.get("title") or "BẢN TÓM TẮT CUỘC HỌP"
+        p_title = doc.add_paragraph()
+        p_title.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        r_title = p_title.add_run(title.upper())
+        r_title.bold = True
+        r_title.font.name = "Arial"
+        r_title.font.size = Pt(14)
+        r_title.font.color.rgb = RGBColor(0, 74, 198)
+        p_title.paragraph_format.space_after = Pt(12)
+
+        def add_sec(heading: str, lines: list[str]):
+            if not lines:
+                return
+            p_h = doc.add_paragraph()
+            r_h = p_h.add_run(heading)
+            r_h.bold = True
+            r_h.font.name = "Arial"
+            r_h.font.size = Pt(11)
+            r_h.font.color.rgb = RGBColor(0, 74, 198)
+            p_h.paragraph_format.space_before = Pt(8)
+            p_h.paragraph_format.space_after = Pt(4)
+
+            for line in lines:
+                p_item = doc.add_paragraph()
+                r_item = p_item.add_run(f"• {line}")
+                r_item.font.name = "Arial"
+                r_item.font.size = Pt(10)
+                r_item.font.color.rgb = RGBColor(15, 23, 42)
+                p_item.paragraph_format.space_after = Pt(3)
+
+        overview = summary_data.get("overview") or ""
+        if overview:
+            add_sec("1. TỔNG QUAN", [overview])
+
+        key_points = summary_data.get("key_points") or []
+        if key_points:
+            kp_lines = [kp.get("text", str(kp)) if isinstance(kp, dict) else str(kp) for kp in key_points]
+            add_sec("2. NỘI DUNG CHÍNH", kp_lines)
+
+        decisions = summary_data.get("decisions") or []
+        if decisions:
+            add_sec("3. KẾT LUẬN / QUYẾT ĐỊNH", [str(d) for d in decisions])
+
+        action_items = summary_data.get("action_items") or []
+        if action_items:
+            ai_lines = []
+            for item in action_items:
+                if isinstance(item, dict):
+                    owner = item.get("owner") or "Thành viên"
+                    task = item.get("task") or ""
+                    due = item.get("due") or ""
+                    ai_lines.append(f"[{owner}] {task}" + (f" ({due})" if due else ""))
+                else:
+                    ai_lines.append(str(item))
+            add_sec("4. CÔNG VIỆC CẦN LÀM", ai_lines)
+
+        if turns:
+            t_lines = [
+                f"[{t.get('start', 0)}s - {t.get('end', 0)}s] {t.get('speaker_id', 'Speaker 1')}: {t.get('text', '')}"
+                for t in turns if t.get("text")
+            ]
+            add_sec("5. NỘI DUNG HỘI THOẠI", t_lines)
+
+        doc.save(str(filepath))
+        return str(filepath)

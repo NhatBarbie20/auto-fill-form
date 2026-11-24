@@ -15,7 +15,7 @@
               Mô hình nhận diện giọng nói
             </label>
             <span id="asrActiveBadge" class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-primary/10 text-primary border border-primary/20">
-              Zipformer-30M
+              ElevenLabs Scribe
             </span>
           </div>
           <p class="text-[11px] text-on-surface-variant leading-tight">
@@ -23,13 +23,27 @@
           </p>
 
           <div class="grid grid-cols-1 gap-2 mt-1">
+            <!-- Option 0: ElevenLabs Scribe -->
+            <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:border-primary/50 cursor-pointer transition-all has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:checked]:shadow-xs">
+              <input type="radio" id="radioAsrElevenlabs" name="setting_asr_engine" value="elevenlabs" class="mt-0.5 accent-primary" onchange="onAsrModelRadioChange('elevenlabs')" checked>
+              <div class="flex-1">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-on-surface text-xs">ElevenLabs Scribe (Cloud STT)</span>
+                  <span class="text-[9px] px-1.5 py-0.2 rounded bg-purple-100 text-purple-800 font-bold border border-purple-200">Mặc định Cloud</span>
+                </div>
+                <div class="text-[10px] text-on-surface-variant mt-0.5">
+                  Độ chính xác y khoa vượt trội, tích hợp phân tách người nói (Scribe v1)
+                </div>
+              </div>
+            </label>
+
             <!-- Option 1: Zipformer-30M -->
             <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:border-primary/50 cursor-pointer transition-all has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:checked]:shadow-xs">
               <input type="radio" id="radioAsrZipformer" name="setting_asr_engine" value="zipformer" class="mt-0.5 accent-primary" onchange="onAsrModelRadioChange('zipformer')">
               <div class="flex-1">
                 <div class="flex items-center justify-between">
                   <span class="font-bold text-on-surface text-xs">Zipformer-30M</span>
-                  <span class="text-[9px] px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 font-bold border border-emerald-200">Khuyến nghị</span>
+                  <span class="text-[9px] px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 font-bold border border-emerald-200">Offline Nhanh</span>
                 </div>
                 <div class="text-[10px] text-on-surface-variant mt-0.5">
                   Nhẹ 28MB, tốc độ nhanh, phản hồi tức thì
