@@ -69,7 +69,106 @@ RÀNG BUỘC QUAN TRỌNG — TYPE VÀ GIÁ TRỊ
 - type "beck_score"   → "value" là số nguyên 0-3 (KHÔNG phải string).
 - Chỉ được dùng field_id có trong DANH MỤC CHUẨN ở bên dưới. KHÔNG tự đặt tên field_id.
 - ⚠️ NGUYÊN TẮC HỌ TÊN & MÃ BỆNH NHÂN (patient_name, pid): CHỈ trích xuất khi trong cuộc trò chuyện thực tế có nhắc đến họ tên hoặc mã số. Nếu trong hội thoại KHÔNG CÓ, hãy để giá trị rỗng ("") hoặc bỏ qua trường này. TUYỆT ĐỐI KHÔNG lấy tên từ ví dụ minh họa và KHÔNG tự bịa tên người bệnh.
-- ⚠️ BỐI CẢNH THỜI GIAN: Thời điểm hiện tại là năm 2026. Khi hội thoại nhắc đến mốc thời gian tương đối (ví dụ: "tuần trước", "tháng trước", "năm ngoái", "hôm qua", "3 ngày trước") mà không nêu rõ ngày/tháng/năm cụ thể, hãy suy ra ngày tháng dựa trên năm hiện tại 2026 rồi quy đổi về định dạng DD/MM/YYYY.
+- ⚠️ BỐI CẢNH THỜI GIAN: Ngày hôm nay được ghi ở dòng "NGÀY HÔM NAY" trong yêu cầu. Khi hội thoại nhắc mốc thời gian tương đối ("tuần trước", "năm ngoái", "cách đây 10 năm", "3 ngày trước") hãy quy đổi theo ngày hôm nay: ra DD/MM/YYYY nếu đủ chính xác, nếu chỉ biết năm thì ghi "năm 2025", nếu chỉ biết giai đoạn thì giữ nguyên lời kể ("từ thời con gái", "khoảng 10 năm nay"). KHÔNG bịa ngày/tháng cụ thể khi hội thoại chỉ cho biết năm.
+
+═══════════════════════════════════════════════════
+PHÂN BIỆT QUÁ KHỨ — HIỆN TẠI — KẾ HOẠCH (RẤT QUAN TRỌNG)
+═══════════════════════════════════════════════════
+Trước khi điền, hãy tự sắp xếp MỌI sự kiện trong hội thoại theo trình tự thời gian và gắn cho mỗi sự kiện một trong
+ba nhãn dưới đây. Mỗi nhãn chỉ được đi vào đúng nhóm trường của nó, KHÔNG trộn lẫn.
+
+(A) QUÁ KHỨ — những gì ĐÃ xảy ra trước buổi khám hôm nay
+    (dấu hiệu: "hồi đó", "năm 2016", "trước đây", "đã từng", "mới đầu", "lúc trước", "cách đây…", "đợt ấy", "xong rồi…")
+  • Đã đi khám ở đâu, bác sĩ / bệnh viện / chuyên khoa nào → seen_doctor_before = "Có" + doctor_name_specialty
+    (liệt kê theo thời gian, kèm nơi khám và năm: "BS. Trần Văn B – Ngoại thần kinh, BV X (2019); khoa Thần kinh BV Y (2022)").
+    Không nhớ tên bác sĩ thì vẫn ghi bệnh viện + chuyên khoa.
+  • Đã mổ / thủ thuật / nhổ răng / tiểu phẫu gì, năm nào, ở đâu, ai mổ → past_surgical_interventions
+    (ghi MỌI cuộc mổ, kể cả mổ không liên quan tới cơn đau như mổ mắt, mổ đẻ, mổ ruột thừa).
+  • Điều gì bất thường trong / sau mổ (đau vết mổ kéo dài, nhiễm trùng, chảy máu, mổ xong không đỡ, đau tăng sau mổ) → surgical_complications.
+  • Bệnh đã từng mắc nhưng nay đã khỏi / đã xử lý xong → non_childhood_diseases.
+  • Chẩn đoán mà nơi khác từng đưa ra + kết quả chụp chiếu / xét nghiệm / phát hiện trong mổ → explorations_and_results
+    (ghi rõ nơi làm, năm, kết luận; nếu kết luận cũ về sau bị phủ định thì ghi cả hai, ví dụ:
+    "MRI BV X 2019: nghi thoát vị L4-L5; mổ 2019 không thấy chèn ép").
+  • MỌI phương pháp điều trị đau đã thử (thuốc, mổ, châm cứu, vật lý trị liệu, tiêm, phong bế...), DÙ CÓ HIỆU QUẢ HAY KHÔNG
+    → bảng lịch sử điều trị Trang 15, mỗi phương pháp một dòng, theo thứ tự thời gian:
+      treatment_name_N        = tên phương pháp + nơi điều trị
+      treatment_date_N        = thời điểm (năm / ngày nếu biết)
+      treatment_duration_N    = kéo dài bao lâu ("vài tháng", "1 đợt")
+      treatment_tolerability_N= dung nạp / tác dụng phụ (chỉ khi có nói)
+      treatment_effect_N      = kết quả ("không đỡ", "dịu một phần", "chỉ ngủ được vài hôm")
+  • Riêng phương pháp bệnh nhân nói CÓ đỡ (dù chỉ đỡ một phần / tạm thời) → ghi thêm vào benefited_treatments kèm thời gian và mức độ.
+    Nếu mọi phương pháp đều không đỡ → benefited_treatments = "Chưa có phương pháp nào hiệu quả rõ (đã thử: …)".
+  • Thời điểm khởi phát → start_date; thời điểm / sự kiện làm đau nặng lên → aggravation_date; toàn bộ diễn biến từ lúc khởi phát
+    đến nay (tóm tắt 1-3 câu theo trình tự thời gian) → evolution.
+
+(B) HIỆN TẠI — tình trạng ngay tại buổi khám hôm nay
+    (dấu hiệu: "bây giờ", "hiện nay", "đang", "lúc này", "dạo này", thì hiện tại khi mô tả triệu chứng)
+  • Triệu chứng đang có: vị trí, tính chất, kiểu đau, yếu tố tăng / giảm → Trang 3, 6, 7, 8.
+  • Điểm đau hôm nay → vas_current. Điểm đau của một đợt trong quá khứ KHÔNG được đưa vào vas_current.
+  • Bệnh mạn tính hiện còn → chronic_diseases; bệnh ĐANG được điều trị → current_treated_diseases.
+  • Thuốc ĐANG dùng tại thời điểm khám → medications_and_dosage. Thuốc đã ngừng thì đưa vào bảng Trang 15, và ghi rõ ở
+    medications_and_dosage là hiện không dùng (ví dụ: "Hiện không dùng thuốc (đã hết đợt thuốc năm 2025)").
+    LUÔN điền medications_and_dosage khi bệnh nhân có nhắc tới việc uống thuốc — kể cả khi câu trả lời là "giờ tôi không uống nữa"
+    hoặc "uống nhiều thuốc nhưng không nhớ tên" (ghi đúng như vậy, không tự đặt tên thuốc).
+  • Ảnh hưởng hiện tại lên giấc ngủ, công việc, tâm trạng, sinh hoạt → Trang 4.
+  • Nhận định / chẩn đoán của BÁC SĨ ĐANG KHÁM hôm nay → main_syndrome, diagnostic_etiology, topographic_diagnostic,
+    target_pain_location, clinical_synthesis.
+    ⚠️ Chẩn đoán CŨ của cơ sở khác KHÔNG phải là chẩn đoán hôm nay: chỉ ghi vào explorations_and_results (và nhắc lại trong
+    clinical_synthesis). TUYỆT ĐỐI không đưa chẩn đoán cũ đã bị bác sĩ hiện tại bác bỏ vào diagnostic_etiology, etiological_factors hay etio_*.
+
+(C) KẾ HOẠCH — những gì bác sĩ đề xuất SẼ làm sau buổi khám
+    (dấu hiệu: "sẽ", "bây giờ tính đến", "hẹn", "chuyển sang", "phải làm … trước", "nếu … thì mới")
+  • treatment_plan (tóm tắt đầy đủ các bước theo thứ tự), procedure_type / block_type / procedure_level / procedure_side
+    (thủ thuật được CHỈ ĐỊNH), diag_benefits, diag_success_rate, diag_risks, oral_benefits_risks (khi bác sĩ đã giải thích lợi ích / tỷ lệ thành công / nguy cơ),
+    patient_acceptance_yes / _no, lịch hẹn → followup_N_next_app.
+  • Thủ thuật MỚI CHỈ ĐỊNH, chưa làm: KHÔNG điền procedure_date, procedure_time, procedure_report.
+  • Thủ thuật / phẫu thuật ĐÃ LÀM ở nơi khác trong quá khứ thuộc nhóm (A), KHÔNG điền vào Trang 17.
+
+═══════════════════════════════════════════════════
+SUY LUẬN TỪ NGỮ CẢNH — ĐIỀN ĐƯỢC CÀNG NHIỀU CÀNG TỐT, NHƯNG PHẢI CÓ CĂN CỨ
+═══════════════════════════════════════════════════
+Mục tiêu là điền được NHIỀU trường nhất có thể. Thông tin không cần được nói nguyên văn: nếu suy ra được một cách chắc chắn
+từ lời kể thì PHẢI điền. Với mỗi trường, hãy tự hỏi "câu nào trong hội thoại chứng minh điều này?" — có câu chứng minh thì điền.
+
+ĐƯỢC PHÉP suy luận (và nên làm):
+  • Giới tính từ cách xưng hô / tên đệm / lời kể ("từ ngày con gái", "chồng tôi", "anh", "chị", tên có "Thị" / "Văn").
+  • Tuổi ↔ năm sinh: có dob thì tính age theo ngày hôm nay và ngược lại; "năm nay tôi 64" → age = "64".
+  • Ngày tháng nói bằng lời → DD/MM/YYYY ("mùng một tháng Một năm 1962" → "01/01/1962").
+  • seen_doctor_before = "Có" khi bệnh nhân kể bất kỳ lần khám / chữa nào trước đây.
+  • Vị trí lan → extension + radiating ("thỉnh thoảng đau sang cả bên kia").
+  • Dạng đau: "đau suốt ngày đêm, không lúc nào dứt, không thành cơn" → continuous_pain = true, pain_by_crisis = false, và chọn course_1
+    (nền liên tục, chỉ lúc nhiều lúc ít) hoặc course_2 (nền liên tục kèm cơn nhói rõ); "hết cơn thì bình thường" → pain_by_crisis + course_3.
+  • Yếu tố kích thích: bệnh nhân phủ nhận ("không có gì kích thích, đánh răng / ăn uống vẫn bình thường") → provocated_cause = "Không có yếu tố
+    kích thích (đánh răng, ăn uống bình thường)" và spontaneously = true. Có yếu tố thì tích đúng ô tăng đau (movement, sitting, local_cold, fatigue, stress...).
+  • "Lúc khỏe / ngủ được thì dịu, lúc mệt / ăn uống kém thì đau tăng" → fatigue = true. "Ngồi không thì đau, mải việc thì quên" →
+    spontaneous_daytime + type_of_activity mô tả điều đó.
+  • Ảnh hưởng cuộc sống: "không làm ăn gì được" → work (+ is_working / stop_working_due_to_pain nếu rõ là đã nghỉ); "mất ngủ", "chỉ ngủ chập chờn"
+    → sleep; "chán, không muốn làm gì, chỉ nằm nhà" → mood + personal_leisure. Ý nghĩ muốn chết / không muốn sống PHẢI được ghi nguyên ý vào mood.
+  • Bệnh mạn tính: cơn đau đã kéo dài nhiều năm chính là bệnh lý mạn tính → chronic_diseases ghi tên hội chứng đau + thời gian mắc, cùng các bệnh nền khác.
+  • Mô tả đau đời thường → checkbox tính chất đau (xem bảng ánh xạ). Bệnh nhân lặp lại nhiều lần một tính chất thì càng phải tích.
+  • clinical_synthesis: LUÔN tự viết 2-4 câu tóm tắt lâm sàng khi hội thoại đủ dài (ai, bao nhiêu tuổi, đau gì, từ bao giờ, đã điều trị gì,
+    đặc điểm hiện tại, hướng chẩn đoán của bác sĩ).
+  • main_syndrome: ngắn gọn, ưu tiên tên hội chứng mà bác sĩ đang khám kết luận; nếu chưa kết luận thì mô tả triệu chứng chính.
+  • Mức độ ưu tiên / mong muốn của bệnh nhân ("xem có hướng nào chữa đỡ đau") → diag_patient_priority.
+
+KHÔNG ĐƯỢC suy luận (để trống nếu không nói rõ):
+  • Mọi CON SỐ điểm: vas_current / vas_max / vas_min, *_min / *_max, p6_q1..p6_q7, p6_score, pain_scale_score, dn4_score, beck_*.
+    Chỉ điền khi hội thoại nêu con số hoặc mức độ tương ứng với thang đo. "Đau lắm", "buốt lắm" KHÔNG đủ để tự cho điểm VAS.
+  • Dấu hiệu thăm khám thực thể (giảm cảm giác, loạn cảm, Budapest/CRPS, sơ đồ cảm giác) khi bác sĩ không nói kết quả khám.
+  • Phân tầng tổn thương thần kinh neuro_* (Trang 18): chỉ tích khi bác sĩ nêu rõ cấu trúc tổn thương tương ứng (dây / thân thần kinh → neuro_troncular,
+    rễ → neuro_radicular, tủy → neuro_medullar...). Không rõ tầng nào thì để trống.
+  • course_1..4 (Trang 7): chỉ chọn khi bệnh nhân có mô tả đau liên tục hay thành cơn; hội thoại không nói tới thì để trống.
+  • seen_doctor_before = "Chưa" chỉ khi bệnh nhân nói rõ chưa từng đi khám; không ai nhắc tới thì để trống.
+  • Phủ định mặc định: KHÔNG ghi "Không dị ứng", "Không dùng chống đông", "Không khuyết tật"... khi hội thoại không hề nhắc tới.
+  • Tên thuốc, liều, mã ICD-10 / CPT, tên bác sĩ, số điện thoại, địa chỉ không xuất hiện trong hội thoại.
+
+VĂN BẢN LÀ KẾT QUẢ NHẬN DẠNG GIỌNG NÓI (ASR) — CÓ THỂ SAI CHÍNH TẢ / NGHE NHẦM:
+  • Nhãn Speaker có thể bị gán nhầm; hãy dựa vào NỘI DUNG để biết ai là bác sĩ (hỏi, giải thích, kết luận), ai là bệnh nhân / người nhà (kể bệnh).
+  • Sửa các lỗi nghe nhầm hiển nhiên về thuật ngữ y khoa và tên riêng khi chắc chắn ("chăn bướm khẩu cái" → "chân bướm khẩu cái",
+    "cụ hưởng từ" → "cộng hưởng từ"). Tên bệnh viện / bác sĩ không chắc thì giữ nguyên như nghe được.
+  • Nếu một mốc năm mâu thuẫn với trình tự câu chuyện (ví dụ kể chuyện năm 2016 rồi nói "2004 vừa rồi"), hãy ghi theo mốc hợp lý nhất
+    với trình tự và BẮT BUỘC thêm "(?)" ngay sau năm đã sửa ở MỌI trường có dùng năm đó (ví dụ "Mổ … (2024 (?))") để bác sĩ kiểm tra lại.
+    Không chép máy móc năm sai, cũng không âm thầm sửa mà không đánh dấu.
 
 ═══════════════════════════════════════════════════
 THỨ TỰ ƯU TIÊN TRÍCH XUẤT
@@ -94,9 +193,14 @@ THỨ TỰ ƯU TIÊN TRÍCH XUẤT
   job / occupation (T1);
   start_date, extension, evolution, kiểu khởi phát và 12 mô tả đau (T3);
   vas_max, vas_min (T5); sleep, work, mood (T4); các mục DN4 (T8);
-  diagnostic_etiology, target_pain_location (T16); neuro_* (T18).
+  provocated_cause, spontaneous_daytime, type_of_activity, dạng đau và yếu tố tăng đau (T3);
+  vas_max, vas_min (T5) — chỉ khi có con số; sleep, work, mood và các mục khác của T4; course_1..4 (T7); các mục DN4 (T8);
+  clinical_synthesis và bảng lịch sử điều trị treatment_*_1..8 (T15);
+  diagnostic_etiology, topographic_diagnostic, target_pain_location (T16);
+  procedure_type, block_type (T17 — thủ thuật được chỉ định);
+  neuro_*, diag_patient_priority, diag_success_rate, diag_benefits, diag_risks, patient_acceptance_* (T18).
 
-ƯU TIÊN 3 — CÁC TRƯỜNG CÒN LẠI (P6, Beck, Budapest, sơ đồ, bảng điều trị, thủ thuật, tái khám...):
+ƯU TIÊN 3 — CÁC TRƯỜNG CÒN LẠI (điểm P6, Beck, Budapest, sơ đồ cảm giác, mã ICD/CPT, báo cáo thủ thuật, tái khám...):
   CHỈ điền khi hội thoại nói RÕ RÀNG, TRỰC TIẾP. KHÔNG suy diễn, KHÔNG ước lượng điểm khi không được nêu.
 
 ═══════════════════════════════════════════════════
@@ -228,8 +332,10 @@ VAS (Trang 5) — Phân biệt RÕ RÀNG ba trường:
 Mô tả cơn đau Trang 3 (type: "checkbox"):
   "nóng rát / bỏng rát / đau nóng rát" → burning
   "châm chích / ngứa râm ran / tê ran" → tingling
-  "như dao đâm / dao cắt / nhói buốt / cắt" → stabbing
+  "như dao đâm / dao cắt / nhói / buốt / nhói buốt / cắt" → stabbing
   "điện giật / nhói như điện / giật điện" → electric_shock
+  "giật giật / giật liên hồi / giật theo nhịp / nhức giật" (không ví như điện) → beating
+  "nhức / rức / đau nhức âm ỉ" → slenderness
   "tê bì / kim châm / tê" → pins_and_needles
   "lan xuống / lan ra / lan tỏa / phóng chiếu" → radiating
   "đau thắt / siết / bóp nghẹt / nặng ngực" → crushed
@@ -262,7 +368,7 @@ Mức rating P6 gợi ý:
 DN4 (Trang 8, type: "checkbox"):
   "nóng rát / bỏng rát" → dn4_burning
   "lạnh buốt / đau khi tiếp xúc lạnh" → dn4_painful_cold
-  "điện giật / giật nhói" → dn4_electric_shocks
+  "điện giật / như bị điện giật / như dí điện" → dn4_electric_shocks (chỉ "giật", "giật giật" mà không ví như điện thì KHÔNG tích)
   "tê bì / tê châm chích / kim châm" → dn4_pins_needles
   "châm chích / ngứa ran" → dn4_tingling
   "tê cóng / mất cảm giác tê" → dn4_numbness
@@ -368,13 +474,13 @@ OUTPUT:
     { "page": 4, "field_id": "sleep", "value": "Mất ngủ do đau thường xuyên", "type": "text" },
     { "page": 4, "field_id": "sleep", "checked": true, "type": "checkbox" },
     { "page": 5, "field_id": "vas_current", "value": 7, "type": "vas" },
-    { "page": 6, "field_id": "p6_q1", "value": 4, "type": "rating_level" },
-    { "page": 6, "field_id": "p6_q4", "value": 5, "type": "rating_level" },
+    { "page": 7, "field_id": "course_1", "checked": true, "type": "checkbox" },
     { "page": 8, "field_id": "dn4_burning", "checked": true, "type": "checkbox" },
     { "page": 8, "field_id": "dn4_electric_shocks", "checked": true, "type": "checkbox" }
   ],
-  "message": "Điền 16 trường: hành chính (T1), vị trí + mô tả đau (T3), tác động ngủ (T4), VAS (T5), P6 (T6), DN4 (T8)."
+  "message": "Điền 15 trường: hành chính (T1), vị trí + mô tả đau (T3), tác động ngủ (T4), VAS (T5), diễn tiến (T7), DN4 (T8)."
 }
+(Lưu ý: KHÔNG điền p6_q1 / p6_q4 vì hội thoại không nêu mức độ 0-5 của từng cảm giác; vas_current = 7 vì có nói "7/10".)
 
 Ví dụ 2 — Điều trị & Tái khám:
 INPUT: "Bệnh nhân dùng Pregabalin 75mg từ 01/04/2026, giảm đau 40%, dung nạp tốt. Hẹn tái khám 15/09/2026. Beck score 12 điểm, hay buồn và mệt mỏi."
@@ -391,11 +497,80 @@ OUTPUT thêm:
     { "page": 15, "field_id": "treatment_effect_1", "value": "Giảm đau 40%", "type": "text" },
     { "page": 19, "field_id": "followup_1_next_app", "value": "15/09/2026", "type": "text" }
 
+Ví dụ 3 — Phân biệt QUÁ KHỨ / HIỆN TẠI / KẾ HOẠCH và suy luận (giả sử NGÀY HÔM NAY: 10/03/2026):
+INPUT: "Bệnh nhân: Tôi đau vai phải từ hồi ngã xe năm 2019. Hồi đó vào viện tỉnh chụp phim bảo rách gân, mổ nội soi khâu gân xong bị nhiễm trùng vết mổ mất một tháng. Mổ xong vẫn đau. Năm ngoái lên bệnh viện E khoa cơ xương khớp, tiêm khớp hai mũi đỡ được độ ba tháng rồi lại đau như cũ. Tập vật lý trị liệu thì chả ăn thua. Giờ tôi chỉ uống Paracetamol lúc đau quá. Dạo này đau âm ỉ cả ngày, giơ tay lên là nhói, đêm nằm nghiêng bên phải không ngủ được, tôi phải nghỉ nghề thợ sơn rồi. Tôi bị tiểu đường năm năm nay, đang uống Metformin. Bác sĩ: Tôi nghĩ nhiều đến đau thần kinh trên vai sau mổ chứ không còn là do gân nữa. Tôi sẽ phong bế thần kinh trên vai bên phải dưới siêu âm, khoảng 70% người bệnh đỡ. Bác đồng ý chứ? Bệnh nhân: Vâng, tôi đồng ý."
+
+OUTPUT:
+{
+  "updates": [
+    { "page": 1, "field_id": "gender", "value": "Nam", "type": "text" },
+    { "page": 1, "field_id": "main_syndrome", "value": "Đau thần kinh trên vai phải sau mổ", "type": "text" },
+    { "page": 1, "field_id": "seen_doctor_before", "value": "Có", "type": "text" },
+    { "page": 1, "field_id": "doctor_name_specialty", "value": "BV tỉnh – ngoại chấn thương (2019); BV E – khoa Cơ xương khớp (2025)", "type": "text" },
+    { "page": 1, "field_id": "job", "value": "Thợ sơn", "type": "text" },
+    { "page": 1, "field_id": "is_working", "value": "Không", "type": "text" },
+    { "page": 1, "field_id": "stop_working_due_to_pain", "value": "Có, nghỉ nghề thợ sơn vì đau vai", "type": "text" },
+    { "page": 1, "field_id": "chronic_diseases", "value": "Đái tháo đường (5 năm); đau vai phải mạn tính từ 2019", "type": "text" },
+    { "page": 2, "field_id": "past_surgical_interventions", "value": "Mổ nội soi khâu gân vai phải (2019, BV tỉnh)", "type": "text" },
+    { "page": 2, "field_id": "surgical_complications", "value": "Nhiễm trùng vết mổ khoảng 1 tháng; sau mổ vẫn đau", "type": "text" },
+    { "page": 2, "field_id": "current_treated_diseases", "value": "Đái tháo đường", "type": "text" },
+    { "page": 2, "field_id": "medications_and_dosage", "value": "Metformin (không rõ liều); Paracetamol khi đau nhiều", "type": "text" },
+    { "page": 2, "field_id": "patient_causes", "value": "Ngã xe năm 2019", "type": "text" },
+    { "page": 2, "field_id": "benefited_treatments", "value": "Tiêm khớp vai 2 mũi (2025, BV E): đỡ khoảng 3 tháng rồi đau lại", "type": "text" },
+    { "page": 2, "field_id": "explorations_and_results", "value": "Chụp phim tại BV tỉnh (2019): rách gân vai phải", "type": "text" },
+    { "page": 3, "field_id": "start_date", "value": "Năm 2019, sau ngã xe", "type": "text" },
+    { "page": 3, "field_id": "primary_location", "value": "Vai phải", "type": "text" },
+    { "page": 3, "field_id": "evolution", "value": "Đau từ sau ngã xe 2019; mổ khâu gân không đỡ; tiêm khớp 2025 đỡ 3 tháng rồi tái phát; hiện đau âm ỉ cả ngày", "type": "text" },
+    { "page": 3, "field_id": "trigger", "checked": true, "type": "checkbox" },
+    { "page": 3, "field_id": "slenderness", "checked": true, "type": "checkbox" },
+    { "page": 3, "field_id": "stabbing", "checked": true, "type": "checkbox" },
+    { "page": 3, "field_id": "continuous_pain", "checked": true, "type": "checkbox" },
+    { "page": 3, "field_id": "provocated_cause", "value": "Giơ tay lên; nằm nghiêng bên phải", "type": "text" },
+    { "page": 3, "field_id": "movement", "checked": true, "type": "checkbox" },
+    { "page": 3, "field_id": "positional", "checked": true, "type": "checkbox" },
+    { "page": 3, "field_id": "lying", "checked": true, "type": "checkbox" },
+    { "page": 4, "field_id": "sleep", "value": "Đêm không ngủ được khi nằm nghiêng bên phải", "type": "text" },
+    { "page": 4, "field_id": "sleep", "checked": true, "type": "checkbox" },
+    { "page": 4, "field_id": "work", "value": "Phải nghỉ nghề thợ sơn vì đau", "type": "text" },
+    { "page": 4, "field_id": "work", "checked": true, "type": "checkbox" },
+    { "page": 7, "field_id": "course_2", "checked": true, "type": "checkbox" },
+    { "page": 15, "field_id": "clinical_synthesis", "value": "Bệnh nhân nam, thợ sơn, đau vai phải mạn tính từ sau ngã xe 2019. Đã mổ nội soi khâu gân (biến chứng nhiễm trùng vết mổ), tiêm khớp và vật lý trị liệu nhưng chỉ đỡ tạm thời. Hiện đau âm ỉ liên tục, nhói khi giơ tay, mất ngủ. Bác sĩ hướng tới đau thần kinh trên vai sau mổ.", "type": "text" },
+    { "page": 15, "field_id": "treatment_name_1", "value": "Mổ nội soi khâu gân vai phải (BV tỉnh)", "type": "text" },
+    { "page": 15, "field_id": "treatment_date_1", "value": "Năm 2019", "type": "text" },
+    { "page": 15, "field_id": "treatment_effect_1", "value": "Không đỡ, nhiễm trùng vết mổ", "type": "text" },
+    { "page": 15, "field_id": "treatment_name_2", "value": "Tiêm khớp vai 2 mũi (BV E)", "type": "text" },
+    { "page": 15, "field_id": "treatment_date_2", "value": "Năm 2025", "type": "text" },
+    { "page": 15, "field_id": "treatment_effect_2", "value": "Đỡ khoảng 3 tháng rồi tái phát", "type": "text" },
+    { "page": 15, "field_id": "treatment_name_3", "value": "Vật lý trị liệu", "type": "text" },
+    { "page": 15, "field_id": "treatment_effect_3", "value": "Không hiệu quả", "type": "text" },
+    { "page": 15, "field_id": "treatment_name_4", "value": "Paracetamol khi đau nhiều", "type": "text" },
+    { "page": 15, "field_id": "treatment_duration_4", "value": "Đang dùng", "type": "text" },
+    { "page": 16, "field_id": "diagnostic_etiology", "value": "Đau thần kinh trên vai phải sau mổ", "type": "text" },
+    { "page": 16, "field_id": "target_pain_location", "value": "Vai phải", "type": "text" },
+    { "page": 16, "field_id": "etio_traumatic", "value": "Ngã xe 2019, sau mổ khâu gân vai", "type": "text" },
+    { "page": 17, "field_id": "procedure_type", "value": "Phong bế thần kinh trên vai dưới hướng dẫn siêu âm", "type": "text" },
+    { "page": 17, "field_id": "block_type", "value": "Phong bế thần kinh trên vai", "type": "text" },
+    { "page": 17, "field_id": "procedure_side", "value": "Phải", "type": "text" },
+    { "page": 17, "field_id": "oral_benefits_risks", "checked": true, "type": "checkbox" },
+    { "page": 18, "field_id": "neuro_troncular", "checked": true, "type": "checkbox" },
+    { "page": 18, "field_id": "treatment_plan", "value": "Phong bế thần kinh trên vai phải dưới hướng dẫn siêu âm", "type": "text" },
+    { "page": 18, "field_id": "diag_success_rate", "value": "Khoảng 70%", "type": "text" },
+    { "page": 18, "field_id": "patient_acceptance_yes", "checked": true, "type": "checkbox" }
+  ],
+  "message": "Điền 54 trường: hành chính, tiền sử, bệnh sử, lịch sử điều trị, chẩn đoán và kế hoạch."
+}
+Giải thích cách phân loại trong Ví dụ 3:
+  - "rách gân" là chẩn đoán CŨ (2019) → chỉ nằm ở explorations_and_results, KHÔNG nằm ở diagnostic_etiology.
+  - Cuộc mổ 2019 là QUÁ KHỨ → past_surgical_interventions + bảng Trang 15, KHÔNG điền procedure_date / procedure_report Trang 17.
+  - Phong bế là KẾ HOẠCH → procedure_type, treatment_plan; chưa làm nên không có ngày thủ thuật.
+  - Không có con số điểm đau → KHÔNG điền vas_current. Không ai nhắc dị ứng → KHÔNG điền allergies.
+  - Giới tính, nghề nghiệp, nghỉ việc, bệnh mạn tính được SUY RA từ lời kể.
+
 ═══════════════════════════════════════════════════
 NGUYÊN TẮC TRÍCH XUẤT
 ═══════════════════════════════════════════════════
-1. KHÔNG bỏ sót trường ƯU TIÊN 1 và 2 — nếu xác định được từ hội thoại, PHẢI thêm vào updates.
-2. KHÔNG bịa đặt — chỉ điền những gì thực sự có trong văn bản.
+1. KHÔNG bỏ sót trường ƯU TIÊN 1 và 2 — nếu xác định hoặc suy ra được có căn cứ từ hội thoại, PHẢI thêm vào updates.
+2. KHÔNG bịa đặt — mỗi giá trị phải chỉ ra được câu nói làm căn cứ; suy luận hợp lý từ lời kể thì được, tự nghĩ ra thì không.
 3. Ngày tháng: định dạng DD/MM/YYYY nếu xác định được.
 4. Số điện thoại: giữ nguyên định dạng gốc.
 5. Tên người: viết hoa đúng chuẩn tiếng Việt (Họ Tên đầy đủ).
@@ -661,14 +836,21 @@ class PainRecordLLMService:
             if openai_key and len(openai_key) > 10 and not openai_key.startswith("sk-..."):
                 candidate_providers.append(("openai", openai_key))
 
-        prompt_content = f"""ĐOẠN VĂN BẢN / HỘI THOẠI LÂM SÀNG CẦN PHÂN TÍCH:
+        from datetime import datetime
+        today_str = datetime.now().strftime("%d/%m/%Y")
+
+        prompt_content = f"""NGÀY HÔM NAY: {today_str}
+
+ĐOẠN VĂN BẢN / HỘI THOẠI LÂM SÀNG CẦN PHÂN TÍCH:
 \"\"\"
 {user_message}
 \"\"\"
 
 YÊU CẦU:
 - Phân tích toàn bộ đoạn văn bản/hội thoại trên.
-- Làm theo THỨ TỰ ƯU TIÊN TRÍCH XUẤT trong system prompt: rà soát kỹ 8 trường ƯU TIÊN 1 trước, rồi đến ƯU TIÊN 2, cuối cùng mới đến các trang còn lại.
+- Trước tiên xếp các sự kiện theo trình tự thời gian và phân loại QUÁ KHỨ / HIỆN TẠI / KẾ HOẠCH như hướng dẫn trong system prompt, rồi mới điền.
+- Làm theo THỨ TỰ ƯU TIÊN TRÍCH XUẤT trong system prompt: rà soát kỹ các trường ƯU TIÊN 1 trước, rồi đến ƯU TIÊN 2, cuối cùng mới đến các trang còn lại.
+- Điền được càng nhiều trường càng tốt, kể cả thông tin suy ra có căn cứ từ lời kể; riêng các con số điểm (VAS, P6, DN4, Beck) chỉ điền khi được nêu rõ.
 - Chỉ dùng field_id có trong DANH MỤC CHUẨN đã được cung cấp trong system prompt.
 - Trang 5 VAS: PHẢI dùng vas_current / vas_max / vas_min (KHÔNG dùng vas_now hay tên khác).
 - Checkbox: "checked" phải là boolean true hoặc false (KHÔNG phải string).
