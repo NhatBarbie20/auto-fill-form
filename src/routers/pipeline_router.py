@@ -283,6 +283,27 @@ async def run_form_extraction(req: FormExtractRequest):
     }
 
 
+# ── STEP 3b: TRANG TỔNG HỢP K-SOAP (Trang 2 của bản xem trước / PDF) ─────────
+class KsoapSummaryRequest(BaseModel):
+    labeled_turns: List[Dict[str, Any]] = Field(default_factory=list, description="Các lượt thoại của ca khám")
+    form_data: Optional[Dict[str, Any]] = Field(default_factory=dict, description="Các trường bệnh án đã điền")
+
+
+@router.post("/ksoap-summary", summary="Step 3b: Sinh trang tổng hợp K-SOAP (một lần cho mỗi ca)")
+async def run_ksoap_summary(req: KsoapSummaryRequest):
+    """Sinh trang tổng hợp K-SOAP (Keyword + SOAP, phân rõ quá khứ / hiện tại / tương lai) từ hội thoại và bệnh án."""
+    lines = []
+    for t in req.labeled_turns:
+        text = str(t.get("text", "")).strip()
+        if text:
+            lines.append(f"{t.get('role_display') or t.get('speaker_id') or 'Người nói'}: {text}")
+
+    summary = await llm_service.generate_ksoap_summary("\n".join(lines), req.form_data or {})
+    if not summary:
+        return {"status": "unavailable", "summary": None, "message": "Chưa sinh được trang tổng hợp K-SOAP."}
+    return {"status": "success", "summary": summary}
+
+
 # ── STEP 4: EXPORT WORD DOCX ─────────────────────────────────────────────────
 @router.post("/export-word", summary="Step 4: Xuất File Báo Cáo Word (.docx)")
 async def run_export_word(req: ExportWordRequest):

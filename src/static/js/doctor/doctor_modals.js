@@ -216,7 +216,9 @@ async function confirmFinalizeExam() {
 
   try {
     const formData = typeof painRecordApp !== 'undefined' ? painRecordApp.collectCurrentFormData() : {};
-    
+    // Lưu kèm trang tổng hợp K-SOAP đã sinh khi upload audio (nếu chưa có, backend tự sinh sau khi ký số)
+    if (window.currentKsoapSummary) formData.ksoap_summary = window.currentKsoapSummary;
+
     // Đọc lựa chọn liên kết hồ sơ nếu là ca khám nhanh
     const finalizeMode = document.querySelector('input[name="finalize_patient_mode"]:checked')?.value;
     
@@ -284,6 +286,9 @@ async function confirmFinalizeExam() {
         diagnosis: diag,
         icd10: icd,
         form_data: formData,
+        transcript_turns: (Array.isArray(window.currentUploadedTranscriptTurns) && window.currentUploadedTranscriptTurns.length)
+          ? window.currentUploadedTranscriptTurns
+          : undefined,
         audio_path: uploadedAudio,
         audio_duration: uploadedDuration
       })
@@ -318,6 +323,10 @@ async function confirmFinalizeExam() {
     // Dọn cờ audio tạm
     window.currentUploadedAudioPath = null;
     window.currentUploadedAudioDuration = null;
+    window.currentUploadedTranscriptTurns = null;
+    window.currentKsoapSummary = null;
+    window.currentLiveTranscriptTurns = null;
+    if (window.KsoapPanel) window.KsoapPanel.clear();
 
     // 3. Tải lại toàn bộ dữ liệu SQLite để làm mới giao diện Hàng Đợi và Lịch Sử Khám
     if (window.DataManager) {

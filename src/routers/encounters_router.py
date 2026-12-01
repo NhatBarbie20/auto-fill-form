@@ -1,8 +1,11 @@
 import os
+import time
+import asyncio
+import logging
 from pathlib import Path
 import json
 from typing import Dict, Any, List, Optional, Union
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Query
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field, ConfigDict, field_validator
 
@@ -19,10 +22,71 @@ from src.services.db_manager import (
 from src.services.form_preview_service import FormPreviewService
 from src.services.pdf_export_service import PdfExportService
 
+from src.services.pdf_export_service import KSOAP_KEY
+from src.services.pain_record_llm import PainRecordLLMService
+
+logger = logging.getLogger("auto_fill_form.encounters")
+
 preview_service = FormPreviewService()
 pdf_service = PdfExportService()
+llm_service = PainRecordLLMService()
 
 router = APIRouter(prefix="/api/v1/encounters", tags=["Encounters & Clinical Records (EMR)"])
+
+# ── Trang tổng hợp K-SOAP: sinh MỘT LẦN khi ca khám đã ký số ─────────────────────
+_ksoap_locks: Dict[str, asyncio.Lock] = {}
+_ksoap_last_failure: Dict[str, float] = {}
+_KSOAP_RETRY_AFTER_S = 600  # Sinh lỗi thì 10 phút sau mới thử lại, tránh mỗi lần tải PDF lại chờ LLM
+
+
+def _parse_encounter_form_data(enc: Dict[str, Any]) -> Dict[str, Any]:
+    form_data = enc.get("form_data_parsed")
+    if not form_data and isinstance(enc.get("form_data"), str):
+        try:
+            form_data = json.loads(enc.get("form_data") or "{}")
+        except Exception:
+            form_data = {}
+    return form_data if isinstance(form_data, dict) else {}
+
+
+async def ensure_ksoap_summary(encounter_id: str) -> None:
+    """
+    Sinh trang tổng hợp K-SOAP cho ca khám ĐÃ KÝ SỐ nếu chưa có, rồi lưu vào form_data["ksoap_summary"].
+    Đã có rồi thì không sinh lại. Mọi lỗi đều được nuốt: thiếu trang tổng hợp không được làm hỏng ca khám / file PDF.
+    """
+    lock = _ksoap_locks.setdefault(encounter_id, asyncio.Lock())
+    async with lock:
+        try:
+            enc = get_encounter_by_id(encounter_id)
+            if not enc or enc.get("status") != "signed":
+                return
+            form_data = _parse_encounter_form_data(enc)
+            if PdfExportService.extract_ksoap(form_data):
+                return
+            if time.time() - _ksoap_last_failure.get(encounter_id, 0) < _KSOAP_RETRY_AFTER_S:
+                return
+
+            lines = []
+            for t in enc.get("turns_parsed") or []:
+                text = str(t.get("text", "")).strip()
+                if text:
+                    speaker = t.get("role_display") or t.get("speaker_id") or t.get("speaker") or "Người nói"
+                    lines.append(f"{speaker}: {text}")
+
+            summary = await llm_service.generate_ksoap_summary("\n".join(lines), form_data)
+            if not summary:
+                _ksoap_last_failure[encounter_id] = time.time()
+                return
+
+            # Đọc lại form_data mới nhất trước khi ghi để không đè mất chỉnh sửa diễn ra trong lúc chờ LLM
+            latest = get_encounter_by_id(encounter_id)
+            latest_form = _parse_encounter_form_data(latest) if latest else form_data
+            latest_form[KSOAP_KEY] = summary
+            update_encounter_form_data(encounter_id=encounter_id, form_data=latest_form)
+            _ksoap_last_failure.pop(encounter_id, None)
+        except Exception as exc:
+            _ksoap_last_failure[encounter_id] = time.time()
+            logger.warning(f"[K-SOAP] Không sinh được trang tổng hợp cho {encounter_id}: {exc}")
 
 
 class DraftEncounterRequest(BaseModel):
@@ -158,9 +222,16 @@ async def save_draft(req: DraftEncounterRequest):
 
 
 @router.post("/{encounter_id}/finalize", summary="Bác sĩ Ký số & Khóa sổ ca khám EMR")
-async def finalize_exam(encounter_id: str, req: FinalizeEncounterRequest):
+async def finalize_exam(encounter_id: str, req: FinalizeEncounterRequest, background_tasks: BackgroundTasks):
     """Bác sĩ ký số hoàn tất ca khám, cập nhật hồ sơ bệnh nhân và giải phóng hàng đợi."""
     try:
+        # Bản nháp đã lưu lời thoại → giữ lại K-SOAP cũ (nếu có) vì form_data từ giao diện không mang theo khóa này
+        if isinstance(req.form_data, dict) and KSOAP_KEY not in req.form_data:
+            existing = get_encounter_by_id(encounter_id)
+            old_summary = _parse_encounter_form_data(existing).get(KSOAP_KEY) if existing else None
+            if old_summary:
+                req.form_data[KSOAP_KEY] = old_summary
+
         res = finalize_encounter(
             encounter_id=encounter_id,
             doctor_name=req.doctor_name or "BS. Nguyễn Minh Tuấn",
@@ -176,6 +247,9 @@ async def finalize_exam(encounter_id: str, req: FinalizeEncounterRequest):
             patient_name=req.patient_name,
             is_new_patient=bool(req.is_new_patient)
         )
+        # Ca khám đã kết thúc → sinh trang tổng hợp K-SOAP một lần, chạy nền để không làm chậm thao tác ký số
+        final_id = (res or {}).get("id") or encounter_id
+        background_tasks.add_task(ensure_ksoap_summary, final_id)
         return {
             "status": "success",
             "message": f"Đã ký số và lưu vĩnh viễn ca khám {encounter_id} vào EMR.",
@@ -267,10 +341,15 @@ async def preview_encounter_html(encounter_id: str):
 
 @router.get("/{encounter_id}/pdf", summary="Xuất và Tải File PDF 19 Trang của ca khám")
 async def download_encounter_pdf(encounter_id: str):
-    """Sinh và trả về file PDF 19 Trang chuẩn y khoa cho ca khám từ CSDL."""
+    """Sinh và trả về file PDF chuẩn y khoa cho ca khám từ CSDL (kèm Trang 2 tổng hợp K-SOAP nếu ca đã ký số)."""
     enc = get_encounter_by_id(encounter_id)
     if not enc:
         raise HTTPException(status_code=404, detail=f"Không tìm thấy ca khám: {encounter_id}")
+
+    # Ca đã ký số mà chưa có trang K-SOAP (tác vụ nền chưa xong / ca cũ) → chờ sinh xong rồi mới xuất
+    if enc.get("status") == "signed" and not PdfExportService.extract_ksoap(_parse_encounter_form_data(enc)):
+        await ensure_ksoap_summary(encounter_id)
+        enc = get_encounter_by_id(encounter_id) or enc
 
     form_data = enc.get("form_data_parsed")
     if not form_data and isinstance(enc.get("form_data"), str):

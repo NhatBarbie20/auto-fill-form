@@ -1005,10 +1005,19 @@ def update_encounter_form_data(
     """Cập nhật dữ liệu form_data và thông tin lâm sàng của ca khám đã lưu trong EMR."""
     with get_db_connection() as conn:
         now_iso = datetime.now().isoformat()
-        enc = conn.execute("SELECT id, patient_id, diagnosis, icd10, vitals, medications FROM encounters WHERE id = ?;", (encounter_id,)).fetchone()
+        enc = conn.execute("SELECT id, patient_id, diagnosis, icd10, vitals, medications, form_data FROM encounters WHERE id = ?;", (encounter_id,)).fetchone()
         if not enc:
             raise ValueError(f"Không tìm thấy ca khám: {encounter_id}")
-        
+
+        # Trang tổng hợp K-SOAP được sinh ở backend, giao diện chỉnh sửa form không gửi lại khóa này → giữ nguyên bản đã lưu
+        if isinstance(form_data, dict) and "ksoap_summary" not in form_data:
+            try:
+                old_summary = (json.loads(enc[6] or "{}") or {}).get("ksoap_summary")
+            except Exception:
+                old_summary = None
+            if old_summary:
+                form_data = {**form_data, "ksoap_summary": old_summary}
+
         target_pid = enc[1]
         form_json = json.dumps(form_data, ensure_ascii=False) if form_data is not None else "{}"
 

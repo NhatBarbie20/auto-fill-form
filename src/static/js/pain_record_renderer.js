@@ -2567,6 +2567,8 @@ class PainRecordRenderer {
   }
 
   clearAllFormData(skipToast = false) {
+    // Xóa trắng biểu mẫu của ca đang khám → bỏ luôn trang tổng hợp K-SOAP cũ
+    if (this === window.painRecordApp && window.KsoapPanel) window.KsoapPanel.clear();
     document.querySelectorAll('#formContentArea input[type="text"], #formContentArea input[type="number"], #formContentArea input[type="date"], #formContentArea input[type="time"], #formContentArea input[type="email"], #formContentArea textarea').forEach(el => {
       el.value = '';
     });

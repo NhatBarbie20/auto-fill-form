@@ -339,6 +339,11 @@ function appendLiveTurnBubble(turn) {
     markSessionDirty();
   }
 
+  // Giữ lại lời thoại của phiên ghi âm trực tiếp (dùng cho trang tổng hợp K-SOAP)
+  if (turn && turn.text) {
+    (window.currentLiveTranscriptTurns = window.currentLiveTranscriptTurns || []).push(turn);
+  }
+
   const transcriptArea = document.getElementById('transcriptArea');
   if (!transcriptArea) return;
 
@@ -500,6 +505,8 @@ function connectDoctorLiveWebSocket() {
         if (ind) ind.style.display = 'none';
         hideFloatingFillingStatus('Đã điền xong toàn bộ thông tin!');
         setLiveStatus('Đã hoàn tất phiên khám', 'bg-primary');
+        // Ca ghi âm trực tiếp đã kết thúc → viết trang tổng hợp K-SOAP một lần (nếu chưa có)
+        if (window.KsoapPanel) window.KsoapPanel.generate({ onlyIfMissing: true });
         if (data.audio_duration) {
           showToast(`Đã lưu tệp ghi âm ca khám (${data.audio_duration})`);
         }
@@ -828,6 +835,8 @@ async function processStandardPipeline(file) {
       const roleData = await roleRes.json();
       labeledTurns = roleData.labeled_turns || rawTurns;
     }
+    // Giữ lại lời thoại để gửi kèm khi ký số (dùng sinh trang tổng hợp K-SOAP trong PDF)
+    window.currentUploadedTranscriptTurns = labeledTurns;
 
     // Render hoàn chỉnh các bong bóng chat trong Studio theo Bác sĩ / Bệnh nhân
     if (transcriptArea) {
@@ -910,6 +919,12 @@ async function processStandardPipeline(file) {
       } else {
         hideFloatingFillingStatus('Đã phân tích xong cuộc trò chuyện!');
         showToast('Đã phân tích xong cuộc trò chuyện.');
+      }
+
+      // STEP 3b: Sinh trang tổng hợp K-SOAP (Trang 2 của màn Nhập liệu / bản in A4) — một lần cho mỗi file audio
+      window.currentKsoapSummary = null;
+      if (window.KsoapPanel) {
+        await window.KsoapPanel.generate({ turns: labeledTurns });
       }
     } else {
       const errorBody = await extractRes.text();

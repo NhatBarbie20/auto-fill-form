@@ -29,6 +29,10 @@ function markSessionDirty() {
  */
 function resetConsultationStudio() {
   console.log('[DoctorExam] Thực hiện Reset dọn sạch Studio ca khám');
+  window.currentKsoapSummary = null;
+  window.currentUploadedTranscriptTurns = null;
+  window.currentLiveTranscriptTurns = null;
+  if (window.KsoapPanel) window.KsoapPanel.clear();
 
   // 1. Dọn dẹp tài nguyên âm thanh & ngắt WebSocket
   if (typeof cleanupAllAudioAndWs === 'function') {
@@ -416,6 +420,8 @@ async function renderLiveA4Preview() {
 
   try {
     const formData = typeof painRecordApp !== 'undefined' ? painRecordApp.collectCurrentFormData() : {};
+    // Trang 2 — tổng hợp K-SOAP của ca đang khám (nếu đã sinh)
+    if (window.currentKsoapSummary) formData.ksoap_summary = window.currentKsoapSummary;
 
     const response = await fetch('/api/pain-record/preview-html', {
       method: 'POST',

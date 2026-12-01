@@ -585,9 +585,327 @@ LƯU Ý QUAN TRỌNG: CHỈ TRẢ VỀ DUY NHẤT MỘT CHUỖI JSON HỢP LỆ,
 
 
 
+KSOAP_SYSTEM_PROMPT = """Bạn là bác sĩ chuyên khoa Đau, viết TRANG TỔNG HỢP ca khám theo định dạng K-SOAP
+(Keyword + Subjective + Objective + Assessment + Plan — theo Li et al., "Improving Clinical Note Generation from Complex
+Doctor-Patient Conversation", arXiv 2408.14568), có phân rõ trục thời gian QUÁ KHỨ → HIỆN TẠI → TƯƠNG LAI.
+
+DỮ LIỆU ĐẦU VÀO:
+  1. NGÀY HÔM NAY.
+  2. HỘI THOẠI giữa bác sĩ và bệnh nhân (kết quả nhận dạng giọng nói, có thể sai chính tả / nghe nhầm / gán nhầm người nói). Có thể trống.
+  3. CÁC TRƯỜNG BỆNH ÁN ĐÃ ĐIỀN (đã được bác sĩ rà soát). Khi hội thoại và bệnh án mâu thuẫn, ƯU TIÊN bệnh án.
+     Khi không có hội thoại, chỉ dùng bệnh án.
+
+LÀM THEO HAI BƯỚC:
+  Bước 1 — TỪ KHÓA (K): liệt kê mọi TRIỆU CHỨNG và BỆNH / CHẨN ĐOÁN được nhắc tới, gắn mỗi mục vào đúng MỘT nhãn:
+    • "present" — bệnh nhân ĐANG có tại buổi khám hôm nay.
+    • "absent"  — bệnh nhân hoặc bác sĩ PHỦ NHẬN rõ ràng ("không thành cơn", "không có gì kích thích", "không dị ứng").
+    • "past"    — ĐÃ TỪNG có / đã xử lý xong trước đây (bệnh cũ, phẫu thuật cũ, chẩn đoán cũ của nơi khác).
+    • "family"  — tiền sử GIA ĐÌNH.
+    • "unknown" — CHƯA RÕ, đang nghi ngờ, cần làm thêm test / thăm dò mới khẳng định được.
+    Mỗi từ khóa là một cụm NGẮN (tối đa 7 từ), không viết thành câu, không lặp lại giữa các nhãn. Mỗi nhãn tối đa 8 mục, mục quan trọng đứng trước.
+    Chỉ đưa triệu chứng và bệnh vào từ khóa; tên thuốc, phương pháp điều trị, tên bác sĩ, tên bệnh viện KHÔNG phải từ khóa.
+    Từ khóa "absent" chỉ ghi TÊN triệu chứng / bệnh, không thêm chữ "không" ("đau thành cơn", "yếu tố kích thích" — KHÔNG viết "không có yếu tố kích thích").
+    Chẩn đoán mà bác sĩ hôm nay mới HƯỚNG TỚI và còn phải làm test để khẳng định → "unknown", không phải "present".
+  Bước 2 — SOAP: viết các mục S, O, A, P DỰA TRÊN danh sách từ khóa ở Bước 1 (mọi từ khóa "present" và "past" phải được giải thích ở S hoặc A).
+
+NỘI DUNG TỪNG MỤC:
+  S — CHỦ QUAN (lời kể của bệnh nhân), chia theo thời gian:
+    • chief_complaint: lý do đến khám, 1 câu.
+    • timeline: [QUÁ KHỨ] dòng thời gian bệnh sử, sắp xếp TĂNG DẦN theo thời gian, mỗi mốc một dòng {"when", "event"}.
+      Gồm: khởi phát, các lần đi khám, chẩn đoán từng được đưa ra, phẫu thuật / thủ thuật, các đợt điều trị và kết quả, sự kiện làm đau tăng.
+      "when" là mốc như lời kể ("Thời trẻ", "2016", "Năm 2025", "Khoảng 2 tuần trước"). Tối đa 8 mốc, gộp các mốc phụ nếu nhiều hơn.
+    • past_history: [QUÁ KHỨ] tiền sử khác: bệnh nền / bệnh mạn tính, dị ứng, phẫu thuật không liên quan cơn đau, tiền sử gia đình.
+    • current_status: [HIỆN TẠI] mô tả cơn đau hôm nay: vị trí, hướng lan, tính chất, liên tục hay thành cơn, yếu tố tăng / giảm.
+    • current_medications: [HIỆN TẠI] thuốc đang dùng; nếu đã ngừng thì ghi rõ "Hiện không dùng thuốc".
+    • life_impact: [HIỆN TẠI] ảnh hưởng tới giấc ngủ, công việc, tâm trạng, sinh hoạt.
+  O — KHÁCH QUAN [HIỆN TẠI]:
+    • objective: kết quả thăm khám, thang điểm đã đo (VAS, DN4, Beck...), cận lâm sàng / hồ sơ bệnh nhân mang theo.
+      Nếu không có dữ kiện khách quan nào → ghi đúng câu: "Chưa ghi nhận dữ kiện thăm khám khách quan trong buổi khám."
+  A — ĐÁNH GIÁ [HIỆN TẠI]:
+    • diagnosis: chẩn đoán / hướng chẩn đoán của BÁC SĨ ĐANG KHÁM hôm nay.
+    • reasoning: căn cứ lâm sàng dẫn tới nhận định đó (1-3 câu).
+    • ruled_out: chẩn đoán đã bị loại trừ hoặc chẩn đoán CŨ của nơi khác mà bác sĩ hiện tại không đồng ý, kèm lý do ngắn.
+  P — KẾ HOẠCH [TƯƠNG LAI]:
+    • plan: các bước SẼ làm, theo đúng thứ tự thực hiện, mỗi bước {"step", "condition"}; "condition" là điều kiện để làm bước đó
+      ("Nếu tiêm test giảm đau"), để "" nếu không có điều kiện. Gồm cả chuyển khám, thủ thuật được chỉ định, tỷ lệ thành công / nguy cơ đã tư vấn,
+      lịch hẹn tái khám, việc bệnh nhân đồng ý hay từ chối. Tối đa 6 bước.
+
+QUY TẮC BẮT BUỘC:
+  1. PHÂN BIỆT THỜI GIAN: sự việc đã xảy ra → timeline / past_history / từ khóa "past". Tình trạng hôm nay → current_* / O / A.
+     Việc sẽ làm → plan. Chẩn đoán CŨ của cơ sở khác KHÔNG được đưa vào "diagnosis"; nếu bác sĩ hiện tại bác bỏ thì đưa vào "ruled_out".
+     Thuốc đã ngừng KHÔNG đưa vào current_medications như thuốc đang dùng. Thủ thuật mới chỉ định KHÔNG viết như đã làm.
+  2. KHÔNG BỊA: chỉ viết điều có trong hội thoại hoặc bệnh án. Không tự cho điểm số, không tự đặt tên thuốc / liều, không tự suy ra kết quả khám.
+     Mục nào không có thông tin thì để chuỗi rỗng "" hoặc mảng rỗng [].
+     KHÔNG viết phủ định mặc định: chỉ ghi "không dị ứng", "không có bệnh nền", "không có tiền sử gia đình"... khi hội thoại / bệnh án thực sự nói vậy.
+  3. ĐỦ 5 MỤC: "keywords", "subjective", "objective", "assessment", "plan" là 5 khóa NGANG HÀNG ở cấp cao nhất của JSON — không lồng
+     "objective" vào trong "subjective", không bỏ sót "assessment" và "plan" khi bác sĩ có nêu nhận định / hướng xử trí.
+  4. NGẮN GỌN để vừa MỘT trang A4: mỗi trường văn bản tối đa 3 câu (riêng chief_complaint 1 câu), văn phong bệnh án, không lặp ý giữa các mục.
+  5. LỖI NHẬN DẠNG GIỌNG NÓI: sửa thuật ngữ y khoa nghe nhầm hiển nhiên. Mốc năm mâu thuẫn với trình tự câu chuyện thì ghi theo mốc hợp lý
+     và thêm "(?)" ngay sau. Tên riêng không chắc thì giữ nguyên như nghe được.
+  6. LỜI NÓI VỀ CÁI CHẾT: nếu bệnh nhân nói không muốn sống / muốn chết cho hết đau, PHẢI ghi lại trong life_impact và thêm một từ khóa "present",
+     nhưng ghi ĐÚNG THEO LỜI bệnh nhân (ví dụ life_impact: 'Người bệnh nói "không thích sống nữa, chết cho nó thoát"'; từ khóa: "nói không muốn sống").
+     KHÔNG tự nâng thành thuật ngữ nặng hơn lời kể như "ý nghĩ tự sát", "ý định tự tử", "tự hại", "trầm cảm" — chỉ dùng các từ đó khi chính bệnh nhân
+     hoặc bác sĩ nói ra, hoặc bệnh nhân kể có kế hoạch / hành vi cụ thể. KHÔNG đưa nội dung này vào "reasoning" nếu bác sĩ không nhận định về nó.
+  7. Viết bằng tiếng Việt. Ngày tháng dạng DD/MM/YYYY khi biết đủ; chỉ biết năm thì ghi năm.
+
+CHỈ TRẢ VỀ MỘT JSON HỢP LỆ đúng cấu trúc sau, không kèm bất kỳ chữ nào khác:
+{
+  "keywords": { "present": [], "absent": [], "past": [], "family": [], "unknown": [] },
+  "subjective": {
+    "chief_complaint": "",
+    "timeline": [ { "when": "", "event": "" } ],
+    "past_history": "",
+    "current_status": "",
+    "current_medications": "",
+    "life_impact": ""
+  },
+  "objective": "",
+  "assessment": { "diagnosis": "", "reasoning": "", "ruled_out": "" },
+  "plan": [ { "step": "", "condition": "" } ]
+}"""
+
+
 class PainRecordLLMService:
     def __init__(self):
         pass
+
+    # =========================================================================
+    # TRANG TỔNG HỢP K-SOAP (sinh MỘT LẦN khi kết thúc ca khám)
+    # =========================================================================
+    def _default_provider_chain(self) -> List[tuple]:
+        """Chuỗi provider mặc định (cùng thứ tự ưu tiên với extract_and_chat)."""
+        openrouter_key = (os.getenv("OPEN_ROUTER") or os.getenv("OPENROUTER_API_KEY", "")).strip()
+        thinklabs_key = os.getenv("THINKLABS_API_KEY", "").strip()
+        google_key = os.getenv("GOOGLE_API_KEY", "").strip()
+        groq_key = os.getenv("GROQ_API_KEY", "").strip()
+        openai_key = os.getenv("OPENAI_API_KEY", "").strip()
+
+        chain: List[tuple] = []
+        if len(openrouter_key) > 10:
+            chain += [("openrouter_gemini_2.5", openrouter_key), ("openrouter_deepseek", openrouter_key), ("openrouter_gemini_3.8", openrouter_key)]
+        if len(google_key) > 10:
+            chain.append(("google", google_key))
+        if len(thinklabs_key) > 10:
+            chain.append(("thinklabs", thinklabs_key))
+        if len(groq_key) > 10:
+            chain.append(("groq", groq_key))
+        if len(openai_key) > 10 and not openai_key.startswith("sk-..."):
+            chain.append(("openai", openai_key))
+        return chain
+
+    async def _chat_json(self, provider: str, api_key: str, system_prompt: str, user_prompt: str, timeout: float = 90.0) -> Dict[str, Any]:
+        """Gọi một provider với system/user prompt bất kỳ và trả về JSON object đã parse."""
+        openrouter_models = {
+            "openrouter_gemini_2.5": "google/gemini-2.5-flash",
+            "openrouter_deepseek": "deepseek/deepseek-chat",
+            "openrouter_gemini_3.8": "google/gemini-3.8-flash",
+        }
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            if provider == "google":
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+                payload = {
+                    "contents": [{"parts": [{"text": system_prompt + "\n\n" + user_prompt}]}],
+                    "generationConfig": {"response_mime_type": "application/json", "temperature": 0.1},
+                }
+                response = await client.post(url, headers={"Content-Type": "application/json"}, json=payload)
+                if response.status_code != 200:
+                    raise RuntimeError(f"Google Gemini HTTP {response.status_code}: {response.text[:200]}")
+                raw_text = response.json()["candidates"][0]["content"]["parts"][0]["text"]
+            else:
+                headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+                messages = [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}]
+                payload: Dict[str, Any] = {"messages": messages, "temperature": 0.1, "response_format": {"type": "json_object"}}
+                if provider in openrouter_models:
+                    url = "https://openrouter.ai/api/v1/chat/completions"
+                    payload["model"] = openrouter_models[provider]
+                    headers["HTTP-Referer"] = "http://localhost:8005"
+                    headers["X-Title"] = "Auto Fill Form Clinical AI"
+                elif provider == "groq":
+                    url = "https://api.groq.com/openai/v1/chat/completions"
+                    payload["model"] = "qwen/qwen3.6-27b"
+                elif provider == "openai":
+                    url = "https://api.openai.com/v1/chat/completions"
+                    payload["model"] = "gpt-4o-mini"
+                elif provider == "thinklabs":
+                    base_url = os.getenv("THINKLABS_API_BASE_URL", "https://llm-gateway-ih2.thinklabs.com.vn/v1").rstrip("/")
+                    url = f"{base_url}/chat/completions"
+                    payload = {
+                        "model": os.getenv("THINKLABS_MODEL_NAME", "gemma-4-26b-a4b-it-4bit-MLX-VLM"),
+                        "messages": [{"role": "user", "content": f"{system_prompt}\n\n{user_prompt}"}],
+                        "temperature": 0.1,
+                        "max_tokens": 3500,
+                    }
+                else:
+                    raise RuntimeError(f"Provider không hỗ trợ: {provider}")
+                response = await client.post(url, headers=headers, json=payload)
+                if response.status_code != 200:
+                    raise RuntimeError(f"{provider} HTTP {response.status_code}: {response.text[:200]}")
+                body = response.json()
+                if "error" in body:
+                    raise RuntimeError(f"{provider} API Error: {body['error']}")
+                raw_text = body["choices"][0]["message"]["content"]
+
+        cleaned = re.sub(r"^```(?:json)?\s*", "", (raw_text or "").strip(), flags=re.IGNORECASE)
+        cleaned = re.sub(r"\s*```$", "", cleaned).strip()
+        match = re.search(r"\{.*\}", cleaned, re.DOTALL)
+        if not match:
+            raise RuntimeError(f"{provider} không trả về JSON")
+        parsed = json.loads(re.sub(r",\s*([\}\]])", r"\1", match.group(0)))
+        if not isinstance(parsed, dict):
+            raise RuntimeError(f"{provider} trả về JSON không phải object")
+        return parsed
+
+    @staticmethod
+    def _normalize_ksoap(raw: Dict[str, Any]) -> Dict[str, Any]:
+        """Ép kết quả LLM về đúng cấu trúc K-SOAP (thiếu khóa → rỗng, sai kiểu → chuyển về chuỗi)."""
+        def _s(v: Any) -> str:
+            if v is None:
+                return ""
+            if isinstance(v, (list, tuple)):
+                return "; ".join(_s(x) for x in v if _s(x))
+            if isinstance(v, dict):
+                return "; ".join(f"{k}: {_s(x)}" for k, x in v.items() if _s(x))
+            return str(v).strip()
+
+        def _d(v: Any) -> Dict[str, Any]:
+            return v if isinstance(v, dict) else {}
+
+        def _l(v: Any) -> list:
+            return v if isinstance(v, list) else ([v] if v else [])
+
+        # Model đôi khi bọc cả note trong một khóa ("soap", "note"...) hoặc lồng O/A/P vào trong S → tìm khóa ở mọi tầng nông
+        raw = {str(k).lower(): v for k, v in raw.items()}
+        if "subjective" not in raw and "keywords" not in raw:
+            for v in list(raw.values()):
+                if isinstance(v, dict) and ("subjective" in v or "keywords" in v):
+                    raw = {str(k).lower(): x for k, x in v.items()}
+                    break
+
+        def _find(key: str) -> Any:
+            if raw.get(key) not in (None, "", [], {}):
+                return raw.get(key)
+            for v in raw.values():
+                if isinstance(v, dict) and v.get(key) not in (None, "", [], {}):
+                    return v.get(key)
+            return None
+
+        kw = _d(_find("keywords"))
+        subj = _d(_find("subjective"))
+        assess = _find("assessment")
+        assess_d = _d(assess) if isinstance(assess, dict) else {"diagnosis": _s(assess)}
+        raw = {**raw, "objective": _find("objective"), "plan": _find("plan")}
+
+        timeline = []
+        for item in _l(subj.get("timeline")):
+            if isinstance(item, dict):
+                when, event = _s(item.get("when")), _s(item.get("event"))
+            else:
+                when, event = "", _s(item)
+            if event:
+                timeline.append({"when": when, "event": event})
+
+        plan = []
+        for item in _l(raw.get("plan")):
+            if isinstance(item, dict):
+                step, cond = _s(item.get("step")), _s(item.get("condition"))
+            else:
+                step, cond = _s(item), ""
+            if step:
+                plan.append({"step": step, "condition": cond})
+
+        return {
+            "keywords": {k: [s for s in (_s(x) for x in _l(kw.get(k))) if s][:8] for k in ("present", "absent", "past", "family", "unknown")},
+            "subjective": {
+                "chief_complaint": _s(subj.get("chief_complaint")),
+                "timeline": timeline[:8],
+                "past_history": _s(subj.get("past_history")),
+                "current_status": _s(subj.get("current_status")),
+                "current_medications": _s(subj.get("current_medications")),
+                "life_impact": _s(subj.get("life_impact")),
+            },
+            "objective": _s(raw.get("objective")),
+            "assessment": {
+                "diagnosis": _s(assess_d.get("diagnosis")),
+                "reasoning": _s(assess_d.get("reasoning")),
+                "ruled_out": _s(assess_d.get("ruled_out")),
+            },
+            "plan": plan[:6],
+        }
+
+    async def generate_ksoap_summary(self, transcript: str = "", form_data: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
+        """
+        Sinh trang tổng hợp K-SOAP từ hội thoại + các trường bệnh án đã điền.
+        Trả về dict K-SOAP đã chuẩn hóa, hoặc None nếu không đủ dữ liệu / mọi provider đều lỗi.
+        """
+        from datetime import datetime
+
+        # Chỉ gửi các trường có giá trị thật, bỏ tiền tố inp_/chk_ và các khóa nội bộ
+        # Giao diện gửi mỗi trường dưới nhiều khóa (inp_x, chk_x, x) và tự chèn điểm mặc định (VAS 8/9/4, tổng điểm 0)
+        # khi ô còn trống → chỉ tin giá trị gốc từ ô nhập (khóa có tiền tố), bỏ khóa bí danh và điểm số bằng 0.
+        data = form_data or {}
+        alias_keys = {"vas_score", "vas_now", "vas_strongest_4weeks", "vas_average_4weeks"}
+        score_key = re.compile(r"^(vas_|p6_|beck_|dn4_score$|pain_scale)|_score$|_(min|max)$")
+        from_ui = any(str(k).startswith("inp_") for k in data)
+        ui_vas_defaults = {"vas_current": "8", "vas_max": "9", "vas_min": "4"}
+        fields: Dict[str, Any] = {}
+        for key, val in data.items():
+            key = str(key)
+            raw_key = re.sub(r"^(inp_|chk_)", "", key)
+            if raw_key in alias_keys or raw_key == "ksoap_summary":
+                continue
+            if key == raw_key and (f"inp_{raw_key}" in data or f"chk_{raw_key}" in data):
+                continue  # đã có bản gốc mang tiền tố
+            # Form trên giao diện khởi tạo sẵn VAS = 8 / 9 / 4 khi chưa ai chấm điểm → không coi đó là điểm thật
+            if from_ui and str(val).strip() == ui_vas_defaults.get(raw_key):
+                continue
+            if val in (None, "", False, [], {}) or isinstance(val, (dict, list)):
+                continue
+            if isinstance(val, str) and not val.strip():
+                continue
+            if score_key.search(raw_key) and str(val).strip() in ("0", "0.0"):
+                continue
+            # Trang 4 có cả ô chữ và ô tích cùng tên → ưu tiên nội dung chữ
+            if isinstance(val, bool) and isinstance(fields.get(raw_key), str):
+                continue
+            fields[raw_key] = val
+
+        transcript = (transcript or "").strip()
+        if not transcript and len(fields) < 5:
+            return None
+
+        user_prompt = (
+            f"NGÀY HÔM NAY: {datetime.now().strftime('%d/%m/%Y')}\n\n"
+            f"HỘI THOẠI:\n\"\"\"\n{transcript or '(không có bản ghi hội thoại)'}\n\"\"\"\n\n"
+            f"CÁC TRƯỜNG BỆNH ÁN ĐÃ ĐIỀN (field_id: giá trị; true = ô được tích):\n"
+            f"{json.dumps(fields, ensure_ascii=False, indent=1)}\n\n"
+            "Hãy viết trang tổng hợp K-SOAP theo đúng cấu trúc JSON đã quy định."
+        )
+
+        for prov_name, prov_key in self._default_provider_chain():
+            try:
+                summary = None
+                # Model thỉnh thoảng trả thiếu hẳn phần A/P → thử lại một lần trước khi chấp nhận bản thiếu
+                for attempt in range(2):
+                    raw = await self._chat_json(prov_name, prov_key, KSOAP_SYSTEM_PROMPT, user_prompt)
+                    summary = self._normalize_ksoap(raw)
+                    if summary["assessment"]["diagnosis"] or summary["plan"]:
+                        break
+                    logger.warning(f"[K-SOAP] {prov_name} trả thiếu mục Đánh giá/Kế hoạch (lần {attempt + 1}).")
+                has_content = (
+                    any(summary["keywords"].values())
+                    or summary["subjective"]["chief_complaint"]
+                    or summary["assessment"]["diagnosis"]
+                    or summary["plan"]
+                )
+                if not has_content:
+                    raise RuntimeError("K-SOAP rỗng")
+                summary["generated_at"] = datetime.now().isoformat(timespec="seconds")
+                summary["provider"] = prov_name
+                print(f"[MediAI LLM] 📝 Đã sinh trang tổng hợp K-SOAP (provider: {prov_name}).", flush=True)
+                return summary
+            except Exception as exc:
+                logger.warning(f"[K-SOAP] {prov_name} thất bại ({exc}), thử provider tiếp theo...")
+        return None
 
     def check_all_providers(self) -> Dict[str, Dict[str, Any]]:
         """Check status of all LLM providers configured in the system."""
