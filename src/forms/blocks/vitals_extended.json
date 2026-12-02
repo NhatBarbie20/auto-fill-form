@@ -1,0 +1,21 @@
+{
+  "$schema": "MediAIFormBlock/v2",
+  "block_id": "vitals_extended",
+  "title_vi": "Chiều cao & BMI",
+  "fields": [
+    {
+      "ref": "vitals.height",
+      "target_key": "benhAn.khamBenh.sinhHieu.chieuCao",
+      "page": 2,
+      "priority": 2,
+      "section": "sinhHieu"
+    },
+    {
+      "ref": "vitals.bmi",
+      "target_key": "benhAn.khamBenh.sinhHieu.bmi",
+      "page": 2,
+      "priority": 2,
+      "section": "sinhHieu"
+    }
+  ]
+}

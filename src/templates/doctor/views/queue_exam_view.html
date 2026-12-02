@@ -233,7 +233,7 @@
                   <span class="w-2 h-2 rounded-full bg-primary" id="micStatusDot"></span>
                   <span id="micStatusLabel">Micro: Sẵn sàng</span>
                 </div>
-                <button onclick="painRecordApp.sendClinicalChat()" class="px-3 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-container shadow-xs flex items-center gap-1 transition-all">
+                <button onclick="(getActiveFormController() || painRecordApp).sendClinicalChat()" class="px-3 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-container shadow-xs flex items-center gap-1 transition-all">
                   <span>Gửi AI</span>
                   <span class="material-symbols-outlined text-xs" data-icon="send">send</span>
                 </button>
@@ -258,7 +258,7 @@
                   <span class="material-symbols-outlined text-sm text-primary">format_list_numbered</span>
                   <span>Mục lục</span>
                 </div>
-                <button onclick="painRecordApp.toggleTOC()" class="p-1 rounded-md hover:bg-surface-container-high text-on-surface-variant hover:text-primary transition-colors" title="Thu gọn mục lục">
+                <button onclick="(getActiveFormController() || painRecordApp).toggleTOC()" class="p-1 rounded-md hover:bg-surface-container-high text-on-surface-variant hover:text-primary transition-colors" title="Thu gọn mục lục">
                   <span class="material-symbols-outlined text-base">keyboard_double_arrow_left</span>
                 </button>
               </div>
@@ -267,7 +267,7 @@
               <div class="p-2 border-b border-outline-variant/60 shrink-0 bg-surface-container-lowest">
                 <div class="relative">
                   <span class="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-outline text-xs">search</span>
-                  <input type="text" id="tocSearchInput" oninput="painRecordApp.filterTOC(this.value)" placeholder="Tìm trang, đề mục..." class="w-full pl-6 pr-2 py-1 bg-surface-container rounded-md border border-outline-variant text-[11px] placeholder:text-outline focus:ring-1 focus:ring-primary focus:border-primary"/>
+                  <input type="text" id="tocSearchInput" oninput="(getActiveFormController() || painRecordApp).filterTOC(this.value)" placeholder="Tìm trang, đề mục..." class="w-full pl-6 pr-2 py-1 bg-surface-container rounded-md border border-outline-variant text-[11px] placeholder:text-outline focus:ring-1 focus:ring-primary focus:border-primary"/>
                 </div>
               </div>
 
@@ -296,12 +296,20 @@
 
               <!-- Form TopBar with Mode Toggle & Quick Actions -->
               <div class="bg-surface-container-lowest px-3 sm:px-4 py-2 border-b border-outline-variant flex flex-wrap justify-between items-center gap-2 shrink-0 shadow-2xs z-10">
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
                   <!-- Open TOC Button if collapsed -->
-                  <button id="btnOpenTOC" onclick="painRecordApp.toggleTOC()" style="display: none;" class="px-2.5 py-1 rounded-lg bg-surface-container hover:bg-surface-container-high text-primary text-xs font-bold flex items-center gap-1 transition-colors shadow-2xs">
+                  <button id="btnOpenTOC" onclick="(getActiveFormController() || painRecordApp).toggleTOC()" style="display: none;" class="px-2.5 py-1 rounded-lg bg-surface-container hover:bg-surface-container-high text-primary text-xs font-bold flex items-center gap-1 transition-colors shadow-2xs">
                     <span class="material-symbols-outlined text-sm">menu_open</span>
                     <span>Hiện mục lục</span>
                   </button>
+
+                  <!-- Multi-Form Selector (30+ Mẫu Bệnh Án) -->
+                  <div class="flex items-center gap-1.5">
+                    <span class="material-symbols-outlined text-primary text-sm" title="Chọn mẫu bệnh án">assignment</span>
+                    <select id="examFormSelector" onchange="switchActiveForm(this.value)" class="bg-surface-container-lowest border border-outline-variant rounded-lg text-[11px] font-bold text-on-surface py-1 pl-2 pr-7 max-w-[230px] focus:ring-1 focus:ring-primary focus:border-primary cursor-pointer" title="Chọn mẫu bệnh án (Prompt sẽ tự build theo mẫu)">
+                      <option value="30_benh_an_dau">30. Bệnh án Đau Toàn Diện (19 trang)</option>
+                    </select>
+                  </div>
                   
                   <!-- Mode Switcher (Nhập Liệu ↔ Bản In A4) -->
                   <div class="flex items-center bg-surface-container p-0.5 rounded-lg border border-outline-variant select-none">
@@ -338,10 +346,10 @@
                         </div>
                       </button>
                       <button onclick="printPDFDoc(); hideQuickExportDropdown();" class="w-full px-3 py-2 text-left text-xs text-on-surface hover:bg-surface-container flex items-center gap-2.5 transition-colors cursor-pointer">
-                        <span class="material-symbols-outlined text-primary text-base">print</span>
+                        <span class="material-symbols-outlined text-primary text-base">picture_as_pdf</span>
                         <div>
-                          <div class="font-bold text-on-surface">In, lưu PDF</div>
-                          <div class="text-[10px] text-outline">Khổ A4</div>
+                          <div class="font-bold text-on-surface">Xuất PDF (Server)</div>
+                          <div class="text-[10px] text-outline">Tạo PDF A4 trực tiếp</div>
                         </div>
                       </button>
                       <button onclick="downloadJSONDoc(); hideQuickExportDropdown();" class="w-full px-3 py-2 text-left text-xs text-on-surface hover:bg-surface-container flex items-center gap-2.5 transition-colors cursor-pointer">
@@ -354,7 +362,7 @@
                     </div>
                   </div>
 
-                  <button onclick="painRecordApp.resetForm()" class="px-2.5 py-1 rounded-lg border border-error text-error text-xs font-bold hover:bg-error-container transition-colors flex items-center gap-1" title="Xóa trắng biểu mẫu">
+                  <button onclick="(getActiveFormController() || painRecordApp).resetForm()" class="px-2.5 py-1 rounded-lg border border-error text-error text-xs font-bold hover:bg-error-container transition-colors flex items-center gap-1" title="Xóa trắng biểu mẫu">
                     <span class="material-symbols-outlined text-sm">delete_sweep</span>
                     <span>Xóa trắng</span>
                   </button>

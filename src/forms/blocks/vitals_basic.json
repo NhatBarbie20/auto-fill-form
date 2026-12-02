@@ -1,0 +1,45 @@
+{
+  "$schema": "MediAIFormBlock/v2",
+  "block_id": "vitals_basic",
+  "title_vi": "Dấu hiệu sinh tồn",
+  "fields": [
+    {
+      "ref": "vitals.pulse",
+      "target_key": "benhAn.khamBenh.sinhHieu.mach",
+      "page": 2,
+      "priority": 1,
+      "section": "sinhHieu"
+    },
+    {
+      "ref": "vitals.temperature",
+      "target_key": "benhAn.khamBenh.sinhHieu.nhietDo",
+      "page": 2,
+      "priority": 1,
+      "section": "sinhHieu"
+    },
+    {
+      "ref": "vitals.bp",
+      "target_key": "benhAn.khamBenh.sinhHieu.huyetAp",
+      "page": 2,
+      "priority": 1,
+      "section": "sinhHieu"
+    },
+    {
+      "ref": "vitals.respiratory_rate",
+      "target_key": "benhAn.khamBenh.sinhHieu.nhipTho",
+      "page": 2,
+      "priority": 1,
+      "section": "sinhHieu"
+    },
+    {
+      "ref": "vitals.weight",
+      "target_key": "benhAn.khamBenh.sinhHieu.canNang",
+      "page": 2,
+      "priority": 1,
+      "section": "sinhHieu"
+    }
+  ],
+  "block_rules": [
+    "Chỉ điền các chỉ số sinh hiệu được đọc rõ con số thực tế; không tự ước lượng."
+  ]
+}

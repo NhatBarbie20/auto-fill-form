@@ -1,0 +1,91 @@
+{
+  "$schema": "MediAIFormBlock/v2",
+  "block_id": "history_related_table",
+  "title_vi": "Đặc điểm liên quan bệnh (Dị ứng, Rượu bia, Thuốc lá...)",
+  "fields": [
+    {
+      "ref": "related.allergy_checked",
+      "target_key": "benhAn.hoiBenh.dacDiemLienQuan.diUng.checked",
+      "page": 2,
+      "priority": 1,
+      "section": "dacDiemLienQuan"
+    },
+    {
+      "ref": "related.allergy_duration",
+      "target_key": "benhAn.hoiBenh.dacDiemLienQuan.diUng.thoiGian",
+      "page": 2,
+      "priority": 2,
+      "section": "dacDiemLienQuan"
+    },
+    {
+      "ref": "related.drugs_checked",
+      "target_key": "benhAn.hoiBenh.dacDiemLienQuan.maTuy.checked",
+      "page": 2,
+      "priority": 3,
+      "section": "dacDiemLienQuan"
+    },
+    {
+      "ref": "related.drugs_duration",
+      "target_key": "benhAn.hoiBenh.dacDiemLienQuan.maTuy.thoiGian",
+      "page": 2,
+      "priority": 3,
+      "section": "dacDiemLienQuan"
+    },
+    {
+      "ref": "related.alcohol_checked",
+      "target_key": "benhAn.hoiBenh.dacDiemLienQuan.ruouBia.checked",
+      "page": 2,
+      "priority": 2,
+      "section": "dacDiemLienQuan"
+    },
+    {
+      "ref": "related.alcohol_duration",
+      "target_key": "benhAn.hoiBenh.dacDiemLienQuan.ruouBia.thoiGian",
+      "page": 2,
+      "priority": 3,
+      "section": "dacDiemLienQuan"
+    },
+    {
+      "ref": "related.tobacco_checked",
+      "target_key": "benhAn.hoiBenh.dacDiemLienQuan.thuocLa.checked",
+      "page": 2,
+      "priority": 2,
+      "section": "dacDiemLienQuan"
+    },
+    {
+      "ref": "related.tobacco_duration",
+      "target_key": "benhAn.hoiBenh.dacDiemLienQuan.thuocLa.thoiGian",
+      "page": 2,
+      "priority": 3,
+      "section": "dacDiemLienQuan"
+    },
+    {
+      "ref": "related.pipe_tobacco_checked",
+      "target_key": "benhAn.hoiBenh.dacDiemLienQuan.thuocLao.checked",
+      "page": 2,
+      "priority": 3,
+      "section": "dacDiemLienQuan"
+    },
+    {
+      "ref": "related.pipe_tobacco_duration",
+      "target_key": "benhAn.hoiBenh.dacDiemLienQuan.thuocLao.thoiGian",
+      "page": 2,
+      "priority": 3,
+      "section": "dacDiemLienQuan"
+    },
+    {
+      "ref": "related.other_checked",
+      "target_key": "benhAn.hoiBenh.dacDiemLienQuan.khac.checked",
+      "page": 2,
+      "priority": 3,
+      "section": "dacDiemLienQuan"
+    },
+    {
+      "ref": "related.other_duration",
+      "target_key": "benhAn.hoiBenh.dacDiemLienQuan.khac.thoiGian",
+      "page": 2,
+      "priority": 3,
+      "section": "dacDiemLienQuan"
+    }
+  ]
+}

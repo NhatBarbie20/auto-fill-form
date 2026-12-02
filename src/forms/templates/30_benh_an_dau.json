@@ -1,0 +1,126 @@
+{
+  "$schema": "MediAIFormTemplate/v2",
+  "form_id": "30_benh_an_dau",
+  "code": "30/BV1",
+  "official_code": "VM - BS - V1 - 012",
+  "title_vi": "BỆNH ÁN ĐAU TOÀN DIỆN",
+  "category": "Chuyên Khoa Điều Trị Đau (Pain Clinic)",
+  "layout_group": "pain_record_19p",
+  "render_engine": "pain_record_19p",
+  "data_shape": "flat",
+  "prompt_profile": {
+    "role_persona": "Trợ lý AI Y tế Chuyên gia phụ trách biểu mẫu BỆNH ÁN ĐAU TOÀN DIỆN",
+    "policies": [
+      "output_contract",
+      "temporal_axis",
+      "grounding_and_inference",
+      "asr_error_handling",
+      "pain_scales_strict_scoring"
+    ],
+    "extra_rules": [],
+    "few_shot_group": "pain_record_19p"
+  },
+  "blocks": [
+    {
+      "block_id": "pain_record/p1_p2_admin_history"
+    },
+    {
+      "block_id": "pain_record/p3_p4_pain_history_life"
+    },
+    {
+      "block_id": "pain_record/p5_p7_scales_course"
+    },
+    {
+      "block_id": "pain_record/p8_p11_dn4_budapest_beck"
+    },
+    {
+      "block_id": "pain_record/p12_p15_sensory_treatment_log"
+    },
+    {
+      "block_id": "pain_record/p16_p19_synthesis_plan_followup"
+    }
+  ],
+  "custom_fields": [],
+  "render_config": {
+    "headerVariant": "pain_record",
+    "adminVariant": "adult",
+    "managementVariant": "none",
+    "diagnosisVariant": "internal",
+    "dischargeVariant": "none",
+    "hasRelatedCharacteristicsTable": false,
+    "hasGrowthHistory": false,
+    "hasSurgicalBlock": false,
+    "hasTraditionalMedicine": false,
+    "totalPages": 19,
+    "documentCode": "VM - BS - V1 - 012",
+    "imageOrder": [
+      {
+        "page": 1,
+        "key": "logoPath",
+        "path": "images/logo.jpg",
+        "height": "1.2cm",
+        "title": "Logo Bệnh Viện Đa Khoa Quốc Tế Vinmec"
+      },
+      {
+        "page": 7,
+        "key": "painCourse1",
+        "path": "images/pain_course_1.png",
+        "height": "1.5cm",
+        "title": "Biểu đồ diễn tiến đau 1 (+0)"
+      },
+      {
+        "page": 7,
+        "key": "painCourse2",
+        "path": "images/pain_course_2.png",
+        "height": "1.5cm",
+        "title": "Biểu đồ diễn tiến đau 2 (-1)"
+      },
+      {
+        "page": 7,
+        "key": "painCourse3",
+        "path": "images/pain_course_3.png",
+        "height": "1.5cm",
+        "title": "Biểu đồ diễn tiến đau 3 (+1)"
+      },
+      {
+        "page": 7,
+        "key": "painCourse4",
+        "path": "images/pain_course_4.png",
+        "height": "1.5cm",
+        "title": "Biểu đồ diễn tiến đau 4 (+1)"
+      },
+      {
+        "page": 7,
+        "key": "bodyMapImage",
+        "path": "images/body_map_clean.png",
+        "height": "6.5cm",
+        "title": "Sơ đồ vị trí đau trên cơ thể (Body Pain Map)"
+      },
+      {
+        "page": 12,
+        "key": "anhToanThanTruocSau",
+        "path": "images/full_body_sensory_anterior_posterior.png",
+        "height": "17.5cm",
+        "title": "Sơ đồ cảm giác toàn thân (Mặt trước & Mặt sau)"
+      },
+      {
+        "page": 13,
+        "key": "anhToanThanNghieng",
+        "path": "images/full_body_sensory_lateral.png",
+        "height": "17.5cm",
+        "title": "Sơ đồ cảm giác toàn thân (Tư thế nghiêng)"
+      },
+      {
+        "page": 14,
+        "key": "anhCucBo",
+        "path": "images/physician_focal_clean.png",
+        "height": "17.5cm",
+        "title": "Sơ đồ khám cảm giác cục bộ (Mặt, Bàn tay, Vùng kín)"
+      }
+    ],
+    "vitalsFields": [],
+    "organFields": [],
+    "summaryVariant": "internal"
+  },
+  "title_en": "COMPREHENSIVE PAIN RECORD"
+}

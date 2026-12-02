@@ -1,0 +1,27 @@
+{
+  "$schema": "MediAIExamples/v2",
+  "group": "surgical_standard",
+  "examples": [
+    {
+      "title": "Hội thoại khám Ngoại khoa / Phẫu thuật",
+      "input": "Bệnh nhân Trần Văn Hùng, nam, 34 tuổi, đau hố chậu phải từ sáng nay kèm sốt 38.2 độ, mạch 96, HA 120/75. Khám bụng có phản ứng thành bụng hố chậu phải, điểm McBurney đau chói. Chẩn đoán trước phẫu thuật là Viêm ruột thừa cấp (K35.8), chỉ định phẫu thuật nội soi cắt ruột thừa.",
+      "output": {
+        "updates": [
+          { "page": 1, "section": "hanhChinh", "field_id": "hanhChinh.hoVaTen", "type": "text", "value": "TRẦN VĂN HÙNG" },
+          { "page": 1, "section": "hanhChinh", "field_id": "hanhChinh.tuoi", "type": "number", "value": "34" },
+          { "page": 1, "section": "hanhChinh", "field_id": "hanhChinh.gioi", "type": "enum", "value": 1 },
+          { "page": 1, "section": "chanDoan", "field_id": "chanDoan.raVien.chanDoanTruocPhauThuat", "type": "text", "value": "Viêm ruột thừa cấp" },
+          { "page": 1, "section": "chanDoan", "field_id": "chanDoan.raVien.maTruocPhauThuat", "type": "text", "value": "K35.8" },
+          { "page": 2, "section": "benhAn", "field_id": "benhAn.lyDoVaoVien", "type": "text", "value": "Đau hố chậu phải kèm sốt" },
+          { "page": 2, "section": "sinhHieu", "field_id": "benhAn.khamBenh.sinhHieu.mach", "type": "text", "value": "96" },
+          { "page": 2, "section": "sinhHieu", "field_id": "benhAn.khamBenh.sinhHieu.nhietDo", "type": "text", "value": "38.2" },
+          { "page": 2, "section": "sinhHieu", "field_id": "benhAn.khamBenh.sinhHieu.huyetAp", "type": "text", "value": "120/75" },
+          { "page": 2, "section": "benhAn", "field_id": "benhAn.khamBenh.benhNgoaiKhoa", "type": "text", "value": "Phản ứng thành bụng hố chậu phải, điểm McBurney đau chói." },
+          { "page": 2, "section": "chanDoanKhoa", "field_id": "benhAn.chanDoanKhoa.benhChinh", "type": "text", "value": "Viêm ruột thừa cấp (K35.8)" },
+          { "page": 2, "section": "benhAn", "field_id": "benhAn.huongDieuTri", "type": "text", "value": "Phẫu thuật nội soi cắt ruột thừa cấp cứu" }
+        ],
+        "message": "Đã điền hành chính, sinh hiệu, khám bệnh ngoại khoa, chẩn đoán trước mổ và hướng phẫu thuật."
+      }
+    }
+  ]
+}

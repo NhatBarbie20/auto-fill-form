@@ -215,9 +215,20 @@ async function confirmFinalizeExam() {
   showToast('Đang thực hiện ký số, đồng bộ hồ sơ lên cơ sở dữ liệu EMR...');
 
   try {
-    const formData = typeof painRecordApp !== 'undefined' ? painRecordApp.collectCurrentFormData() : {};
-    // Lưu kèm trang tổng hợp K-SOAP đã sinh khi upload audio (nếu chưa có, backend tự sinh sau khi ký số)
-    if (window.currentKsoapSummary) formData.ksoap_summary = window.currentKsoapSummary;
+    const activeFormId = window.activeFormId || '30_benh_an_dau';
+    const ctrl = (typeof window.getActiveFormController === 'function') ? window.getActiveFormController() : null;
+    const formData = ctrl && typeof ctrl.collectCurrentFormData === 'function'
+      ? ctrl.collectCurrentFormData()
+      : (typeof painRecordApp !== 'undefined' ? painRecordApp.collectCurrentFormData() : {});
+    // Lưu kèm trang tổng hợp K-SOAP cho 30_benh_an_dau
+    if (activeFormId === '30_benh_an_dau' && window.currentKsoapSummary) {
+      formData.ksoap_summary = window.currentKsoapSummary;
+    }
+
+    const hc = formData.hanhChinh || {};
+    const ba = formData.benhAn || {};
+    const sh = (ba.khamBenh && ba.khamBenh.sinhHieu) ? ba.khamBenh.sinhHieu : {};
+    const formPatRaw = (formData['inp_patient_name'] || formData['patient_name'] || hc.hoVaTen || '').trim();
 
     // Đọc lựa chọn liên kết hồ sơ nếu là ca khám nhanh
     const finalizeMode = document.querySelector('input[name="finalize_patient_mode"]:checked')?.value;
@@ -232,10 +243,10 @@ async function confirmFinalizeExam() {
       isNewPatient = false;
     } else if (finalizeMode === 'create_new' || (typeof isWalkInExam !== 'undefined' && isWalkInExam && !activeCurrentPatientCode)) {
       patCode = 'NEW_PATIENT';
-      patName = (formData['inp_patient_name'] || formData['patient_name'] || activeCurrentPatientName || 'Bệnh Nhân Vãng Lai').trim();
+      patName = (formPatRaw || activeCurrentPatientName || 'Bệnh Nhân Vãng Lai').trim();
       isNewPatient = true;
     } else {
-      const formPatName = (formData['inp_patient_name'] || formData['patient_name'] || '').trim();
+      const formPatName = formPatRaw;
       const currentPatName = (typeof activeCurrentPatientName !== 'undefined' && activeCurrentPatientName) ? activeCurrentPatientName.trim() : '';
 
       if (formPatName && currentPatName && formPatName.toLowerCase() !== currentPatName.toLowerCase()) {
@@ -246,7 +257,7 @@ async function confirmFinalizeExam() {
       } else {
         patCode = (typeof activeCurrentPatientCode !== 'undefined' && activeCurrentPatientCode)
           ? activeCurrentPatientCode
-          : (formData['inp_pid'] || 'NEW_PATIENT');
+          : (formData['inp_pid'] || (formData.header && formData.header.maNguoiBenh) || 'NEW_PATIENT');
         patName = formPatName || currentPatName || 'Bệnh Nhân';
         isNewPatient = (patCode === 'NEW_PATIENT');
       }
@@ -257,14 +268,17 @@ async function confirmFinalizeExam() {
       ? currentSessionId 
       : `EMR-${Date.now() % 100000}`;
 
-    const diag = formData['inp_preliminary_diagnosis'] || 'Đã hoàn tất ca khám y khoa';
+    const diag = formData['inp_preliminary_diagnosis']
+      || (ba.chanDoanKhoa && ba.chanDoanKhoa.benhChinh)
+      || (ba.khamBenh && ba.khamBenh.chanDoanBanDau)
+      || 'Đã hoàn tất ca khám y khoa';
     const icd = formData['inp_icd10'] || 'Z00';
-    const meds = formData['inp_medications'] || 'Theo chỉ định bác sĩ';
+    const meds = formData['inp_medications'] || ba.huongDieuTri || 'Theo chỉ định bác sĩ';
     const vitals = {
-      bp: formData['inp_bp'] || '120/80 mmHg',
-      hr: formData['inp_hr'] || '78 bpm',
+      bp: formData['inp_bp'] || sh.huyetAp || '120/80 mmHg',
+      hr: formData['inp_hr'] || sh.mach || '78 bpm',
       spo2: formData['inp_spo2'] || '98 %',
-      temp: formData['inp_temp'] || '36.8 °C'
+      temp: formData['inp_temp'] || sh.nhietDo || '36.8 °C'
     };
 
     const uploadedAudio = (typeof window.currentUploadedAudioPath !== 'undefined' && window.currentUploadedAudioPath)
@@ -285,6 +299,7 @@ async function confirmFinalizeExam() {
         doctor_name: (typeof getCurrentDoctorName === 'function') ? getCurrentDoctorName() : 'Bác sĩ điều trị',
         diagnosis: diag,
         icd10: icd,
+        form_id: activeFormId,
         form_data: formData,
         transcript_turns: (Array.isArray(window.currentUploadedTranscriptTurns) && window.currentUploadedTranscriptTurns.length)
           ? window.currentUploadedTranscriptTurns
@@ -305,6 +320,7 @@ async function confirmFinalizeExam() {
         doctor_name: (typeof getCurrentDoctorName === 'function') ? getCurrentDoctorName() : 'Bác sĩ điều trị',
         diagnosis: diag,
         icd10: icd,
+        form_id: activeFormId,
         form_data: formData,
         vitals: vitals,
         medications: meds,

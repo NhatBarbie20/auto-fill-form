@@ -1,0 +1,1814 @@
+{
+  "$schema": "MediAIFieldCatalog/v2",
+  "version": "2.0.0",
+  "fields": {
+    "header.so_y_te": {
+      "type": "text",
+      "label_vi": "Sở Y tế",
+      "temporal_scope": "admin",
+      "allow_inference": false,
+      "extraction_hint": "Tên Sở Y tế chủ quản (chỉ điền nếu có nêu)."
+    },
+    "header.benh_vien": {
+      "type": "text",
+      "label_vi": "Bệnh viện",
+      "temporal_scope": "admin",
+      "allow_inference": false,
+      "extraction_hint": "Tên bệnh viện khám/điều trị."
+    },
+    "header.khoa": {
+      "type": "text",
+      "label_vi": "Khoa / Trung tâm",
+      "temporal_scope": "admin",
+      "allow_inference": false,
+      "extraction_hint": "Tên khoa hoặc phòng khám tiếp nhận."
+    },
+    "header.buong": {
+      "type": "text",
+      "label_vi": "Buồng bệnh",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "header.giuong": {
+      "type": "text",
+      "label_vi": "Giường bệnh",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "header.ma_luu_tru": {
+      "type": "text",
+      "label_vi": "Số lưu trữ",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "header.ma_yt": {
+      "type": "text",
+      "label_vi": "Mã y tế (Mã YT)",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "header.ma_nguoi_benh": {
+      "type": "text",
+      "label_vi": "Mã người bệnh (PID)",
+      "temporal_scope": "admin",
+      "allow_inference": false,
+      "extraction_hint": "Chỉ điền khi hội thoại nêu rõ mã BN; không tự bịa."
+    },
+    "header.so_vao_vien": {
+      "type": "text",
+      "label_vi": "Số vào viện",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "header.so_ngoai_tru": {
+      "type": "text",
+      "label_vi": "Số ngoại trú",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "header.ngay_kham_dau": {
+      "type": "date",
+      "label_vi": "Ngày khám đầu tiên",
+      "temporal_scope": "admin",
+      "allow_inference": true,
+      "format": "DD/MM/YYYY",
+      "extraction_hint": "Quy đổi theo NGÀY HÔM NAY nếu nói tương đối."
+    },
+    "patient.full_name": {
+      "type": "text",
+      "label_vi": "Họ và tên người bệnh",
+      "temporal_scope": "admin",
+      "allow_inference": false,
+      "format": "IN HOA tiếng Việt",
+      "extraction_hint": "Chỉ điền khi hội thoại nhắc rõ họ tên thật; viết hoa đầy đủ."
+    },
+    "patient.dob": {
+      "type": "date",
+      "label_vi": "Ngày sinh",
+      "temporal_scope": "admin",
+      "allow_inference": true,
+      "format": "DD/MM/YYYY",
+      "extraction_hint": "Quy đổi ngày nói bằng lời sang DD/MM/YYYY; chỉ biết năm thì ghi năm."
+    },
+    "patient.age": {
+      "type": "number",
+      "label_vi": "Tuổi",
+      "temporal_scope": "admin",
+      "allow_inference": true,
+      "extraction_hint": "Có thể tính từ năm sinh theo NGÀY HÔM NAY."
+    },
+    "patient.don_vi_tuoi": {
+      "type": "text",
+      "label_vi": "Đơn vị tuổi (tháng/ngày với trẻ nhỏ)",
+      "temporal_scope": "admin",
+      "allow_inference": true
+    },
+    "patient.gender_code": {
+      "type": "enum",
+      "label_vi": "Giới tính (1: Nam, 2: Nữ)",
+      "temporal_scope": "admin",
+      "allow_inference": true,
+      "enum_values": [
+        1,
+        2
+      ],
+      "extraction_hint": "Suy luận từ cách xưng hô, tên đệm, lời kể."
+    },
+    "patient.gender_text": {
+      "type": "enum",
+      "label_vi": "Giới tính",
+      "temporal_scope": "admin",
+      "allow_inference": true,
+      "enum_values": [
+        "Nam",
+        "Nữ",
+        "Khác"
+      ],
+      "extraction_hint": "Suy luận từ cách xưng hô, tên đệm, lời kể."
+    },
+    "patient.occupation": {
+      "type": "text",
+      "label_vi": "Nghề nghiệp",
+      "temporal_scope": "admin",
+      "allow_inference": true
+    },
+    "patient.occupation_code": {
+      "type": "text",
+      "label_vi": "Mã nghề nghiệp",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "patient.ethnic": {
+      "type": "text",
+      "label_vi": "Dân tộc",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "patient.ethnic_code": {
+      "type": "text",
+      "label_vi": "Mã dân tộc",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "patient.foreign_country": {
+      "type": "text",
+      "label_vi": "Ngoại kiều / Quốc gia",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "patient.foreign_code": {
+      "type": "text",
+      "label_vi": "Mã ngoại kiều",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "patient.nationality": {
+      "type": "text",
+      "label_vi": "Quốc tịch",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "patient.address_full": {
+      "type": "text",
+      "label_vi": "Địa chỉ đầy đủ",
+      "temporal_scope": "admin",
+      "allow_inference": false,
+      "extraction_hint": "Chỉ điền khi có nêu trong hội thoại."
+    },
+    "patient.addr_so_nha": {
+      "type": "text",
+      "label_vi": "Số nhà / Đường",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "patient.addr_thon_pho": {
+      "type": "text",
+      "label_vi": "Thôn / Phố",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "patient.addr_xa_phuong": {
+      "type": "text",
+      "label_vi": "Xã / Phường",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "patient.addr_huyen_quan": {
+      "type": "text",
+      "label_vi": "Quận / Huyện / Thị xã",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "patient.addr_ma_huyen": {
+      "type": "text",
+      "label_vi": "Mã Huyện/Quận",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "patient.addr_tinh_tp": {
+      "type": "text",
+      "label_vi": "Tỉnh / Thành phố",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "patient.addr_ma_tinh": {
+      "type": "text",
+      "label_vi": "Mã Tỉnh/TP",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "patient.workplace": {
+      "type": "text",
+      "label_vi": "Nơi làm việc",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "patient.doi_tuong": {
+      "type": "enum",
+      "label_vi": "Đối tượng (1:BHYT, 2:Thu phí, 3:Miễn, 4:Khác)",
+      "temporal_scope": "admin",
+      "allow_inference": true,
+      "enum_values": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "patient.bhyt_expiry": {
+      "type": "date",
+      "label_vi": "BHYT giá trị đến ngày",
+      "temporal_scope": "admin",
+      "allow_inference": false,
+      "format": "DD/MM/YYYY"
+    },
+    "patient.bhyt_number": {
+      "type": "text",
+      "label_vi": "Số thẻ BHYT",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "patient.cccd": {
+      "type": "text",
+      "label_vi": "Số CCCD/CMND",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "patient.email": {
+      "type": "text",
+      "label_vi": "Email",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "patient.phone_home": {
+      "type": "text",
+      "label_vi": "Điện thoại nhà",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "patient.phone_work": {
+      "type": "text",
+      "label_vi": "Điện thoại cơ quan",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "patient.phone_mobile": {
+      "type": "text",
+      "label_vi": "Số điện thoại di động",
+      "temporal_scope": "admin",
+      "allow_inference": false,
+      "extraction_hint": "Giữ nguyên định dạng gốc."
+    },
+    "patient.relative_info": {
+      "type": "text",
+      "label_vi": "Họ tên, địa chỉ người nhà khi cần báo tin",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "patient.relative_phone": {
+      "type": "text",
+      "label_vi": "Điện thoại người nhà",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "patient.marital_status": {
+      "type": "text",
+      "label_vi": "Tình trạng hôn nhân",
+      "temporal_scope": "admin",
+      "allow_inference": true
+    },
+    "patient.num_kids": {
+      "type": "text",
+      "label_vi": "Số con",
+      "temporal_scope": "admin",
+      "allow_inference": true
+    },
+    "patient.is_working": {
+      "type": "text",
+      "label_vi": "Hiện còn đang làm việc không",
+      "temporal_scope": "admin",
+      "allow_inference": true
+    },
+    "patient.stop_working_due_to_pain": {
+      "type": "text",
+      "label_vi": "Phải nghỉ việc do đau/bệnh",
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    "patient.physical_disability": {
+      "type": "text",
+      "label_vi": "Khuyết tật thể chất",
+      "temporal_scope": "past",
+      "allow_inference": false,
+      "extraction_hint": "Chỉ điền khi có nhắc; không tự điền phủ định mặc định."
+    },
+    "patient.father_name": {
+      "type": "text",
+      "label_vi": "Họ tên Bố",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "patient.father_occupation": {
+      "type": "text",
+      "label_vi": "Nghề nghiệp Bố",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "patient.father_edu": {
+      "type": "text",
+      "label_vi": "Trình độ văn hóa Bố",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "patient.mother_name": {
+      "type": "text",
+      "label_vi": "Họ tên Mẹ",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "patient.mother_occupation": {
+      "type": "text",
+      "label_vi": "Nghề nghiệp Mẹ",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "patient.mother_edu": {
+      "type": "text",
+      "label_vi": "Trình độ văn hóa Mẹ",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "outpatient.visit_hour": {
+      "type": "text",
+      "label_vi": "Giờ đến khám",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "outpatient.visit_minute": {
+      "type": "text",
+      "label_vi": "Phút đến khám",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "outpatient.visit_date": {
+      "type": "date",
+      "label_vi": "Ngày đến khám",
+      "temporal_scope": "admin",
+      "allow_inference": true,
+      "format": "DD/MM/YYYY"
+    },
+    "outpatient.referral_source": {
+      "type": "enum",
+      "label_vi": "Nơi giới thiệu (1:Cơ quan y tế, 2:Tự đến, 3:Khác)",
+      "temporal_scope": "admin",
+      "allow_inference": true,
+      "enum_values": [
+        1,
+        2,
+        3
+      ]
+    },
+    "outpatient.referral_diagnosis": {
+      "type": "text",
+      "label_vi": "Chẩn đoán của nơi giới thiệu",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "mgmt.admit_hour": {
+      "type": "text",
+      "label_vi": "Giờ vào viện",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "mgmt.admit_minute": {
+      "type": "text",
+      "label_vi": "Phút vào viện",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "mgmt.admit_date": {
+      "type": "date",
+      "label_vi": "Ngày vào viện",
+      "temporal_scope": "admin",
+      "allow_inference": true,
+      "format": "DD/MM/YYYY"
+    },
+    "mgmt.direct_admit_type": {
+      "type": "enum",
+      "label_vi": "Trực tiếp vào (1:Cấp cứu, 2:KKB, 3:Khoa ĐTr)",
+      "temporal_scope": "admin",
+      "allow_inference": true,
+      "enum_values": [
+        1,
+        2,
+        3
+      ]
+    },
+    "mgmt.referral_type": {
+      "type": "enum",
+      "label_vi": "Nơi giới thiệu (1:CQ y tế, 2:Tự đến, 3:Khác)",
+      "temporal_scope": "admin",
+      "allow_inference": true,
+      "enum_values": [
+        1,
+        2,
+        3
+      ]
+    },
+    "mgmt.admit_count": {
+      "type": "text",
+      "label_vi": "Vào viện do bệnh này lần thứ",
+      "temporal_scope": "past",
+      "allow_inference": true
+    },
+    "mgmt.dept_name": {
+      "type": "text",
+      "label_vi": "Tên khoa nhập viện",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "mgmt.dept_hour": {
+      "type": "text",
+      "label_vi": "Giờ vào khoa",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "mgmt.dept_minute": {
+      "type": "text",
+      "label_vi": "Phút vào khoa",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "mgmt.dept_date": {
+      "type": "date",
+      "label_vi": "Ngày vào khoa",
+      "temporal_scope": "admin",
+      "allow_inference": true,
+      "format": "DD/MM/YYYY"
+    },
+    "mgmt.dept_days": {
+      "type": "text",
+      "label_vi": "Số ngày điều trị tại khoa",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "mgmt.transfer_hospital_type": {
+      "type": "enum",
+      "label_vi": "Chuyển viện (1:Tuyến trên, 2:Tuyến dưới, 3:CK)",
+      "temporal_scope": "plan",
+      "allow_inference": false,
+      "enum_values": [
+        1,
+        2,
+        3
+      ]
+    },
+    "mgmt.transfer_hospital_name": {
+      "type": "text",
+      "label_vi": "Chuyển đến cơ sở y tế",
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    "mgmt.discharge_hour": {
+      "type": "text",
+      "label_vi": "Giờ ra viện",
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    "mgmt.discharge_minute": {
+      "type": "text",
+      "label_vi": "Phút ra viện",
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    "mgmt.discharge_date": {
+      "type": "date",
+      "label_vi": "Ngày ra viện",
+      "temporal_scope": "plan",
+      "allow_inference": false,
+      "format": "DD/MM/YYYY"
+    },
+    "mgmt.discharge_type": {
+      "type": "enum",
+      "label_vi": "Hình thức ra viện (1:Ra viện, 2:Xin về, 3:Bỏ về, 4:Đưa về)",
+      "temporal_scope": "plan",
+      "allow_inference": false,
+      "enum_values": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "mgmt.total_days": {
+      "type": "text",
+      "label_vi": "Tổng số ngày điều trị",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.referral_text": {
+      "type": "text",
+      "label_vi": "Chẩn đoán nơi chuyển đến",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "diag.referral_icd": {
+      "type": "text",
+      "label_vi": "Mã ICD nơi chuyển đến",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "diag.kkb_text": {
+      "type": "text",
+      "label_vi": "Chẩn đoán KKB / Cấp cứu",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.kkb_icd": {
+      "type": "text",
+      "label_vi": "Mã ICD KKB / Cấp cứu",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.admit_dept_text": {
+      "type": "text",
+      "label_vi": "Chẩn đoán khi vào khoa điều trị",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.admit_dept_icd": {
+      "type": "text",
+      "label_vi": "Mã ICD khi vào khoa điều trị",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.has_procedure": {
+      "type": "checkbox",
+      "label_vi": "Có làm thủ thuật",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.has_surgery": {
+      "type": "checkbox",
+      "label_vi": "Có phẫu thuật",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.discharge_main": {
+      "type": "text",
+      "label_vi": "Chẩn đoán ra viện - Bệnh chính",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.discharge_main_icd": {
+      "type": "text",
+      "label_vi": "Mã ICD Bệnh chính ra viện",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.discharge_comorbid": {
+      "type": "text",
+      "label_vi": "Chẩn đoán ra viện - Bệnh kèm theo",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.discharge_comorbid_icd": {
+      "type": "text",
+      "label_vi": "Mã ICD Bệnh kèm theo ra viện",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.has_complication_tai_bien": {
+      "type": "checkbox",
+      "label_vi": "Có tai biến",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.has_complication_bien_chung": {
+      "type": "checkbox",
+      "label_vi": "Có biến chứng",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.pre_op": {
+      "type": "text",
+      "label_vi": "Chẩn đoán trước phẫu thuật",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.pre_op_icd": {
+      "type": "text",
+      "label_vi": "Mã ICD trước phẫu thuật",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.post_op": {
+      "type": "text",
+      "label_vi": "Chẩn đoán sau phẫu thuật",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.post_op_icd": {
+      "type": "text",
+      "label_vi": "Mã ICD sau phẫu thuật",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.surgery_cause": {
+      "type": "text",
+      "label_vi": "Nguyên nhân tai biến/phẫu thuật",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.surgery_cause_icd": {
+      "type": "text",
+      "label_vi": "Mã nguyên nhân",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.surgery_count": {
+      "type": "text",
+      "label_vi": "Tổng số lần phẫu thuật",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "diag.days_post_op": {
+      "type": "text",
+      "label_vi": "Tổng số ngày điều trị sau phẫu thuật",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.referral_yhct_text": {
+      "type": "text",
+      "label_vi": "Chẩn đoán YHCT nơi chuyển đến",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "diag.referral_yhct_icd": {
+      "type": "text",
+      "label_vi": "Mã YHCT nơi chuyển đến",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "diag.kkb_yhct_text": {
+      "type": "text",
+      "label_vi": "Chẩn đoán YHCT KKB/Cấp cứu",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.kkb_yhct_icd": {
+      "type": "text",
+      "label_vi": "Mã YHCT KKB/Cấp cứu",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.admit_yhct_text": {
+      "type": "text",
+      "label_vi": "Chẩn đoán YHCT vào khoa",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.admit_yhct_icd": {
+      "type": "text",
+      "label_vi": "Mã YHCT vào khoa",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.admit_comorbid": {
+      "type": "text",
+      "label_vi": "Bệnh kèm theo khi vào khoa (YHHĐ)",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.admit_comorbid_icd": {
+      "type": "text",
+      "label_vi": "Mã bệnh kèm theo (YHHĐ)",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.admit_comorbid_yhct": {
+      "type": "text",
+      "label_vi": "Bệnh kèm theo khi vào khoa (YHCT)",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.admit_comorbid_yhct_icd": {
+      "type": "text",
+      "label_vi": "Mã bệnh kèm theo (YHCT)",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.discharge_main_yhct": {
+      "type": "text",
+      "label_vi": "Chẩn đoán ra viện - Bệnh chính YHCT",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.discharge_main_yhct_icd": {
+      "type": "text",
+      "label_vi": "Mã bệnh chính YHCT",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.discharge_comorbid_yhct": {
+      "type": "text",
+      "label_vi": "Chẩn đoán ra viện - Bệnh kèm theo YHCT",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "diag.discharge_comorbid_yhct_icd": {
+      "type": "text",
+      "label_vi": "Mã bệnh kèm theo YHCT",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "discharge.outcome": {
+      "type": "enum",
+      "label_vi": "Kết quả điều trị (1:Khỏi, 2:Đỡ/giảm, 3:Không đổi, 4:Nặng hơn, 5:Tử vong)",
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "enum_values": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "discharge.pathology": {
+      "type": "enum",
+      "label_vi": "Giải phẫu bệnh (1:Lành tính, 2:Nghi ngờ, 3:Ác tính)",
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "enum_values": [
+        1,
+        2,
+        3
+      ]
+    },
+    "discharge.death_hour": {
+      "type": "text",
+      "label_vi": "Giờ tử vong",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "discharge.death_minute": {
+      "type": "text",
+      "label_vi": "Phút tử vong",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "discharge.death_date": {
+      "type": "date",
+      "label_vi": "Ngày tử vong",
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "format": "DD/MM/YYYY"
+    },
+    "discharge.death_cause": {
+      "type": "text",
+      "label_vi": "Nguyên nhân chính tử vong",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "discharge.death_cause_icd": {
+      "type": "text",
+      "label_vi": "Mã ICD nguyên nhân tử vong",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "discharge.autopsy": {
+      "type": "checkbox",
+      "label_vi": "Khám nghiệm tử thi",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "discharge.autopsy_diag": {
+      "type": "text",
+      "label_vi": "Chẩn đoán giải phẫu tử thi",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "discharge.autopsy_icd": {
+      "type": "text",
+      "label_vi": "Mã ICD giải phẫu tử thi",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "discharge.director_name": {
+      "type": "text",
+      "label_vi": "Giám đốc bệnh viện",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "discharge.dept_head_name": {
+      "type": "text",
+      "label_vi": "Trưởng khoa",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "discharge.sign_day": {
+      "type": "text",
+      "label_vi": "Ngày ký",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "discharge.sign_month": {
+      "type": "text",
+      "label_vi": "Tháng ký",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "discharge.sign_year": {
+      "type": "text",
+      "label_vi": "Năm ký",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "clinical.chief_complaint": {
+      "type": "text",
+      "label_vi": "Lý do vào viện / Lý do đến khám",
+      "temporal_scope": "present",
+      "allow_inference": true,
+      "extraction_hint": "Tóm tắt triệu chứng chính khiến người bệnh đến khám hôm nay."
+    },
+    "clinical.disease_day": {
+      "type": "text",
+      "label_vi": "Vào ngày thứ mấy của bệnh",
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    "clinical.illness_history": {
+      "type": "text",
+      "label_vi": "Quá trình bệnh lý (khởi phát, diễn biến, đã điều trị)",
+      "temporal_scope": "past",
+      "allow_inference": true,
+      "extraction_hint": "Ghi theo trình tự thời gian từ lúc khởi phát đến hiện tại."
+    },
+    "clinical.personal_history": {
+      "type": "text",
+      "label_vi": "Tiền sử bản thân (bệnh nền, phẫu thuật, thói quen, dị ứng)",
+      "temporal_scope": "past",
+      "allow_inference": true
+    },
+    "clinical.family_history": {
+      "type": "text",
+      "label_vi": "Tiền sử gia đình",
+      "temporal_scope": "past",
+      "allow_inference": true,
+      "extraction_hint": "Chỉ ghi khi hội thoại nhắc bệnh lý gia đình."
+    },
+    "clinical.allergies": {
+      "type": "text",
+      "label_vi": "Tiền sử dị ứng (thuốc, thức ăn, hóa chất)",
+      "temporal_scope": "past",
+      "allow_inference": false,
+      "extraction_hint": "Ghi rõ dị nguyên nếu có; chỉ ghi 'Không' nếu BN phủ nhận rõ ràng.",
+      "synonyms": [
+        "dị ứng",
+        "mẫn cảm",
+        "phản ứng thuốc"
+      ]
+    },
+    "clinical.chronic_diseases": {
+      "type": "text",
+      "label_vi": "Bệnh mạn tính hiện có",
+      "temporal_scope": "present",
+      "allow_inference": true,
+      "extraction_hint": "Bao gồm bệnh nền như THA, ĐTĐ và hội chứng đau/bệnh kéo dài nhiều năm."
+    },
+    "clinical.current_treated_diseases": {
+      "type": "text",
+      "label_vi": "Bệnh lý đang được điều trị",
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    "clinical.past_surgical_interventions": {
+      "type": "text",
+      "label_vi": "Phẫu thuật / Thủ thuật đã làm trong quá khứ",
+      "temporal_scope": "past",
+      "allow_inference": false,
+      "extraction_hint": "Ghi MỌI cuộc mổ cũ kèm năm/bệnh viện nếu có."
+    },
+    "clinical.surgical_complications": {
+      "type": "text",
+      "label_vi": "Biến chứng / diễn biến bất thường sau mổ cũ",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "clinical.non_childhood_diseases": {
+      "type": "text",
+      "label_vi": "Bệnh từng mắc nay đã khỏi",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "clinical.current_medications": {
+      "type": "text",
+      "label_vi": "Thuốc đang dùng & liều lượng",
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "extraction_hint": "Chỉ ghi thuốc ĐANG dùng hiện tại; nếu đã ngừng ghi rõ 'Hiện không dùng thuốc'.",
+      "synonyms": [
+        "thuốc đang uống",
+        "đang dùng",
+        "đơn thuốc"
+      ]
+    },
+    "clinical.seen_doctor_before": {
+      "type": "text",
+      "label_vi": "Đã từng đi khám bác sĩ trước đây chưa ('Có'/'Chưa')",
+      "temporal_scope": "past",
+      "allow_inference": true,
+      "extraction_hint": "Nếu kể bất kỳ lần khám/chữa cũ nào thì ghi 'Có'."
+    },
+    "clinical.doctor_name_specialty": {
+      "type": "text",
+      "label_vi": "Tên / chuyên khoa bác sĩ & bệnh viện đã khám trước đây",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "clinical.benefited_treatments": {
+      "type": "text",
+      "label_vi": "Các phương pháp đã giúp giảm triệu chứng / có hiệu quả",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "clinical.explorations_and_results": {
+      "type": "text",
+      "label_vi": "Kết quả chụp chiếu / XN / chẩn đoán của nơi khác trước đây",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "related.allergy_checked": {
+      "type": "checkbox",
+      "label_vi": "Đặc điểm liên quan: Dị ứng",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "related.allergy_duration": {
+      "type": "text",
+      "label_vi": "Thời gian / chi tiết Dị ứng (tháng)",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "related.drugs_checked": {
+      "type": "checkbox",
+      "label_vi": "Đặc điểm liên quan: Ma túy",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "related.drugs_duration": {
+      "type": "text",
+      "label_vi": "Thời gian dùng Ma túy (tháng)",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "related.alcohol_checked": {
+      "type": "checkbox",
+      "label_vi": "Đặc điểm liên quan: Rượu bia",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "related.alcohol_duration": {
+      "type": "text",
+      "label_vi": "Thời gian dùng Rượu bia (tháng)",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "related.tobacco_checked": {
+      "type": "checkbox",
+      "label_vi": "Đặc điểm liên quan: Thuốc lá",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "related.tobacco_duration": {
+      "type": "text",
+      "label_vi": "Thời gian hút Thuốc lá (tháng/năm)",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "related.pipe_tobacco_checked": {
+      "type": "checkbox",
+      "label_vi": "Đặc điểm liên quan: Thuốc lào",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "related.pipe_tobacco_duration": {
+      "type": "text",
+      "label_vi": "Thời gian hút Thuốc lào",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "related.other_checked": {
+      "type": "checkbox",
+      "label_vi": "Đặc điểm liên quan: Khác",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "related.other_duration": {
+      "type": "text",
+      "label_vi": "Chi tiết đặc điểm liên quan khác",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "vitals.pulse": {
+      "type": "text",
+      "label_vi": "Mạch (lần/phút)",
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "extraction_hint": "Chỉ điền khi có con số đo thực tế.",
+      "synonyms": [
+        "mạch",
+        "nhịp tim"
+      ]
+    },
+    "vitals.temperature": {
+      "type": "text",
+      "label_vi": "Nhiệt độ (°C)",
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "synonyms": [
+        "nhiệt độ",
+        "sốt",
+        "thân nhiệt"
+      ]
+    },
+    "vitals.bp": {
+      "type": "text",
+      "label_vi": "Huyết áp (mmHg)",
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "format": "SYS/DIA (VD: 120/80)",
+      "synonyms": [
+        "huyết áp",
+        "HA"
+      ]
+    },
+    "vitals.respiratory_rate": {
+      "type": "text",
+      "label_vi": "Nhịp thở (lần/phút)",
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "synonyms": [
+        "nhịp thở"
+      ]
+    },
+    "vitals.weight": {
+      "type": "text",
+      "label_vi": "Cân nặng (kg)",
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "synonyms": [
+        "cân nặng",
+        "nặng"
+      ]
+    },
+    "vitals.height": {
+      "type": "text",
+      "label_vi": "Chiều cao (cm)",
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "synonyms": [
+        "chiều cao",
+        "cao"
+      ]
+    },
+    "vitals.bmi": {
+      "type": "text",
+      "label_vi": "Chỉ số BMI",
+      "temporal_scope": "present",
+      "allow_inference": true,
+      "extraction_hint": "Có thể tính từ cân nặng (kg) và chiều cao (cm) nếu đủ cả hai."
+    },
+    "exam.general": {
+      "type": "text",
+      "label_vi": "Khám toàn thân (tri giác, da niêm, phù, hạch, tuyến giáp)",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "exam.surgical_local": {
+      "type": "text",
+      "label_vi": "Khám bệnh ngoại khoa / Khám chuyên khoa tại chỗ",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "exam.organ_cardio": {
+      "type": "text",
+      "label_vi": "Khám Tuần hoàn",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "exam.organ_resp": {
+      "type": "text",
+      "label_vi": "Khám Hô hấp",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "exam.organ_gi": {
+      "type": "text",
+      "label_vi": "Khám Tiêu hóa",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "exam.organ_uro": {
+      "type": "text",
+      "label_vi": "Khám Thận - Tiết niệu - Sinh dục",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "exam.organ_neuro": {
+      "type": "text",
+      "label_vi": "Khám Thần kinh",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "exam.organ_msk": {
+      "type": "text",
+      "label_vi": "Khám Cơ - Xương - Khớp",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "exam.organ_ent": {
+      "type": "text",
+      "label_vi": "Khám Tai - Mũi - Họng",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "exam.organ_dental": {
+      "type": "text",
+      "label_vi": "Khám Răng - Hàm - Mặt",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "exam.organ_eye": {
+      "type": "text",
+      "label_vi": "Khám Mắt",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "exam.organ_endo": {
+      "type": "text",
+      "label_vi": "Khám Nội tiết, dinh dưỡng và các bệnh lý khác",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "exam.organ_ent_dental_eye_endo_pediatric": {
+      "type": "text",
+      "label_vi": "Khám TMH - RHM - Mắt - Dinh dưỡng (Nhi)",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "exam.paraclinical_needed": {
+      "type": "text",
+      "label_vi": "Các xét nghiệm cận lâm sàng cần làm",
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    "exam.record_summary": {
+      "type": "text",
+      "label_vi": "Tóm tắt bệnh án",
+      "temporal_scope": "present",
+      "allow_inference": true,
+      "extraction_hint": "Tóm tắt 2-4 câu lâm sàng nếu đủ dữ liệu."
+    },
+    "dept_diag.main": {
+      "type": "text",
+      "label_vi": "Chẩn đoán khi vào khoa - Bệnh chính",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "dept_diag.comorbid": {
+      "type": "text",
+      "label_vi": "Chẩn đoán khi vào khoa - Bệnh kèm theo",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "dept_diag.differential": {
+      "type": "text",
+      "label_vi": "Chẩn đoán phân biệt",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "clinical.prognosis": {
+      "type": "text",
+      "label_vi": "Tiên lượng",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "clinical.treatment_plan": {
+      "type": "text",
+      "label_vi": "Hướng điều trị / Kế hoạch xử trí tiếp theo",
+      "temporal_scope": "plan",
+      "allow_inference": false,
+      "extraction_hint": "Bao gồm thuốc, thủ thuật dự kiến, vật lý trị liệu, hẹn tái khám."
+    },
+    "clinical.doctor_name": {
+      "type": "text",
+      "label_vi": "Bác sĩ khám / điều trị",
+      "temporal_scope": "admin",
+      "allow_inference": false,
+      "extraction_hint": "Chỉ điền nếu nêu tên bác sĩ."
+    },
+    "clinical.exam_day": {
+      "type": "text",
+      "label_vi": "Ngày làm bệnh án",
+      "temporal_scope": "admin",
+      "allow_inference": true
+    },
+    "clinical.exam_month": {
+      "type": "text",
+      "label_vi": "Tháng làm bệnh án",
+      "temporal_scope": "admin",
+      "allow_inference": true
+    },
+    "clinical.exam_year": {
+      "type": "text",
+      "label_vi": "Năm làm bệnh án",
+      "temporal_scope": "admin",
+      "allow_inference": true
+    },
+    "outpatient.exam_parts": {
+      "type": "text",
+      "label_vi": "Khám bệnh các bộ phận",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "outpatient.paraclinical_summary": {
+      "type": "text",
+      "label_vi": "Tóm tắt kết quả cận lâm sàng",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "outpatient.initial_diagnosis": {
+      "type": "text",
+      "label_vi": "Chẩn đoán ban đầu",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "outpatient.treatment_given": {
+      "type": "text",
+      "label_vi": "Đã xử lý (thuốc, chăm sóc)",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "outpatient.discharge_diagnosis": {
+      "type": "text",
+      "label_vi": "Chẩn đoán khi ra viện",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "outpatient.discharge_diagnosis_icd": {
+      "type": "text",
+      "label_vi": "Mã chẩn đoán ra viện",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "outpatient.treat_from": {
+      "type": "date",
+      "label_vi": "Điều trị ngoại trú từ ngày",
+      "temporal_scope": "present",
+      "allow_inference": true,
+      "format": "DD/MM/YYYY"
+    },
+    "outpatient.treat_to": {
+      "type": "date",
+      "label_vi": "Điều trị ngoại trú đến ngày",
+      "temporal_scope": "plan",
+      "allow_inference": true,
+      "format": "DD/MM/YYYY"
+    },
+    "outpatient.sum_diag_main": {
+      "type": "text",
+      "label_vi": "Tổng kết - Bệnh chính",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "outpatient.sum_diag_main_icd": {
+      "type": "text",
+      "label_vi": "Tổng kết - Mã ICD Bệnh chính",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "outpatient.sum_diag_comorbid": {
+      "type": "text",
+      "label_vi": "Tổng kết - Bệnh kèm theo",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "outpatient.sum_diag_comorbid_icd": {
+      "type": "text",
+      "label_vi": "Tổng kết - Mã ICD Bệnh kèm theo",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "ped.child_order": {
+      "type": "text",
+      "label_vi": "Con thứ mấy",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "ped.para": {
+      "type": "text",
+      "label_vi": "PARA của mẹ",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "ped.birth_status": {
+      "type": "enum",
+      "label_vi": "Tình trạng khi sinh (1:Đẻ thường, 2:Forceps, 3:Giác hút, 4:Đẻ chỉ huy, 5:Mổ đẻ, 6:Đẻ khác)",
+      "temporal_scope": "past",
+      "allow_inference": false,
+      "enum_values": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    "ped.birth_weight": {
+      "type": "text",
+      "label_vi": "Cân nặng lúc sinh (kg)",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "ped.congenital_defect": {
+      "type": "checkbox",
+      "label_vi": "Có dị tật bẩm sinh",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "ped.congenital_defect_detail": {
+      "type": "text",
+      "label_vi": "Cụ thể tật bẩm sinh",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "ped.motor_dev": {
+      "type": "text",
+      "label_vi": "Phát triển về vận động",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "ped.mental_dev": {
+      "type": "text",
+      "label_vi": "Phát triển về tinh thần",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "ped.other_history": {
+      "type": "text",
+      "label_vi": "Các bệnh lý khác (quá trình sinh trưởng)",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "ped.feeding_type": {
+      "type": "enum",
+      "label_vi": "Nuôi dưỡng (1:Sữa mẹ, 2:Nuôi nhân tạo, 3:Hỗn hợp)",
+      "temporal_scope": "past",
+      "allow_inference": false,
+      "enum_values": [
+        1,
+        2,
+        3
+      ]
+    },
+    "ped.weaning_month": {
+      "type": "text",
+      "label_vi": "Cai sữa tháng thứ",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "ped.care_type": {
+      "type": "enum",
+      "label_vi": "Chăm sóc (1:Tại nhà, 2:Tại nhà trẻ)",
+      "temporal_scope": "past",
+      "allow_inference": false,
+      "enum_values": [
+        1,
+        2
+      ]
+    },
+    "ped.other_vaccines": {
+      "type": "text",
+      "label_vi": "Tiêm chủng các mũi khác",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "ped.height_cm": {
+      "type": "text",
+      "label_vi": "Chiều cao trẻ (cm)",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "ped.chest_circ": {
+      "type": "text",
+      "label_vi": "Vòng ngực (cm)",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "ped.head_circ": {
+      "type": "text",
+      "label_vi": "Vòng đầu (cm)",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "yhct.vong_chan": {
+      "type": "text",
+      "label_vi": "Vọng chẩn (hình thái, sắc mặt, chất lưỡi, rêu lưỡi)",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "yhct.van_chan": {
+      "type": "text",
+      "label_vi": "Văn chẩn (tiếng nói, hơi thở, mùi)",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "yhct.van_chan_hoi": {
+      "type": "text",
+      "label_vi": "Vấn chẩn (hỏi hàn nhiệt, mồ hôi, ăn uống, đại tiểu tiện)",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "yhct.thiet_chan": {
+      "type": "text",
+      "label_vi": "Thiết chẩn (xúc chẩn, mạch chẩn)",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "yhct.tom_tat_tu_chan": {
+      "type": "text",
+      "label_vi": "Tóm tắt Tứ chẩn",
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    "yhct.bien_chung": {
+      "type": "text",
+      "label_vi": "Biện chứng luận trị",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "yhct.bat_cuong": {
+      "type": "text",
+      "label_vi": "Chẩn đoán YHCT - Bát cương",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "yhct.benh_danh": {
+      "type": "text",
+      "label_vi": "Chẩn đoán YHCT - Bệnh danh",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "yhct.tang_phu": {
+      "type": "text",
+      "label_vi": "Chẩn đoán YHCT - Tạng phủ",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "yhct.kinh_mach": {
+      "type": "text",
+      "label_vi": "Chẩn đoán YHCT - Kinh mạch",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "yhct.dinh_vi_benh": {
+      "type": "text",
+      "label_vi": "Chẩn đoán YHCT - Định vị bệnh",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "yhct.nguyen_nhan": {
+      "type": "text",
+      "label_vi": "Chẩn đoán YHCT - Nguyên nhân",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "yhct.phap_dieu_tri": {
+      "type": "text",
+      "label_vi": "Pháp điều trị YHCT",
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    "yhct.phuong_duoc": {
+      "type": "text",
+      "label_vi": "Phương dược (bài thuốc cổ phương / gia giảm)",
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    "yhct.khong_dung_thuoc": {
+      "type": "text",
+      "label_vi": "Điều trị không dùng thuốc (châm cứu, xoa bóp, bấm huyệt...)",
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    "summary.clinical_course": {
+      "type": "text",
+      "label_vi": "Tổng kết: Quá trình bệnh lý và diễn biến lâm sàng",
+      "temporal_scope": "past",
+      "allow_inference": true
+    },
+    "summary.lab_results": {
+      "type": "text",
+      "label_vi": "Tổng kết: Tóm tắt kết quả XN cận lâm sàng",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "summary.treatment_methods": {
+      "type": "text",
+      "label_vi": "Tổng kết: Phương pháp điều trị đã áp dụng",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "summary.discharge_status": {
+      "type": "text",
+      "label_vi": "Tổng kết: Tình trạng người bệnh ra viện",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "summary.next_plan": {
+      "type": "text",
+      "label_vi": "Tổng kết: Hướng điều trị và các chế độ tiếp theo",
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    "summary.xray_count": {
+      "type": "text",
+      "label_vi": "Số tờ phim X-quang",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "summary.ct_count": {
+      "type": "text",
+      "label_vi": "Số tờ phim CT Scanner",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "summary.ultrasound_count": {
+      "type": "text",
+      "label_vi": "Số tờ Siêu âm",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "summary.lab_count": {
+      "type": "text",
+      "label_vi": "Số tờ Xét nghiệm",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "summary.other_doc_type": {
+      "type": "text",
+      "label_vi": "Hồ sơ khác (tên loại)",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "summary.other_doc_count": {
+      "type": "text",
+      "label_vi": "Số tờ hồ sơ khác",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "summary.total_docs": {
+      "type": "text",
+      "label_vi": "Tổng số tờ toàn bộ hồ sơ",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "summary.deliverer_name": {
+      "type": "text",
+      "label_vi": "Người giao hồ sơ",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "summary.receiver_name": {
+      "type": "text",
+      "label_vi": "Người nhận hồ sơ",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "summary.treating_doctor": {
+      "type": "text",
+      "label_vi": "Bác sĩ điều trị",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "summary.day": {
+      "type": "text",
+      "label_vi": "Ngày tổng kết",
+      "temporal_scope": "admin",
+      "allow_inference": true
+    },
+    "summary.month": {
+      "type": "text",
+      "label_vi": "Tháng tổng kết",
+      "temporal_scope": "admin",
+      "allow_inference": true
+    },
+    "summary.year": {
+      "type": "text",
+      "label_vi": "Năm tổng kết",
+      "temporal_scope": "admin",
+      "allow_inference": true
+    },
+    "pain.nurse_name": {
+      "type": "text",
+      "label_vi": "Điều dưỡng tiếp nhận",
+      "temporal_scope": "admin",
+      "allow_inference": false
+    },
+    "pain.main_syndrome": {
+      "type": "text",
+      "label_vi": "Hội chứng đau chính / Lý do khám chính",
+      "temporal_scope": "present",
+      "allow_inference": true,
+      "extraction_hint": "Ưu tiên tên hội chứng bác sĩ kết luận; nếu chưa có thì tóm tắt triệu chứng chính."
+    },
+    "pain.patient_causes": {
+      "type": "text",
+      "label_vi": "Nguyên nhân đau theo lời kể của bệnh nhân",
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    "pain.under_anticoagulants": {
+      "type": "text",
+      "label_vi": "Đang dùng thuốc chống đông máu không",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "pain.anticoagulant_name": {
+      "type": "text",
+      "label_vi": "Tên thuốc chống đông",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "pain.anticoagulant_dosage": {
+      "type": "text",
+      "label_vi": "Liều thuốc chống đông",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "pain.anticoagulant_reason": {
+      "type": "text",
+      "label_vi": "Lý do dùng thuốc chống đông",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "pain.under_antiplatelet": {
+      "type": "text",
+      "label_vi": "Đang dùng thuốc chống kết tập tiểu cầu không",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "pain.antiplatelet_name": {
+      "type": "text",
+      "label_vi": "Tên thuốc chống kết tập tiểu cầu",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "pain.antiplatelet_dosage": {
+      "type": "text",
+      "label_vi": "Liều thuốc chống kết tập tiểu cầu",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "pain.antiplatelet_reason": {
+      "type": "text",
+      "label_vi": "Lý do dùng thuốc chống kết tập tiểu cầu",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "pain.start_date": {
+      "type": "text",
+      "label_vi": "Thời điểm khởi phát cơn đau",
+      "temporal_scope": "past",
+      "allow_inference": true
+    },
+    "pain.aggravation_date": {
+      "type": "text",
+      "label_vi": "Thời điểm / sự kiện làm đau tăng nặng",
+      "temporal_scope": "past",
+      "allow_inference": true
+    },
+    "pain.primary_location": {
+      "type": "text",
+      "label_vi": "Vị trí đau chính",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "pain.extension": {
+      "type": "text",
+      "label_vi": "Vị trí đau lan tỏa",
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    "pain.evolution": {
+      "type": "text",
+      "label_vi": "Diễn biến cơn đau từ lúc khởi phát đến nay",
+      "temporal_scope": "past",
+      "allow_inference": true
+    },
+    "pain.provocated_cause": {
+      "type": "text",
+      "label_vi": "Yếu tố kích thích / làm tăng đau",
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    "pain.spontaneous_daytime": {
+      "type": "text",
+      "label_vi": "Thời điểm xuất hiện đau trong ngày",
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    "pain.type_of_activity": {
+      "type": "text",
+      "label_vi": "Ảnh hưởng của hoạt động tới cơn đau",
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    "pain.vas_current": {
+      "type": "vas",
+      "label_vi": "Điểm đau VAS hiện tại (0-10)",
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "range": [
+        0,
+        10
+      ],
+      "extraction_hint": "CHỈ điền khi hội thoại nêu con số; không tự chấm."
+    },
+    "pain.vas_max": {
+      "type": "vas",
+      "label_vi": "Điểm đau VAS mạnh nhất 4 tuần qua (0-10)",
+      "temporal_scope": "past",
+      "allow_inference": false,
+      "range": [
+        0,
+        10
+      ]
+    },
+    "pain.vas_min": {
+      "type": "vas",
+      "label_vi": "Điểm đau VAS trung bình 4 tuần qua (0-10)",
+      "temporal_scope": "past",
+      "allow_inference": false,
+      "range": [
+        0,
+        10
+      ]
+    },
+    "pain.clinical_synthesis": {
+      "type": "text",
+      "label_vi": "Tổng hợp quan sát lâm sàng (Trang 15)",
+      "temporal_scope": "present",
+      "allow_inference": true,
+      "extraction_hint": "Tóm tắt 2-4 câu lâm sàng súc tích khi đủ dữ liệu."
+    },
+    "pain.topographic_diagnostic": {
+      "type": "text",
+      "label_vi": "Chẩn đoán định khu tổn thương",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "pain.diagnostic_etiology": {
+      "type": "text",
+      "label_vi": "Chẩn đoán căn nguyên của bác sĩ hôm nay",
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "extraction_hint": "Không đưa chẩn đoán cũ đã bị bác bỏ vào đây."
+    },
+    "pain.target_pain_location": {
+      "type": "text",
+      "label_vi": "Vị trí đau mục tiêu cần điều trị",
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    "pain.etiological_factors": {
+      "type": "text",
+      "label_vi": "Tổng hợp yếu tố căn nguyên",
+      "temporal_scope": "present",
+      "allow_inference": false
+    }
+  }
+}

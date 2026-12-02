@@ -1,0 +1,14 @@
+{
+  "$schema": "MediAIFormBlock/v2",
+  "block_id": "exam_surgical",
+  "title_vi": "Khám bệnh Ngoại khoa / Chuyên khoa tại chỗ",
+  "fields": [
+    {
+      "ref": "exam.surgical_local",
+      "target_key": "benhAn.khamBenh.benhNgoaiKhoa",
+      "page": 2,
+      "priority": 1,
+      "section": "benhAn"
+    }
+  ]
+}

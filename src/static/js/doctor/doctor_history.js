@@ -297,6 +297,8 @@ function formatAudioDuration(secs) {
 }
 
 let histPainRecordApp = null;
+let histGenericFormApp = null;
+let currentHistFormId = '30_benh_an_dau';
 let currentViewingEmrId = null;
 let currentViewingPatientName = '';
 let isHistoricalFormDirty = false;
@@ -364,34 +366,43 @@ async function viewHistoricalPainForm(emrId, patCode) {
       pdfFrame.src = `/api/v1/encounters/${emrId}/preview-html`;
     }
 
-    // 3. Nạp Bản Nhập Liệu 19 Trang
+    // 3. Nạp Bản Nhập Liệu (theo form_id của ca khám)
     const formContainer = document.getElementById('histFormContentArea');
     const navContainer = document.getElementById('histPageNavList');
+    const formId = encounter.form_id || '30_benh_an_dau';
+    currentHistFormId = formId;
 
-    if (typeof PainRecordRenderer !== 'undefined') {
+    let formData = encounter.form_data_parsed;
+    if (!formData && typeof encounter.form_data === 'string') {
+      try {
+        formData = JSON.parse(encounter.form_data);
+      } catch (_) {
+        formData = {};
+      }
+    }
+    formData = formData || {};
+
+    if (formId !== '30_benh_an_dau' && typeof GenericFormRenderer !== 'undefined') {
+      if (!histGenericFormApp) {
+        histGenericFormApp = new GenericFormRenderer('histFormContentArea', 'histPageNavList', 'histGenericFormApp', () => markHistFormDirty());
+        window.histGenericFormApp = histGenericFormApp;
+      }
+      await histGenericFormApp.init(formId);
+      histGenericFormApp.populateFormData(formData, true);
+      markHistFormClean();
+    } else if (typeof PainRecordRenderer !== 'undefined') {
       if (!histPainRecordApp) {
         histPainRecordApp = new PainRecordRenderer('histFormContentArea', 'histPageNavList', 19, 'histPainRecordApp', () => markHistFormDirty());
         window.histPainRecordApp = histPainRecordApp;
         await histPainRecordApp.init();
       } else {
-        // Đảm bảo xóa sạch biểu mẫu ca trước
+        await histPainRecordApp.init();
         if (typeof histPainRecordApp.clearAllFormData === 'function') {
           histPainRecordApp.clearAllFormData(false);
         }
         histPainRecordApp.beckScores = {};
         histPainRecordApp.ratingLevels = {};
       }
-
-      // Trích xuất form_data từ ca khám
-      let formData = encounter.form_data_parsed;
-      if (!formData && typeof encounter.form_data === 'string') {
-        try {
-          formData = JSON.parse(encounter.form_data);
-        } catch (_) {
-          formData = {};
-        }
-      }
-      formData = formData || {};
 
       // Nạp dữ liệu vào 19 trang ở chế độ cho phép chỉnh sửa/nhập liệu
       histPainRecordApp.populateFormData(formData, false);
@@ -415,7 +426,7 @@ async function viewHistoricalPainForm(emrId, patCode) {
 
     // Mặc định mở tab Bản Nhập Liệu
     switchHistoricalViewMode('input');
-    showToast(`Đã mở đầy đủ hồ sơ bệnh án 19 trang: ${emrId}`);
+    showToast(`Đã mở hồ sơ bệnh án (${formId}): ${emrId}`);
   } catch (err) {
     console.error('Lỗi tải form lịch sử:', err);
     showToast('Không thể tải dữ liệu bệnh án 19 trang từ cơ sở dữ liệu.');
@@ -424,7 +435,8 @@ async function viewHistoricalPainForm(emrId, patCode) {
 window.viewHistoricalPainForm = viewHistoricalPainForm;
 
 async function saveHistoricalFormChanges() {
-  if (!currentViewingEmrId || !histPainRecordApp) {
+  const activeHistCtrl = (currentHistFormId !== '30_benh_an_dau' ? histGenericFormApp : histPainRecordApp);
+  if (!currentViewingEmrId || !activeHistCtrl) {
     showToast('Không có hồ sơ bệnh án nào đang được mở.');
     return false;
   }
@@ -437,15 +449,17 @@ async function saveHistoricalFormChanges() {
   }
 
   try {
-    const updatedFormData = histPainRecordApp.collectCurrentFormData();
-    const preliminaryDiagnosis = updatedFormData['inp_preliminary_diagnosis'] || updatedFormData['preliminary_diagnosis'];
+    const updatedFormData = activeHistCtrl.collectCurrentFormData();
+    const ba = updatedFormData.benhAn || {};
+    const preliminaryDiagnosis = updatedFormData['inp_preliminary_diagnosis'] || updatedFormData['preliminary_diagnosis'] || (ba.chanDoanKhoa && ba.chanDoanKhoa.benhChinh);
     const icd10 = updatedFormData['inp_icd10'] || updatedFormData['icd10'];
-    const medications = updatedFormData['inp_medications'] || updatedFormData['medications'];
+    const medications = updatedFormData['inp_medications'] || updatedFormData['medications'] || ba.huongDieuTri;
 
     const res = await fetch(`/api/v1/encounters/${currentViewingEmrId}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        form_id: currentHistFormId,
         form_data: updatedFormData,
         diagnosis: preliminaryDiagnosis,
         icd10: icd10,

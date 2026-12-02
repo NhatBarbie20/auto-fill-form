@@ -12,6 +12,107 @@ let currentPreviewMode = 'summary'; // 'summary' | 'full'
 let isCurrentSessionDirty = false;
 let currentSessionId = null;
 let pendingExitCallback = null;
+window.activeFormId = '30_benh_an_dau';
+
+/**
+ * Trả về controller biểu mẫu đang kích hoạt (PainRecordRenderer cho 30_benh_an_dau, GenericFormRenderer cho các mẫu khác)
+ */
+function getActiveFormController() {
+  if (window.activeFormId === '30_benh_an_dau') {
+    return window.painRecordApp || (typeof painRecordApp !== 'undefined' ? painRecordApp : null);
+  }
+  return window.genericFormApp || null;
+}
+window.getActiveFormController = getActiveFormController;
+
+/**
+ * Nạp danh sách 30+ biểu mẫu vào dropdown #examFormSelector (nhóm theo chuyên khoa)
+ */
+async function loadAvailableFormsSelector() {
+  const sel = document.getElementById('examFormSelector');
+  if (!sel) return;
+  try {
+    const res = await fetch('/api/v1/forms/');
+    if (!res.ok) return;
+    const payload = await res.json();
+    const templates = payload.templates || [];
+    if (!templates.length) return;
+
+    const groups = {};
+    templates.forEach(t => {
+      const cat = t.category || 'Khác';
+      if (!groups[cat]) groups[cat] = [];
+      groups[cat].push(t);
+    });
+
+    sel.innerHTML = '';
+    Object.entries(groups).forEach(([cat, items]) => {
+      const og = document.createElement('optgroup');
+      og.label = cat;
+      items.forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t.id;
+        opt.textContent = `${t.code ? t.code + ' - ' : ''}${t.title}`;
+        og.appendChild(opt);
+      });
+      sel.appendChild(og);
+    });
+    sel.value = window.activeFormId || '30_benh_an_dau';
+  } catch (e) {
+    console.warn('[DoctorExam] Không nạp được danh sách mẫu bệnh án:', e);
+  }
+}
+
+/**
+ * Chuyển biểu mẫu bệnh án đang sử dụng trong Studio (tự động build prompt tương ứng ở backend)
+ */
+async function switchActiveForm(formId) {
+  const targetId = formId || '30_benh_an_dau';
+  if (window.activeFormId === targetId) return;
+
+  window.activeFormId = targetId;
+  const sel = document.getElementById('examFormSelector');
+  if (sel) sel.value = targetId;
+
+  const isPainRecord = targetId === '30_benh_an_dau';
+  if (isPainRecord) {
+    if (window.painRecordApp) {
+      await window.painRecordApp.init();
+      window.painRecordApp.clearAllFormData(true);
+    }
+    if (window.KsoapPanel && typeof window.KsoapPanel.refresh === 'function') {
+      window.KsoapPanel.refresh();
+    }
+  } else if (window.genericFormApp) {
+    if (window.KsoapPanel) window.KsoapPanel.clear();
+    await window.genericFormApp.init(targetId);
+  }
+
+  // Prefill thông tin bệnh nhân đang khám nếu có
+  const ctrl = getActiveFormController();
+  if (ctrl && typeof ctrl.autoFillFromEncounter === 'function' && activeCurrentPatientName && !isWalkInExam) {
+    const p = window.DataManager?.findPatient?.(activeCurrentPatientCode);
+    if (p) {
+      ctrl.autoFillFromEncounter(
+        p.id, p.name, `${p.age || ''} tuổi, ${p.gender || ''}`,
+        p.allergies || 'Không có', p.vitals?.bp || '', p.vitals?.hr || '',
+        '', '', p.vitals?.spo2 || '', p.vitals?.temp || ''
+      );
+    } else {
+      ctrl.autoFillFromEncounter(activeCurrentPatientCode, activeCurrentPatientName, '', 'Không có', '', '', '', '', '', '');
+    }
+  }
+
+  if (currentRightPaneMode === 'a4') {
+    renderLiveA4Preview();
+  }
+  showToast(`Đã chuyển sang biểu mẫu: ${sel?.selectedOptions?.[0]?.textContent || targetId}`);
+}
+window.switchActiveForm = switchActiveForm;
+
+document.addEventListener('DOMContentLoaded', () => {
+  loadAvailableFormsSelector();
+});
 
 /**
  * Đánh dấu phiên khám hiện tại đã có dữ liệu (thoại, sửa form, audio)
@@ -52,14 +153,13 @@ function resetConsultationStudio() {
   const chatInput = document.getElementById('chatExamInput');
   if (chatInput) chatInput.value = '';
 
-  // 3. Xóa trắng toàn bộ dữ liệu 19 trang Bệnh Án & trở về Trang 1
-  if (window.painRecordApp) {
-    if (typeof window.painRecordApp.clearAllFormData === 'function') {
-      window.painRecordApp.clearAllFormData(true);
-    }
-    if (typeof window.painRecordApp.renderPage === 'function') {
-      window.painRecordApp.renderPage(1);
-    }
+  // 3. Xóa trắng toàn bộ dữ liệu biểu mẫu hiện tại
+  const ctrl = getActiveFormController();
+  if (ctrl && typeof ctrl.clearAllFormData === 'function') {
+    ctrl.clearAllFormData(true);
+  }
+  if (window.activeFormId === '30_benh_an_dau' && window.painRecordApp && typeof window.painRecordApp.renderPage === 'function') {
+    window.painRecordApp.renderPage(1);
   }
 
   // 4. Xóa trắng iframe bản in A4
@@ -96,12 +196,16 @@ function startExamPatient(code, name, ageGender, allergy, bp, hr, reason, sympto
   if (patLabel) patLabel.textContent = `${name} • ${ageGender}`;
   
   // Khởi tạo Form và tự động điền dữ liệu tiếp đón ban đầu
-  if (window.painRecordApp) {
-    if (!window.painRecordApp.schema) {
-      window.painRecordApp.init();
+  const ctrl = getActiveFormController();
+  if (ctrl) {
+    if (!ctrl.schema && typeof ctrl.init === 'function') {
+      ctrl.init(window.activeFormId);
     }
     setTimeout(() => {
-      painRecordApp.autoFillFromEncounter(code, name, ageGender, allergy, bp, hr, reason, symptoms, spo2, temp, fee);
+      const activeCtrl = getActiveFormController();
+      if (activeCtrl && typeof activeCtrl.autoFillFromEncounter === 'function') {
+        activeCtrl.autoFillFromEncounter(code, name, ageGender, allergy, bp, hr, reason, symptoms, spo2, temp, fee);
+      }
     }, 180);
   }
 
@@ -130,13 +234,19 @@ function startBlankExamNow() {
   const patLabel = document.getElementById('activePatInfoLabel');
   if (patLabel) patLabel.textContent = 'Ca khám nhanh';
 
-  if (window.painRecordApp) {
-    if (!window.painRecordApp.schema) {
-      window.painRecordApp.init();
+  const ctrl = getActiveFormController();
+  if (ctrl) {
+    if (!ctrl.schema && typeof ctrl.init === 'function') {
+      ctrl.init(window.activeFormId);
     }
     setTimeout(() => {
-      window.painRecordApp.clearAllFormData(true);
-      window.painRecordApp.renderPage(1);
+      const activeCtrl = getActiveFormController();
+      if (activeCtrl && typeof activeCtrl.clearAllFormData === 'function') {
+        activeCtrl.clearAllFormData(true);
+      }
+      if (window.activeFormId === '30_benh_an_dau' && activeCtrl && typeof activeCtrl.renderPage === 'function') {
+        activeCtrl.renderPage(1);
+      }
     }, 120);
   }
 
@@ -419,11 +529,15 @@ async function renderLiveA4Preview() {
   }
 
   try {
-    const formData = typeof painRecordApp !== 'undefined' ? painRecordApp.collectCurrentFormData() : {};
-    // Trang 2 — tổng hợp K-SOAP của ca đang khám (nếu đã sinh)
-    if (window.currentKsoapSummary) formData.ksoap_summary = window.currentKsoapSummary;
+    const ctrl = getActiveFormController();
+    const formData = ctrl && typeof ctrl.collectCurrentFormData === 'function' ? ctrl.collectCurrentFormData() : {};
+    const formId = window.activeFormId || '30_benh_an_dau';
+    // Trang 2 — tổng hợp K-SOAP của ca đang khám (chỉ áp dụng cho 30_benh_an_dau)
+    if (formId === '30_benh_an_dau' && window.currentKsoapSummary) {
+      formData.ksoap_summary = window.currentKsoapSummary;
+    }
 
-    const response = await fetch('/api/pain-record/preview-html', {
+    const response = await fetch(`/api/v1/forms/${encodeURIComponent(formId)}/preview-html`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -478,10 +592,11 @@ document.addEventListener('click', function(event) {
 });
 
 async function downloadWordDoc() {
-  showToast('Đang khởi tạo tệp Word chuẩn Vinmec...');
+  showToast('Đang khởi tạo tệp Word...');
 
   try {
-    const formData = typeof painRecordApp !== 'undefined' ? painRecordApp.collectCurrentFormData() : {};
+    const ctrl = getActiveFormController();
+    const formData = ctrl && typeof ctrl.collectCurrentFormData === 'function' ? ctrl.collectCurrentFormData() : {};
     
     // Call backend docx export endpoint
     const res = await fetch('/api/v1/pipeline/export-word', {
@@ -500,46 +615,71 @@ async function downloadWordDoc() {
         window.location.href = result.download_url;
       }
       showToast('Đã tải xuống tệp Word thành công.');
-    } else {
-      if (typeof painRecordApp !== 'undefined') {
-        painRecordApp.exportJSON();
-      }
+    } else if (ctrl && typeof ctrl.exportJSON === 'function') {
+      ctrl.exportJSON();
     }
   } catch (err) {
     console.error('Word export error:', err);
-    if (typeof painRecordApp !== 'undefined') {
-      painRecordApp.exportJSON();
-    }
   }
 }
 
-function printPDFDoc() {
-  showToast('Đang mở trình in tài liệu PDF...');
-  const iframe = document.getElementById('previewA4Iframe');
-  if (iframe && iframe.contentWindow) {
-    try {
-      iframe.contentWindow.print();
-      return;
-    } catch (e) {
-      console.warn('Iframe print notice:', e);
+async function printPDFDoc() {
+  showToast('Đang tạo tệp PDF trực tiếp trên máy chủ...');
+  try {
+    const formId = window.activeFormId || '30_benh_an_dau';
+    const ctrl = getActiveFormController();
+    const formData = ctrl && typeof ctrl.collectCurrentFormData === 'function' ? ctrl.collectCurrentFormData() : {};
+    if (formId === '30_benh_an_dau' && window.currentKsoapSummary) {
+      formData.ksoap_summary = window.currentKsoapSummary;
     }
+
+    const res = await fetch(`/api/v1/forms/${encodeURIComponent(formId)}/export-pdf`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        patient_id: activeCurrentPatientCode || 'BN-2026-089',
+        form_data: formData,
+        engine: 'auto'
+      })
+    });
+    if (!res.ok) {
+      const errTxt = await res.text();
+      throw new Error(errTxt || `HTTP ${res.status}`);
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const safePat = (activeCurrentPatientCode || 'BenhAn').replace(/[^a-zA-Z0-9_-]/g, '_');
+    a.download = `benh_an_${formId}_${safePat}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast('Đã xuất và tải xuống PDF thành công.');
+  } catch (err) {
+    console.error('Server PDF export error:', err);
+    showToast(`Lỗi xuất PDF: ${err.message || 'Không thành công'}`);
   }
-  window.print();
 }
 
 function downloadJSONDoc() {
-  if (typeof painRecordApp !== 'undefined') {
-    painRecordApp.exportJSON();
+  const ctrl = getActiveFormController();
+  if (ctrl && typeof ctrl.exportJSON === 'function') {
+    ctrl.exportJSON();
   }
 }
 
 
 function copySummaryText() {
-  const formData = typeof painRecordApp !== 'undefined' ? painRecordApp.collectCurrentFormData() : {};
-  const pName = formData['inp_patient_name'] || activeCurrentPatientName || 'Bệnh nhân';
+  const ctrl = getActiveFormController();
+  const formData = ctrl && typeof ctrl.collectCurrentFormData === 'function' ? ctrl.collectCurrentFormData() : {};
+  const hc = formData.hanhChinh || {};
+  const ba = formData.benhAn || {};
+  const pName = formData['inp_patient_name'] || hc.hoVaTen || activeCurrentPatientName || 'Bệnh nhân';
   const pCode = formData['inp_pid'] || activeCurrentPatientCode || '';
-  const pReason = formData['inp_main_syndrome'] || 'Khám lâm sàng';
-  const pDiag = formData['inp_preliminary_diagnosis'] || 'Chưa kết luận';
+  const pReason = formData['inp_main_syndrome'] || ba.lyDoVaoVien || 'Khám lâm sàng';
+  const pDiag = formData['inp_preliminary_diagnosis'] || (ba.chanDoanKhoa && ba.chanDoanKhoa.benhChinh) || 'Chưa kết luận';
   const vas = formData['inp_vas_now'] || '--';
 
   const summary = `[BỆNH ÁN ĐAU VINMEC]
@@ -564,8 +704,10 @@ function openFinalizeModal() {
   const resolutionBox = document.getElementById('finalizePatientResolutionBox');
   const resolutionOpts = document.getElementById('finalizePatientOptions');
 
-  const formData = typeof painRecordApp !== 'undefined' ? painRecordApp.collectCurrentFormData() : {};
-  const currentName = (formData['inp_patient_name'] || formData['patient_name'] || activeCurrentPatientName || '').trim();
+  const ctrl = getActiveFormController();
+  const formData = ctrl && typeof ctrl.collectCurrentFormData === 'function' ? ctrl.collectCurrentFormData() : {};
+  const hc = formData.hanhChinh || {};
+  const currentName = (formData['inp_patient_name'] || formData['patient_name'] || hc.hoVaTen || activeCurrentPatientName || '').trim();
 
   if (patFeeEl) patFeeEl.textContent = '150.000 ₫';
   if (signTimeEl) signTimeEl.textContent = new Date().toLocaleString('vi-VN');
@@ -624,15 +766,16 @@ function openFinalizeModal() {
   const missingAlert = document.getElementById('finalizeMissingFieldsAlert');
   const missingList = document.getElementById('finalizeMissingFieldsList');
   if (missingAlert && missingList) {
-    const missing = (window.painRecordApp && typeof window.painRecordApp.getMissingCriticalFields === 'function')
-      ? window.painRecordApp.getMissingCriticalFields()
+    const ctrl = getActiveFormController();
+    const missing = (ctrl && typeof ctrl.getMissingCriticalFields === 'function')
+      ? ctrl.getMissingCriticalFields()
       : [];
 
     if (missing.length > 0) {
       missingAlert.style.display = 'flex';
       missingList.innerHTML = missing.map(m => `
         <span class="inline-flex items-center gap-1 bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded text-[11px] font-semibold">
-          • ${escapeHtml(m.label)} (Trang ${m.page})
+          • ${escapeHtml(m.label)}${m.page ? ` (Trang ${m.page})` : ''}
         </span>
       `).join('');
     } else {

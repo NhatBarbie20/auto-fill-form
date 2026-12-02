@@ -1,0 +1,67 @@
+{
+  "$schema": "MediAIFormTemplate/v2",
+  "form_id": "16_ngoai_tru_rhm",
+  "code": "16/BV1",
+  "official_code": "MS: 16/BV-01",
+  "title_vi": "BỆNH ÁN NGOẠI TRÚ CHUYÊN KHOA RĂNG HÀM MẶT",
+  "category": "Ngoại trú & Tuyến xã/phường",
+  "layout_group": "outpatient_standard",
+  "render_engine": "moh_standard",
+  "data_shape": "nested",
+  "prompt_profile": {
+    "role_persona": "Trợ lý AI Y tế Chuyên gia phụ trách biểu mẫu BỆNH ÁN NGOẠI TRÚ CHUYÊN KHOA RĂNG HÀM MẶT",
+    "policies": [
+      "output_contract",
+      "temporal_axis",
+      "grounding_and_inference",
+      "asr_error_handling"
+    ],
+    "extra_rules": [
+      "Chú ý tổn thương răng - hàm - mặt cụ thể trong mục khám các bộ phận và xử trí nha khoa ngoại trú."
+    ],
+    "few_shot_group": "outpatient_standard"
+  },
+  "blocks": [
+    {
+      "block_id": "header_outpatient",
+      "page": 1
+    },
+    {
+      "block_id": "admin_outpatient",
+      "page": 1
+    },
+    {
+      "block_id": "outpatient_exam",
+      "page": 1
+    },
+    {
+      "block_id": "vitals_basic",
+      "page": 1
+    },
+    {
+      "block_id": "summary_outpatient",
+      "page": 2
+    }
+  ],
+  "custom_fields": [],
+  "render_config": {
+    "headerVariant": "outpatient",
+    "adminVariant": "outpatient",
+    "managementVariant": "none",
+    "diagnosisVariant": "none",
+    "dischargeVariant": "none",
+    "hasRelatedCharacteristicsTable": false,
+    "hasGrowthHistory": false,
+    "hasSurgicalBlock": false,
+    "hasTraditionalMedicine": false,
+    "vitalsFields": [
+      "mach",
+      "nhietDo",
+      "huyetAp",
+      "nhipTho",
+      "canNang"
+    ],
+    "organFields": [],
+    "summaryVariant": "outpatient"
+  }
+}

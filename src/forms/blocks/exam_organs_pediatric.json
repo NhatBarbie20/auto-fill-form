@@ -1,0 +1,140 @@
+{
+  "$schema": "MediAIFormBlock/v2",
+  "block_id": "exam_organs_pediatric",
+  "title_vi": "A.III. Khám bệnh & Các cơ quan (Nhi khoa - 7 cơ quan)",
+  "fields": [
+    {
+      "ref": "exam.general",
+      "target_key": "benhAn.khamBenh.toanThan",
+      "page": 2,
+      "priority": 1,
+      "section": "benhAn"
+    },
+    {
+      "ref": "exam.organ_cardio",
+      "target_key": "benhAn.khamBenh.coQuan.tuanHoan",
+      "page": 2,
+      "priority": 2,
+      "section": "coQuan"
+    },
+    {
+      "ref": "exam.organ_resp",
+      "target_key": "benhAn.khamBenh.coQuan.hoHap",
+      "page": 2,
+      "priority": 2,
+      "section": "coQuan"
+    },
+    {
+      "ref": "exam.organ_gi",
+      "target_key": "benhAn.khamBenh.coQuan.tieuHoa",
+      "page": 2,
+      "priority": 2,
+      "section": "coQuan"
+    },
+    {
+      "ref": "exam.organ_uro",
+      "target_key": "benhAn.khamBenh.coQuan.thanTietNieuSinhDuc",
+      "page": 2,
+      "priority": 2,
+      "section": "coQuan"
+    },
+    {
+      "ref": "exam.organ_neuro",
+      "target_key": "benhAn.khamBenh.coQuan.thanKinh",
+      "page": 2,
+      "priority": 2,
+      "section": "coQuan"
+    },
+    {
+      "ref": "exam.organ_msk",
+      "target_key": "benhAn.khamBenh.coQuan.coXuongKhop",
+      "page": 2,
+      "priority": 2,
+      "section": "coQuan"
+    },
+    {
+      "ref": "exam.organ_ent_dental_eye_endo_pediatric",
+      "target_key": "benhAn.khamBenh.coQuan.taiMuiHongRangHamMatMatDinhDuong",
+      "page": 2,
+      "priority": 2,
+      "section": "coQuan"
+    },
+    {
+      "ref": "exam.paraclinical_needed",
+      "target_key": "benhAn.khamBenh.xetNghiemCanLam",
+      "page": 2,
+      "priority": 2,
+      "section": "benhAn"
+    },
+    {
+      "ref": "exam.record_summary",
+      "target_key": "benhAn.khamBenh.tomTatBenhAn",
+      "page": 2,
+      "priority": 2,
+      "section": "benhAn"
+    },
+    {
+      "ref": "dept_diag.main",
+      "target_key": "benhAn.chanDoanKhoa.benhChinh",
+      "page": 2,
+      "priority": 1,
+      "section": "chanDoanKhoa"
+    },
+    {
+      "ref": "dept_diag.comorbid",
+      "target_key": "benhAn.chanDoanKhoa.benhKemTheo",
+      "page": 2,
+      "priority": 2,
+      "section": "chanDoanKhoa"
+    },
+    {
+      "ref": "dept_diag.differential",
+      "target_key": "benhAn.chanDoanKhoa.phanBiet",
+      "page": 2,
+      "priority": 2,
+      "section": "chanDoanKhoa"
+    },
+    {
+      "ref": "clinical.prognosis",
+      "target_key": "benhAn.tienLuong",
+      "page": 2,
+      "priority": 2,
+      "section": "benhAn"
+    },
+    {
+      "ref": "clinical.treatment_plan",
+      "target_key": "benhAn.huongDieuTri",
+      "page": 2,
+      "priority": 1,
+      "section": "benhAn"
+    },
+    {
+      "ref": "clinical.exam_day",
+      "target_key": "benhAn.ngayLamBenhAn",
+      "page": 2,
+      "priority": 3,
+      "section": "benhAn"
+    },
+    {
+      "ref": "clinical.exam_month",
+      "target_key": "benhAn.thangLamBenhAn",
+      "page": 2,
+      "priority": 3,
+      "section": "benhAn"
+    },
+    {
+      "ref": "clinical.exam_year",
+      "target_key": "benhAn.namLamBenhAn",
+      "page": 2,
+      "priority": 3,
+      "section": "benhAn"
+    },
+    {
+      "ref": "clinical.doctor_name",
+      "target_key": "benhAn.bacSyLamBenhAn",
+      "page": 2,
+      "priority": 2,
+      "section": "benhAn"
+    }
+  ]
+}

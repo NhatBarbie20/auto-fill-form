@@ -1,0 +1,572 @@
+{
+  "$schema": "MediAIFormBlock/v2",
+  "block_id": "pain_record/p16_p19_synthesis_plan_followup",
+  "title_vi": "Trang 16–19: Căn nguyên, Thủ thuật, Định hướng & Tái khám",
+  "fields": [
+    {
+      "ref": "pain.topographic_diagnostic",
+      "target_key": "topographic_diagnostic",
+      "page": 16,
+      "priority": 2
+    },
+    {
+      "ref": "pain.diagnostic_etiology",
+      "target_key": "diagnostic_etiology",
+      "page": 16,
+      "priority": 2
+    },
+    {
+      "ref": "pain.target_pain_location",
+      "target_key": "target_pain_location",
+      "page": 16,
+      "priority": 2
+    },
+    {
+      "ref": "pain.etiological_factors",
+      "target_key": "etiological_factors",
+      "page": 16,
+      "priority": 2
+    },
+    {
+      "field_id": "etio_infectious",
+      "type": "text",
+      "label_vi": "Căn nguyên nhiễm trùng",
+      "page": 16,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "etio_traumatic",
+      "type": "text",
+      "label_vi": "Căn nguyên chấn thương",
+      "page": 16,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "etio_vascular",
+      "type": "text",
+      "label_vi": "Căn nguyên mạch máu",
+      "page": 16,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "etio_metabolic",
+      "type": "text",
+      "label_vi": "Căn nguyên chuyển hóa",
+      "page": 16,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "etio_inflammatory",
+      "type": "text",
+      "label_vi": "Căn nguyên viêm nhiễm",
+      "page": 16,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "etio_toxic",
+      "type": "text",
+      "label_vi": "Căn nguyên nhiễm độc",
+      "page": 16,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "etio_other",
+      "type": "text",
+      "label_vi": "Căn nguyên khác",
+      "page": 16,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "procedure_type",
+      "type": "text",
+      "label_vi": "Tên thủ thuật can thiệp chỉ định",
+      "page": 17,
+      "priority": 2,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "procedure_level",
+      "type": "text",
+      "label_vi": "Tầng / vị trí can thiệp (L4-L5...)",
+      "page": 17,
+      "priority": 2,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "block_type",
+      "type": "text",
+      "label_vi": "Loại phong bế / Block",
+      "page": 17,
+      "priority": 2,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "procedure_side",
+      "type": "text",
+      "label_vi": "Bên thực hiện (Trái/Phải/Hai bên)",
+      "page": 17,
+      "priority": 2,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "icd10_code",
+      "type": "text",
+      "label_vi": "Mã ICD-10 thủ thuật",
+      "page": 17,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "cpt_code",
+      "type": "text",
+      "label_vi": "Mã CPT",
+      "page": 17,
+      "priority": 3,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "procedure_date",
+      "type": "date",
+      "label_vi": "Ngày thực hiện thủ thuật (chỉ khi đã làm)",
+      "page": 17,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "procedure_time",
+      "type": "text",
+      "label_vi": "Giờ thực hiện thủ thuật",
+      "page": 17,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "procedure_report",
+      "type": "text",
+      "label_vi": "Tường trình thủ thuật",
+      "page": 17,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "oral_benefits_risks",
+      "type": "checkbox",
+      "label_vi": "Đã tư vấn lợi ích/nguy cơ",
+      "page": 17,
+      "priority": 2,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "admission_instructions",
+      "type": "checkbox",
+      "label_vi": "Hướng dẫn nhập viện",
+      "page": 17,
+      "priority": 3,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "price_information",
+      "type": "checkbox",
+      "label_vi": "Thông tin chi phí",
+      "page": 17,
+      "priority": 3,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "written_information",
+      "type": "checkbox",
+      "label_vi": "Thông tin bằng văn bản",
+      "page": 17,
+      "priority": 3,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "neuro_superficial_skin",
+      "type": "checkbox",
+      "label_vi": "Đau TK ngoại biên dưới da",
+      "page": 18,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "neuro_troncular",
+      "type": "checkbox",
+      "label_vi": "Đau thân/trục thần kinh",
+      "page": 18,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "neuro_radicular",
+      "type": "checkbox",
+      "label_vi": "Đau rễ thần kinh",
+      "page": 18,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "neuro_medullar",
+      "type": "checkbox",
+      "label_vi": "Đau trung ương tủy sống",
+      "page": 18,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "neuro_supra_medullar",
+      "type": "checkbox",
+      "label_vi": "Đau trên tủy / não",
+      "page": 18,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "diag_patient_priority",
+      "type": "text",
+      "label_vi": "Ưu tiên/mong muốn của bệnh nhân",
+      "page": 18,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "diag_amelioration_rate",
+      "type": "text",
+      "label_vi": "Mức độ cải thiện mong đợi",
+      "page": 18,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "diag_specific_attitude",
+      "type": "text",
+      "label_vi": "Thái độ với thuốc/điều trị đặc biệt",
+      "page": 18,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "ref": "clinical.treatment_plan",
+      "target_key": "treatment_plan",
+      "page": 18,
+      "priority": 1
+    },
+    {
+      "field_id": "diag_benefits",
+      "type": "text",
+      "label_vi": "Lợi ích điều trị",
+      "page": 18,
+      "priority": 2,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "diag_success_rate",
+      "type": "text",
+      "label_vi": "Tỷ lệ thành công đã tư vấn",
+      "page": 18,
+      "priority": 2,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "diag_risks",
+      "type": "text",
+      "label_vi": "Nguy cơ/tai biến đã tư vấn",
+      "page": 18,
+      "priority": 2,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "patient_acceptance_yes",
+      "type": "checkbox",
+      "label_vi": "Người bệnh đồng ý điều trị",
+      "page": 18,
+      "priority": 2,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "patient_acceptance_no",
+      "type": "checkbox",
+      "label_vi": "Người bệnh từ chối",
+      "page": 18,
+      "priority": 2,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "doctor_signature_date",
+      "type": "date",
+      "label_vi": "Ngày bác sĩ ký",
+      "page": 18,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "doctor_sign_name",
+      "type": "text",
+      "label_vi": "Họ tên bác sĩ ký",
+      "page": 18,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "followup_1_date",
+      "type": "date",
+      "label_vi": "Tái khám lần 1: Ngày khám",
+      "page": 19,
+      "priority": 3,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "followup_1_physician",
+      "type": "text",
+      "label_vi": "Tái khám lần 1: Bác sĩ",
+      "page": 19,
+      "priority": 3,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "followup_1_next_step",
+      "type": "text",
+      "label_vi": "Tái khám lần 1: Bước tiếp theo",
+      "page": 19,
+      "priority": 3,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "followup_1_next_app",
+      "type": "date",
+      "label_vi": "Tái khám lần 1: Ngày hẹn tiếp",
+      "page": 19,
+      "priority": 2,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "followup_2_date",
+      "type": "date",
+      "label_vi": "Tái khám lần 2: Ngày khám",
+      "page": 19,
+      "priority": 3,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "followup_2_physician",
+      "type": "text",
+      "label_vi": "Tái khám lần 2: Bác sĩ",
+      "page": 19,
+      "priority": 3,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "followup_2_next_step",
+      "type": "text",
+      "label_vi": "Tái khám lần 2: Bước tiếp theo",
+      "page": 19,
+      "priority": 3,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "followup_2_next_app",
+      "type": "date",
+      "label_vi": "Tái khám lần 2: Ngày hẹn tiếp",
+      "page": 19,
+      "priority": 3,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "followup_3_date",
+      "type": "date",
+      "label_vi": "Tái khám lần 3: Ngày khám",
+      "page": 19,
+      "priority": 3,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "followup_3_physician",
+      "type": "text",
+      "label_vi": "Tái khám lần 3: Bác sĩ",
+      "page": 19,
+      "priority": 3,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "followup_3_next_step",
+      "type": "text",
+      "label_vi": "Tái khám lần 3: Bước tiếp theo",
+      "page": 19,
+      "priority": 3,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "followup_3_next_app",
+      "type": "date",
+      "label_vi": "Tái khám lần 3: Ngày hẹn tiếp",
+      "page": 19,
+      "priority": 3,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "followup_4_date",
+      "type": "date",
+      "label_vi": "Tái khám lần 4: Ngày khám",
+      "page": 19,
+      "priority": 3,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "followup_4_physician",
+      "type": "text",
+      "label_vi": "Tái khám lần 4: Bác sĩ",
+      "page": 19,
+      "priority": 3,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "followup_4_next_step",
+      "type": "text",
+      "label_vi": "Tái khám lần 4: Bước tiếp theo",
+      "page": 19,
+      "priority": 3,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "followup_4_next_app",
+      "type": "date",
+      "label_vi": "Tái khám lần 4: Ngày hẹn tiếp",
+      "page": 19,
+      "priority": 3,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "followup_5_date",
+      "type": "date",
+      "label_vi": "Tái khám lần 5: Ngày khám",
+      "page": 19,
+      "priority": 3,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "followup_5_physician",
+      "type": "text",
+      "label_vi": "Tái khám lần 5: Bác sĩ",
+      "page": 19,
+      "priority": 3,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "followup_5_next_step",
+      "type": "text",
+      "label_vi": "Tái khám lần 5: Bước tiếp theo",
+      "page": 19,
+      "priority": 3,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "followup_5_next_app",
+      "type": "date",
+      "label_vi": "Tái khám lần 5: Ngày hẹn tiếp",
+      "page": 19,
+      "priority": 3,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "followup_6_date",
+      "type": "date",
+      "label_vi": "Tái khám lần 6: Ngày khám",
+      "page": 19,
+      "priority": 3,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "followup_6_physician",
+      "type": "text",
+      "label_vi": "Tái khám lần 6: Bác sĩ",
+      "page": 19,
+      "priority": 3,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "followup_6_next_step",
+      "type": "text",
+      "label_vi": "Tái khám lần 6: Bước tiếp theo",
+      "page": 19,
+      "priority": 3,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    },
+    {
+      "field_id": "followup_6_next_app",
+      "type": "date",
+      "label_vi": "Tái khám lần 6: Ngày hẹn tiếp",
+      "page": 19,
+      "priority": 3,
+      "temporal_scope": "plan",
+      "allow_inference": false
+    }
+  ],
+  "block_rules": [
+    "Thủ thuật MỚI CHỈ ĐỊNH (chưa thực hiện): chỉ điền procedure_type/level/block_type/side/treatment_plan/oral_benefits_risks; KHÔNG điền procedure_date, procedure_time, procedure_report.",
+    "neuro_* (Trang 18): chỉ tích khi bác sĩ nêu rõ cấu trúc tổn thương thần kinh tương ứng."
+  ]
+}

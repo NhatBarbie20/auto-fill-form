@@ -1,0 +1,142 @@
+{
+  "$schema": "MediAIFormTemplate/v2",
+  "form_id": "14_tai_mui_hong",
+  "code": "14/BV1",
+  "official_code": "MS: 14/BV-01",
+  "title_vi": "BỆNH ÁN TAI - MŨI - HỌNG",
+  "category": "Ngoại - Sản Phụ khoa - Chuyên khoa hệ Ngoại",
+  "layout_group": "surgical_standard",
+  "render_engine": "moh_standard",
+  "data_shape": "nested",
+  "prompt_profile": {
+    "role_persona": "Trợ lý AI Y tế Chuyên gia phụ trách biểu mẫu BỆNH ÁN TAI - MŨI - HỌNG",
+    "policies": [
+      "output_contract",
+      "temporal_axis",
+      "grounding_and_inference",
+      "asr_error_handling"
+    ],
+    "extra_rules": [
+      "Chú ý tổn thương màng nhĩ, hốc mũi, họng, thanh quản và vùng cổ."
+    ],
+    "few_shot_group": "surgical_standard"
+  },
+  "blocks": [
+    {
+      "block_id": "header_standard",
+      "page": 1
+    },
+    {
+      "block_id": "admin_adult",
+      "page": 1
+    },
+    {
+      "block_id": "management_inpatient",
+      "page": 1
+    },
+    {
+      "block_id": "diagnosis_surgical",
+      "page": 1
+    },
+    {
+      "block_id": "discharge_standard",
+      "page": 1
+    },
+    {
+      "block_id": "history_common",
+      "page": 2
+    },
+    {
+      "block_id": "history_related_table",
+      "page": 2
+    },
+    {
+      "block_id": "vitals_basic",
+      "page": 2
+    },
+    {
+      "block_id": "exam_organs_standard",
+      "page": 2
+    },
+    {
+      "block_id": "exam_surgical",
+      "page": 2
+    },
+    {
+      "block_id": "summary_inpatient",
+      "page": 3
+    }
+  ],
+  "custom_fields": [],
+  "render_config": {
+    "headerVariant": "standard",
+    "adminVariant": "adult",
+    "managementVariant": "inpatient",
+    "diagnosisVariant": "surgical",
+    "dischargeVariant": "surgical",
+    "hasRelatedCharacteristicsTable": true,
+    "hasGrowthHistory": false,
+    "hasSurgicalBlock": true,
+    "hasTraditionalMedicine": false,
+    "vitalsFields": [
+      "mach",
+      "nhietDo",
+      "huyetAp",
+      "nhipTho",
+      "canNang"
+    ],
+    "organFields": [
+      {
+        "key": "tuanHoan",
+        "label": "+ Tuần hoàn",
+        "lines": 3
+      },
+      {
+        "key": "hoHap",
+        "label": "+ Hô hấp",
+        "lines": 3
+      },
+      {
+        "key": "tieuHoa",
+        "label": "+ Tiêu hoá",
+        "lines": 3
+      },
+      {
+        "key": "thanTietNieuSinhDuc",
+        "label": "+ Thận - Tiết niệu - Sinh dục",
+        "lines": 3
+      },
+      {
+        "key": "thanKinh",
+        "label": "+ Thần kinh",
+        "lines": 3
+      },
+      {
+        "key": "coXuongKhop",
+        "label": "+ Cơ - Xương - Khớp",
+        "lines": 2
+      },
+      {
+        "key": "taiMuiHong",
+        "label": "+ Tai - Mũi - Họng",
+        "lines": 2
+      },
+      {
+        "key": "rangHamMat",
+        "label": "+ Răng - Hàm - Mặt",
+        "lines": 2
+      },
+      {
+        "key": "mat",
+        "label": "+ Mắt",
+        "lines": 1
+      },
+      {
+        "key": "noiTietDinhDuongKhac",
+        "label": "+ Nội tiết, dinh dưỡng và các bệnh lý khác",
+        "lines": 2
+      }
+    ],
+    "summaryVariant": "surgical"
+  }
+}

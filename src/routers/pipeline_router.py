@@ -35,6 +35,7 @@ class RoleAssignRequest(BaseModel):
 class FormExtractRequest(BaseModel):
     labeled_turns: List[Dict[str, Any]] = Field(..., description="Danh sách các lượt thoại đã phân vai")
     patient_id: Optional[str] = Field(None, description="Mã bệnh nhân")
+    form_id: Optional[str] = Field("30_benh_an_dau", description="ID mẫu biểu mẫu (01_noi_khoa .. 30_benh_an_dau)")
     custom_provider: Optional[str] = Field(None, description="Nhà cung cấp LLM (openrouter_gemini_2.5/openrouter_deepseek/openrouter_gemini_3.8/google/thinklabs/groq/openai)")
     custom_key: Optional[str] = Field(None, description="API Key")
     current_form_data: Optional[Dict[str, Any]] = Field(default_factory=dict)
@@ -221,13 +222,16 @@ async def run_form_extraction(req: FormExtractRequest):
 
     full_transcript = "\n".join(full_transcript_lines)
 
-    # Check if MOCK mode is enabled via environment variable
+    from src.services.form_registry_service import form_registry_service
+    canonical_form_id = form_registry_service.resolve_form_id(req.form_id, fallback="30_benh_an_dau")
+
+    # Check if MOCK mode is enabled via environment variable (chỉ áp dụng cho 30_benh_an_dau để không trả nhầm field cho form khác)
     is_mock = os.getenv("MOCK", "").strip().lower() in ("true", "1", "yes")
     mock_file_rel = os.getenv("MOCK_FILE_PATH", "src/mock/demo_mock_form.json")
     base_dir = Path(__file__).resolve().parent.parent.parent
     mock_file = base_dir / mock_file_rel
 
-    if is_mock and mock_file.exists():
+    if is_mock and canonical_form_id == "30_benh_an_dau" and mock_file.exists():
         try:
             with open(mock_file, "r", encoding="utf-8") as mf:
                 mock_data = json.load(mf)
@@ -252,13 +256,14 @@ async def run_form_extraction(req: FormExtractRequest):
             logger.warning(f"[Mock Mode] Lỗi đọc mock file {mock_file}: {e}")
 
     # Chạy AI LLM / Offline Clinical NLP bóc tách thật
-    print(f"[MediAI Pipeline] 📋 Bước 3/3 (Extract Form): Bắt đầu gửi {len(req.labeled_turns)} câu vào LLM...", flush=True)
+    print(f"[MediAI Pipeline] 📋 Bước 3/3 (Extract Form [{canonical_form_id}]): Bắt đầu gửi {len(req.labeled_turns)} câu vào LLM...", flush=True)
     llm_result = await llm_service.extract_and_chat(
         user_message=full_transcript,
         current_form_data=req.current_form_data,
         custom_provider=req.custom_provider,
         custom_key=req.custom_key,
-        reason="Upload File Audio (Bước 3/3)"
+        reason="Upload File Audio (Bước 3/3)",
+        form_id=canonical_form_id
     )
 
     updates = llm_result.get("updates", [])

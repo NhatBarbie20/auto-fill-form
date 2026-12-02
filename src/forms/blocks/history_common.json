@@ -1,0 +1,42 @@
+{
+  "$schema": "MediAIFormBlock/v2",
+  "block_id": "history_common",
+  "title_vi": "A.I–II. Lý do vào viện & Hỏi bệnh",
+  "fields": [
+    {
+      "ref": "clinical.chief_complaint",
+      "target_key": "benhAn.lyDoVaoVien",
+      "page": 2,
+      "priority": 1,
+      "section": "benhAn"
+    },
+    {
+      "ref": "clinical.disease_day",
+      "target_key": "benhAn.vaoNgayThu",
+      "page": 2,
+      "priority": 2,
+      "section": "benhAn"
+    },
+    {
+      "ref": "clinical.illness_history",
+      "target_key": "benhAn.hoiBenh.quaTrinhBenhLy",
+      "page": 2,
+      "priority": 1,
+      "section": "benhAn"
+    },
+    {
+      "ref": "clinical.personal_history",
+      "target_key": "benhAn.hoiBenh.tienSuBanThan",
+      "page": 2,
+      "priority": 1,
+      "section": "benhAn"
+    },
+    {
+      "ref": "clinical.family_history",
+      "target_key": "benhAn.hoiBenh.tienSuGiaDinh",
+      "page": 2,
+      "priority": 2,
+      "section": "benhAn"
+    }
+  ]
+}

@@ -1,0 +1,405 @@
+{
+  "$schema": "MediAIFormBlock/v2",
+  "block_id": "pain_record/p8_p11_dn4_budapest_beck",
+  "title_vi": "Trang 8–11: DN4, Budapest CRPS & Thang trầm cảm Beck BDI (A–M)",
+  "fields": [
+    {
+      "field_id": "dn4_burning",
+      "type": "checkbox",
+      "label_vi": "dn4_burning",
+      "page": 8,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "dn4_painful_cold",
+      "type": "checkbox",
+      "label_vi": "dn4_painful_cold",
+      "page": 8,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "dn4_electric_shocks",
+      "type": "checkbox",
+      "label_vi": "dn4_electric_shocks",
+      "page": 8,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "dn4_pins_needles",
+      "type": "checkbox",
+      "label_vi": "dn4_pins_needles",
+      "page": 8,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "dn4_tingling",
+      "type": "checkbox",
+      "label_vi": "dn4_tingling",
+      "page": 8,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "dn4_numbness",
+      "type": "checkbox",
+      "label_vi": "dn4_numbness",
+      "page": 8,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "dn4_itching",
+      "type": "checkbox",
+      "label_vi": "dn4_itching",
+      "page": 8,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "dn4_hypoesthesia_touch",
+      "type": "checkbox",
+      "label_vi": "dn4_hypoesthesia_touch",
+      "page": 8,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "dn4_hypoesthesia_prick",
+      "type": "checkbox",
+      "label_vi": "dn4_hypoesthesia_prick",
+      "page": 8,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "dn4_brushing",
+      "type": "checkbox",
+      "label_vi": "dn4_brushing",
+      "page": 8,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "dn4_score",
+      "type": "text",
+      "label_vi": "Điểm DN4 (/10)",
+      "page": 8,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "crps_allodynia",
+      "type": "checkbox",
+      "label_vi": "crps_allodynia",
+      "page": 9,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "crps_hyperalgesia",
+      "type": "checkbox",
+      "label_vi": "crps_hyperalgesia",
+      "page": 9,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "crps_skin_temp_diff",
+      "type": "checkbox",
+      "label_vi": "crps_skin_temp_diff",
+      "page": 9,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "crps_skin_colour_diff",
+      "type": "checkbox",
+      "label_vi": "crps_skin_colour_diff",
+      "page": 9,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "crps_swelling_asymmetry",
+      "type": "checkbox",
+      "label_vi": "crps_swelling_asymmetry",
+      "page": 9,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "crps_sweating_asymmetry",
+      "type": "checkbox",
+      "label_vi": "crps_sweating_asymmetry",
+      "page": 9,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "crps_decreased_movement",
+      "type": "checkbox",
+      "label_vi": "crps_decreased_movement",
+      "page": 9,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "crps_motor_symptoms",
+      "type": "checkbox",
+      "label_vi": "crps_motor_symptoms",
+      "page": 9,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "crps_trophic_changes",
+      "type": "checkbox",
+      "label_vi": "crps_trophic_changes",
+      "page": 9,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "budapest_yes",
+      "type": "checkbox",
+      "label_vi": "budapest_yes",
+      "page": 9,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "budapest_no",
+      "type": "checkbox",
+      "label_vi": "budapest_no",
+      "page": 9,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "budapest_result",
+      "type": "text",
+      "label_vi": "Kết luận Budapest CRPS",
+      "page": 9,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "beck_group_a",
+      "type": "beck_score",
+      "label_vi": "Beck BDI nhóm A (0-3)",
+      "page": 10,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "range": [
+        0,
+        3
+      ]
+    },
+    {
+      "field_id": "beck_group_b",
+      "type": "beck_score",
+      "label_vi": "Beck BDI nhóm B (0-3)",
+      "page": 10,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "range": [
+        0,
+        3
+      ]
+    },
+    {
+      "field_id": "beck_group_c",
+      "type": "beck_score",
+      "label_vi": "Beck BDI nhóm C (0-3)",
+      "page": 10,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "range": [
+        0,
+        3
+      ]
+    },
+    {
+      "field_id": "beck_group_d",
+      "type": "beck_score",
+      "label_vi": "Beck BDI nhóm D (0-3)",
+      "page": 10,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "range": [
+        0,
+        3
+      ]
+    },
+    {
+      "field_id": "beck_group_e",
+      "type": "beck_score",
+      "label_vi": "Beck BDI nhóm E (0-3)",
+      "page": 10,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "range": [
+        0,
+        3
+      ]
+    },
+    {
+      "field_id": "beck_group_f",
+      "type": "beck_score",
+      "label_vi": "Beck BDI nhóm F (0-3)",
+      "page": 10,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "range": [
+        0,
+        3
+      ]
+    },
+    {
+      "field_id": "beck_group_g",
+      "type": "beck_score",
+      "label_vi": "Beck BDI nhóm G (0-3)",
+      "page": 10,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "range": [
+        0,
+        3
+      ]
+    },
+    {
+      "field_id": "beck_group_h",
+      "type": "beck_score",
+      "label_vi": "Beck BDI nhóm H (0-3)",
+      "page": 11,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "range": [
+        0,
+        3
+      ]
+    },
+    {
+      "field_id": "beck_group_i",
+      "type": "beck_score",
+      "label_vi": "Beck BDI nhóm I (0-3)",
+      "page": 11,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "range": [
+        0,
+        3
+      ]
+    },
+    {
+      "field_id": "beck_group_j",
+      "type": "beck_score",
+      "label_vi": "Beck BDI nhóm J (0-3)",
+      "page": 11,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "range": [
+        0,
+        3
+      ]
+    },
+    {
+      "field_id": "beck_group_k",
+      "type": "beck_score",
+      "label_vi": "Beck BDI nhóm K (0-3)",
+      "page": 11,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "range": [
+        0,
+        3
+      ]
+    },
+    {
+      "field_id": "beck_group_l",
+      "type": "beck_score",
+      "label_vi": "Beck BDI nhóm L (0-3)",
+      "page": 11,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "range": [
+        0,
+        3
+      ]
+    },
+    {
+      "field_id": "beck_group_m",
+      "type": "beck_score",
+      "label_vi": "Beck BDI nhóm M (0-3)",
+      "page": 11,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "range": [
+        0,
+        3
+      ]
+    },
+    {
+      "field_id": "beck_score",
+      "type": "text",
+      "label_vi": "Tổng điểm Beck BDI (0-39)",
+      "page": 11,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "beck_level",
+      "type": "text",
+      "label_vi": "Mức độ trầm cảm Beck",
+      "page": 11,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    }
+  ],
+  "mapping_hints": [
+    "DN4: 'nóng rát'->dn4_burning; 'lạnh buốt'->dn4_painful_cold; 'như điện giật'->dn4_electric_shocks; 'kim châm/tê bì'->dn4_pins_needles; 'châm chích/ngứa ran'->dn4_tingling; 'tê mất cảm giác'->dn4_numbness; 'ngứa'->dn4_itching; 'giảm cảm giác chạm'->dn4_hypoesthesia_touch; 'giảm châm kim'->dn4_hypoesthesia_prick; 'đau khi cọ xát'->dn4_brushing.",
+    "Beck BDI nhóm A-M: A=buồn, B=bi quan, C=thất bại, D=mất hứng thú, E=tội lỗi, F=bị trừng phạt, G=thất vọng bản thân, H=tự trách, I=khó quyết định, J=ngoại hình, K=khó làm việc, L=mệt mỏi, M=chán ăn. Mức độ: 0-3 không có, 4-7 nhẹ, 8-15 vừa, 16-39 nặng."
+  ]
+}

@@ -1,0 +1,559 @@
+{
+  "$schema": "MediAIFormBlock/v2",
+  "block_id": "pain_record/p3_p4_pain_history_life",
+  "title_vi": "Trang 3–4: Bệnh sử đau, Tính chất đau & Ảnh hưởng cuộc sống",
+  "fields": [
+    {
+      "ref": "pain.start_date",
+      "target_key": "start_date",
+      "page": 3,
+      "priority": 2
+    },
+    {
+      "ref": "pain.aggravation_date",
+      "target_key": "aggravation_date",
+      "page": 3,
+      "priority": 2
+    },
+    {
+      "ref": "pain.primary_location",
+      "target_key": "primary_location",
+      "page": 3,
+      "priority": 1
+    },
+    {
+      "ref": "pain.extension",
+      "target_key": "extension",
+      "page": 3,
+      "priority": 2
+    },
+    {
+      "ref": "pain.evolution",
+      "target_key": "evolution",
+      "page": 3,
+      "priority": 2
+    },
+    {
+      "ref": "pain.provocated_cause",
+      "target_key": "provocated_cause",
+      "page": 3,
+      "priority": 2
+    },
+    {
+      "ref": "pain.spontaneous_daytime",
+      "target_key": "spontaneous_daytime",
+      "page": 3,
+      "priority": 2
+    },
+    {
+      "ref": "pain.type_of_activity",
+      "target_key": "type_of_activity",
+      "page": 3,
+      "priority": 2
+    },
+    {
+      "field_id": "continuous_pain_min",
+      "type": "text",
+      "label_vi": "Điểm cường độ (continuous_pain_min)",
+      "page": 3,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "continuous_pain_max",
+      "type": "text",
+      "label_vi": "Điểm cường độ (continuous_pain_max)",
+      "page": 3,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "intermittent_pain_min",
+      "type": "text",
+      "label_vi": "Điểm cường độ (intermittent_pain_min)",
+      "page": 3,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "intermittent_pain_max",
+      "type": "text",
+      "label_vi": "Điểm cường độ (intermittent_pain_max)",
+      "page": 3,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "pain_by_crisis_min",
+      "type": "text",
+      "label_vi": "Điểm cường độ (pain_by_crisis_min)",
+      "page": 3,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "pain_by_crisis_max",
+      "type": "text",
+      "label_vi": "Điểm cường độ (pain_by_crisis_max)",
+      "page": 3,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "suddenly",
+      "type": "checkbox",
+      "label_vi": "suddenly",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "spontaneously",
+      "type": "checkbox",
+      "label_vi": "spontaneously",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "progressive",
+      "type": "checkbox",
+      "label_vi": "progressive",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "trigger",
+      "type": "checkbox",
+      "label_vi": "trigger",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "beating",
+      "type": "checkbox",
+      "label_vi": "beating",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "crushed",
+      "type": "checkbox",
+      "label_vi": "crushed",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "burning",
+      "type": "checkbox",
+      "label_vi": "burning",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "tingling",
+      "type": "checkbox",
+      "label_vi": "tingling",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "stabbing",
+      "type": "checkbox",
+      "label_vi": "stabbing",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "radiating",
+      "type": "checkbox",
+      "label_vi": "radiating",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "cramps",
+      "type": "checkbox",
+      "label_vi": "cramps",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "electric_shock",
+      "type": "checkbox",
+      "label_vi": "electric_shock",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "scratching",
+      "type": "checkbox",
+      "label_vi": "scratching",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "clenching",
+      "type": "checkbox",
+      "label_vi": "clenching",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "slenderness",
+      "type": "checkbox",
+      "label_vi": "slenderness",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "pins_and_needles",
+      "type": "checkbox",
+      "label_vi": "pins_and_needles",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "continuous_pain",
+      "type": "checkbox",
+      "label_vi": "continuous_pain",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "intermittent_pain",
+      "type": "checkbox",
+      "label_vi": "intermittent_pain",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "pain_by_crisis",
+      "type": "checkbox",
+      "label_vi": "pain_by_crisis",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "mechanical",
+      "type": "checkbox",
+      "label_vi": "mechanical",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "movement",
+      "type": "checkbox",
+      "label_vi": "movement",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "walking",
+      "type": "checkbox",
+      "label_vi": "walking",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "distance",
+      "type": "checkbox",
+      "label_vi": "distance",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "positional",
+      "type": "checkbox",
+      "label_vi": "positional",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "standing",
+      "type": "checkbox",
+      "label_vi": "standing",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "lying",
+      "type": "checkbox",
+      "label_vi": "lying",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "sitting",
+      "type": "checkbox",
+      "label_vi": "sitting",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "skin_contact",
+      "type": "checkbox",
+      "label_vi": "skin_contact",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "simple_contact",
+      "type": "checkbox",
+      "label_vi": "simple_contact",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "local_cold",
+      "type": "checkbox",
+      "label_vi": "local_cold",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "local_heat",
+      "type": "checkbox",
+      "label_vi": "local_heat",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "other_factors",
+      "type": "checkbox",
+      "label_vi": "other_factors",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "fatigue",
+      "type": "checkbox",
+      "label_vi": "fatigue",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "stress",
+      "type": "checkbox",
+      "label_vi": "stress",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "others",
+      "type": "checkbox",
+      "label_vi": "others",
+      "page": 3,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "family_activities",
+      "type": "text",
+      "label_vi": "Ảnh hưởng cuộc sống: Gia đình / việc nhà",
+      "page": 4,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "personal_leisure",
+      "type": "text",
+      "label_vi": "Ảnh hưởng cuộc sống: Giải trí / sở thích",
+      "page": 4,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "social_relations",
+      "type": "text",
+      "label_vi": "Ảnh hưởng cuộc sống: Quan hệ xã hội",
+      "page": 4,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "work",
+      "type": "text",
+      "label_vi": "Ảnh hưởng cuộc sống: Công việc",
+      "page": 4,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "character_irritability",
+      "type": "text",
+      "label_vi": "Ảnh hưởng cuộc sống: Tính cách / dễ cáu",
+      "page": 4,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "cognitive_concentration",
+      "type": "text",
+      "label_vi": "Ảnh hưởng cuộc sống: Nhận thức / tập trung",
+      "page": 4,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "sleep",
+      "type": "text",
+      "label_vi": "Ảnh hưởng cuộc sống: Giấc ngủ",
+      "page": 4,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "mood",
+      "type": "text",
+      "label_vi": "Ảnh hưởng cuộc sống: Tâm trạng",
+      "page": 4,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "loss_of_body_function",
+      "type": "text",
+      "label_vi": "Ảnh hưởng cuộc sống: Suy giảm chức năng cơ thể",
+      "page": 4,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "loss_of_autonomy",
+      "type": "text",
+      "label_vi": "Ảnh hưởng cuộc sống: Mất tự chủ / lái xe",
+      "page": 4,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "loss_of_social_participation",
+      "type": "text",
+      "label_vi": "Ảnh hưởng cuộc sống: Mất tham gia xã hội",
+      "page": 4,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "patient_environment",
+      "type": "text",
+      "label_vi": "Ảnh hưởng cuộc sống: Môi trường sống",
+      "page": 4,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "work_conditions_aggravate",
+      "type": "text",
+      "label_vi": "Ảnh hưởng cuộc sống: Điều kiện làm việc làm nặng đau",
+      "page": 4,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "financial_compensation",
+      "type": "text",
+      "label_vi": "Ảnh hưởng cuộc sống: Bồi thường / tài chính",
+      "page": 4,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    }
+  ],
+  "block_rules": [
+    "Trang 4: mỗi mục có ảnh hưởng xuất CẢ 2 phần tử cùng field_id: 1 cái type='text' (mô tả) và 1 cái type='checkbox' (checked: true).",
+    "Nếu bệnh nhân phủ nhận yếu tố kích thích -> provocated_cause ghi rõ lý do phủ nhận và spontaneously=true."
+  ],
+  "mapping_hints": [
+    "Mô tả đau Trang 3 (checkbox): 'nóng rát/bỏng rát'->burning; 'châm chích/râm ran'->tingling; 'dao đâm/nhói/buốt'->stabbing; 'điện giật'->electric_shock; 'giật theo nhịp'->beating; 'nhức âm ỉ'->slenderness; 'tê bì/kim châm'->pins_and_needles; 'lan tỏa'->radiating; 'bóp nghẹt/thắt'->crushed; 'chuột rút'->cramps; 'ngứa'->scratching; 'co thắt'->clenching.",
+    "Khởi phát/Dạng đau: 'đột ngột'->suddenly; 'từ từ'->progressive; 'tự phát'->spontaneously; 'liên tục'->continuous_pain; 'từng cơn'->pain_by_crisis; 'ngắt quãng'->intermittent_pain.",
+    "Trang 4: 'mất ngủ/khó ngủ'->sleep; 'nghỉ việc/giảm năng suất'->work; 'chán nản/buồn/ý nghĩ tiêu cực (ghi nguyên lời)'->mood; 'giải trí'->personal_leisure."
+  ]
+}

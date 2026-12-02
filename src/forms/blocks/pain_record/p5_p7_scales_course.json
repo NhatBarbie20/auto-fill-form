@@ -1,0 +1,175 @@
+{
+  "$schema": "MediAIFormBlock/v2",
+  "block_id": "pain_record/p5_p7_scales_course",
+  "title_vi": "Trang 5–7: Thang điểm VAS, Đặc tính P6 & Diễn tiến cơn đau",
+  "fields": [
+    {
+      "ref": "pain.vas_current",
+      "target_key": "vas_current",
+      "page": 5,
+      "priority": 1
+    },
+    {
+      "ref": "pain.vas_max",
+      "target_key": "vas_max",
+      "page": 5,
+      "priority": 2
+    },
+    {
+      "ref": "pain.vas_min",
+      "target_key": "vas_min",
+      "page": 5,
+      "priority": 2
+    },
+    {
+      "field_id": "p6_q1",
+      "type": "rating_level",
+      "label_vi": "Bỏng rát (0-5)",
+      "page": 6,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "range": [
+        0,
+        5
+      ]
+    },
+    {
+      "field_id": "p6_q2",
+      "type": "rating_level",
+      "label_vi": "Râm ran (0-5)",
+      "page": 6,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "range": [
+        0,
+        5
+      ]
+    },
+    {
+      "field_id": "p6_q3",
+      "type": "rating_level",
+      "label_vi": "Chạm nhẹ quần áo (0-5)",
+      "page": 6,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "range": [
+        0,
+        5
+      ]
+    },
+    {
+      "field_id": "p6_q4",
+      "type": "rating_level",
+      "label_vi": "Điện giật (0-5)",
+      "page": 6,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "range": [
+        0,
+        5
+      ]
+    },
+    {
+      "field_id": "p6_q5",
+      "type": "rating_level",
+      "label_vi": "Nóng lạnh khi tắm (0-5)",
+      "page": 6,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "range": [
+        0,
+        5
+      ]
+    },
+    {
+      "field_id": "p6_q6",
+      "type": "rating_level",
+      "label_vi": "Tê bì (0-5)",
+      "page": 6,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "range": [
+        0,
+        5
+      ]
+    },
+    {
+      "field_id": "p6_q7",
+      "type": "rating_level",
+      "label_vi": "Ấn ngón tay nhẹ (0-5)",
+      "page": 6,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false,
+      "range": [
+        0,
+        5
+      ]
+    },
+    {
+      "field_id": "p6_score",
+      "type": "text",
+      "label_vi": "Tổng điểm P6",
+      "page": 6,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "course_1",
+      "type": "checkbox",
+      "label_vi": "Diễn tiến: Đau liên tục nền sóng nhẹ",
+      "page": 7,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "course_2",
+      "type": "checkbox",
+      "label_vi": "Diễn tiến: Sóng nhọn trên nền liên tục",
+      "page": 7,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "course_3",
+      "type": "checkbox",
+      "label_vi": "Diễn tiến: Từng cơn rời rạc",
+      "page": 7,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "course_4",
+      "type": "checkbox",
+      "label_vi": "Diễn tiến: Dao động lên xuống",
+      "page": 7,
+      "priority": 2,
+      "temporal_scope": "present",
+      "allow_inference": true
+    },
+    {
+      "field_id": "pain_scale_score",
+      "type": "text",
+      "label_vi": "Thước phân loại (0-38)",
+      "page": 7,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    }
+  ],
+  "mapping_hints": [
+    "VAS (0-10): 'đau lúc này/hiện tại'->vas_current; 'đau nhất 4 tuần'->vas_max; 'trung bình 4 tuần'->vas_min. KHÔNG dùng vas_now/vas_score.",
+    "P6 (0-5): 0=không bao giờ, 1=hiếm, 2=nhẹ/ít, 3=vừa/thường xuyên, 4=nhiều/mạnh, 5=rất mạnh.",
+    "Diễn tiến T7 (chọn tối đa 1): liên tục nhẹ->course_1; nền liên tục+cơn nhọn->course_2; từng cơn hết thì bình thường->course_3; dao động->course_4."
+  ]
+}

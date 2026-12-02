@@ -1,0 +1,105 @@
+{
+  "$schema": "MediAIFormBlock/v2",
+  "block_id": "diagnosis_internal",
+  "title_vi": "III. Chẩn đoán (Hệ Nội)",
+  "fields": [
+    {
+      "ref": "diag.referral_text",
+      "target_key": "chanDoan.noiChuyenDen.ten",
+      "page": 1,
+      "priority": 2,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.referral_icd",
+      "target_key": "chanDoan.noiChuyenDen.ma",
+      "page": 1,
+      "priority": 3,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.kkb_text",
+      "target_key": "chanDoan.kkbCapCuu.ten",
+      "page": 1,
+      "priority": 2,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.kkb_icd",
+      "target_key": "chanDoan.kkbCapCuu.ma",
+      "page": 1,
+      "priority": 3,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.admit_dept_text",
+      "target_key": "chanDoan.khiVaoKhoaDieuTri.ten",
+      "page": 1,
+      "priority": 2,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.admit_dept_icd",
+      "target_key": "chanDoan.khiVaoKhoaDieuTri.ma",
+      "page": 1,
+      "priority": 3,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.has_procedure",
+      "target_key": "chanDoan.thuThuat",
+      "page": 1,
+      "priority": 3,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.has_surgery",
+      "target_key": "chanDoan.phauThuat",
+      "page": 1,
+      "priority": 3,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.discharge_main",
+      "target_key": "chanDoan.raVien.benhChinh",
+      "page": 1,
+      "priority": 2,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.discharge_main_icd",
+      "target_key": "chanDoan.raVien.maBenhChinh",
+      "page": 1,
+      "priority": 3,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.discharge_comorbid",
+      "target_key": "chanDoan.raVien.benhKemTheo",
+      "page": 1,
+      "priority": 2,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.discharge_comorbid_icd",
+      "target_key": "chanDoan.raVien.maBenhKemTheo",
+      "page": 1,
+      "priority": 3,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.has_complication_tai_bien",
+      "target_key": "chanDoan.raVien.taiBien",
+      "page": 1,
+      "priority": 3,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.has_complication_bien_chung",
+      "target_key": "chanDoan.raVien.bienChung",
+      "page": 1,
+      "priority": 3,
+      "section": "chanDoan"
+    }
+  ]
+}

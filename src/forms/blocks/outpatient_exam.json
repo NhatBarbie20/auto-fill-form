@@ -1,0 +1,133 @@
+{
+  "$schema": "MediAIFormBlock/v2",
+  "block_id": "outpatient_exam",
+  "title_vi": "II–IV. Khám bệnh & Xử trí Ngoại trú",
+  "fields": [
+    {
+      "ref": "clinical.chief_complaint",
+      "target_key": "benhAn.lyDoVaoVien",
+      "page": 1,
+      "priority": 1,
+      "section": "benhAn"
+    },
+    {
+      "ref": "clinical.illness_history",
+      "target_key": "benhAn.hoiBenh.quaTrinhBenhLy",
+      "page": 1,
+      "priority": 1,
+      "section": "benhAn"
+    },
+    {
+      "ref": "clinical.personal_history",
+      "target_key": "benhAn.hoiBenh.tienSuBanThan",
+      "page": 1,
+      "priority": 1,
+      "section": "benhAn"
+    },
+    {
+      "ref": "clinical.family_history",
+      "target_key": "benhAn.hoiBenh.tienSuGiaDinh",
+      "page": 1,
+      "priority": 2,
+      "section": "benhAn"
+    },
+    {
+      "ref": "exam.general",
+      "target_key": "benhAn.khamBenh.toanThan",
+      "page": 1,
+      "priority": 1,
+      "section": "benhAn"
+    },
+    {
+      "ref": "outpatient.exam_parts",
+      "target_key": "benhAn.khamBenh.cacBoPhan",
+      "page": 1,
+      "priority": 1,
+      "section": "benhAn"
+    },
+    {
+      "ref": "outpatient.paraclinical_summary",
+      "target_key": "benhAn.khamBenh.tomTatKetQuaCanLamSang",
+      "page": 1,
+      "priority": 2,
+      "section": "benhAn"
+    },
+    {
+      "ref": "outpatient.initial_diagnosis",
+      "target_key": "benhAn.khamBenh.chanDoanBanDau",
+      "page": 1,
+      "priority": 1,
+      "section": "benhAn"
+    },
+    {
+      "ref": "outpatient.treatment_given",
+      "target_key": "benhAn.khamBenh.daXuLy",
+      "page": 1,
+      "priority": 1,
+      "section": "benhAn"
+    },
+    {
+      "ref": "outpatient.discharge_diagnosis",
+      "target_key": "benhAn.khamBenh.chanDoanKhiRaVien",
+      "page": 1,
+      "priority": 2,
+      "section": "benhAn"
+    },
+    {
+      "ref": "outpatient.discharge_diagnosis_icd",
+      "target_key": "benhAn.khamBenh.maChanDoanRaVien",
+      "page": 1,
+      "priority": 3,
+      "section": "benhAn"
+    },
+    {
+      "ref": "outpatient.treat_from",
+      "target_key": "benhAn.khamBenh.dieuTriNgoaiTruTuNgay",
+      "page": 1,
+      "priority": 3,
+      "section": "benhAn"
+    },
+    {
+      "ref": "outpatient.treat_to",
+      "target_key": "benhAn.khamBenh.dieuTriNgoaiTruDenNgay",
+      "page": 1,
+      "priority": 3,
+      "section": "benhAn"
+    },
+    {
+      "ref": "clinical.doctor_name",
+      "target_key": "benhAn.bacSyKhamBenh",
+      "page": 1,
+      "priority": 2,
+      "section": "benhAn"
+    },
+    {
+      "ref": "discharge.director_name",
+      "target_key": "benhAn.giamDocBenhVien",
+      "page": 1,
+      "priority": 3,
+      "section": "benhAn"
+    },
+    {
+      "ref": "clinical.exam_day",
+      "target_key": "benhAn.ngayLamBenhAn",
+      "page": 1,
+      "priority": 3,
+      "section": "benhAn"
+    },
+    {
+      "ref": "clinical.exam_month",
+      "target_key": "benhAn.thangLamBenhAn",
+      "page": 1,
+      "priority": 3,
+      "section": "benhAn"
+    },
+    {
+      "ref": "clinical.exam_year",
+      "target_key": "benhAn.namLamBenhAn",
+      "page": 1,
+      "priority": 3,
+      "section": "benhAn"
+    }
+  ]
+}

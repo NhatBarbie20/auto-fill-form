@@ -1,0 +1,60 @@
+{
+  "$schema": "MediAIPromptPolicies/v2",
+  "version": "2.0.0",
+  "policies": {
+    "output_contract": {
+      "title": "RÀNG BUỘC CẤU TRÚC JSON & KIỂU DỮ LIỆU",
+      "rules": [
+        "CHỈ trả về DUY NHẤT một chuỗi JSON hợp lệ (UTF-8), tuyệt đối KHÔNG kèm text giải thích ngoài JSON.",
+        "Thuộc tính ĐẦU TIÊN của JSON phải là mảng \"updates\", tiếp theo là \"message\" ngắn gọn (< 25 từ) tóm tắt các mục đã điền.",
+        "Mỗi phần tử trong \"updates\" có dạng: {\"page\": <số trang>, \"section\": \"<section_id>\", \"field_id\": \"<field_id chính xác>\", \"type\": \"text|number|date|enum|checkbox|vas|rating_level|beck_score\", \"value\": ...} (riêng type \"checkbox\" bắt buộc dùng \"checked\": true hoặc false — KHÔNG dùng chuỗi \"true\"/\"false\").",
+        "Với type \"vas\" dùng số nguyên 0-10; \"rating_level\" dùng số nguyên 0-5; \"beck_score\" dùng số nguyên 0-3; \"number\" dùng số hoặc chuỗi số hợp lệ; \"enum\" chỉ chọn một trong các giá trị cho phép ghi trong ngoặc.",
+        "CHỈ được dùng field_id có trong DANH MỤC CHUẨN của biểu mẫu bên dưới. KHÔNG tự đặt tên field_id mới."
+      ]
+    },
+    "temporal_axis": {
+      "title": "PHÂN BIỆT 3 TRỤC THỜI GIAN (QUÁ KHỨ — HIỆN TẠI — KẾ HOẠCH)",
+      "rules": [
+        "Trước khi điền, sắp xếp mọi sự kiện theo trình tự thời gian và gắn nhãn (A) QUÁ KHỨ, (B) HIỆN TẠI, hoặc (C) KẾ HOẠCH — không trộn lẫn sang nhóm trường của nhau.",
+        "(A) QUÁ KHỨ (\"hồi đó\", \"năm ...\", \"đã từng\", \"trước đây\"): bệnh đã mắc, phẫu thuật cũ, chẩn đoán cũ của cơ sở khác, kết quả chụp chiếu cũ, thuốc đã ngừng → chỉ đưa vào nhóm trường tiền sử / quá trình bệnh lý / lịch sử điều trị.",
+        "(B) HIỆN TẠI (\"bây giờ\", \"hiện nay\", \"đang\", \"lúc này\"): triệu chứng tại buổi khám, sinh hiệu, thuốc ĐANG dùng, chẩn đoán/nhận định của bác sĩ đang khám hôm nay. Chẩn đoán cũ đã bị bác sĩ hiện tại bác bỏ không được đưa vào chẩn đoán hiện tại.",
+        "(C) KẾ HOẠCH (\"sẽ\", \"hẹn\", \"chỉ định\", \"dự kiến\"): xét nghiệm cần làm thêm, hướng điều trị, thủ thuật mới chỉ định chưa thực hiện, lịch hẹn tái khám → đưa vào hướng điều trị / kế hoạch, KHÔNG ghi ngày/kết quả như đã làm xong."
+      ]
+    },
+    "grounding_and_inference": {
+      "title": "SUY LUẬN CÓ CĂN CỨ & CHỐNG BỊA ĐẶT",
+      "rules": [
+        "Mục tiêu là điền được NHIỀU trường đúng nhất có thể nhưng MỌI giá trị đều phải chỉ ra được câu chứng minh trong hội thoại.",
+        "Trường gắn [infer] ĐƯỢC PHÉP suy luận chắc chắn từ ngữ cảnh (ví dụ: giới tính từ xưng hô/tên đệm, tuổi <-> năm sinh theo NGÀY HÔM NAY, quy đổi mốc ngày tương đối sang DD/MM/YYYY khi đủ dữ kiện; nếu chỉ biết năm thì giữ 'năm YYYY').",
+        "Trường gắn [no-infer] TUYỆT ĐỐI KHÔNG tự bịa hoặc ước lượng khi hội thoại không nêu rõ: họ tên thật, mã BN/BHYT/CCCD, SĐT, địa chỉ, sinh hiệu, điểm số thang đo, tên thuốc/liều, mã ICD-10/CPT.",
+        "KHÔNG tự điền phủ định mặc định (ví dụ 'Không dị ứng', 'Không bệnh nền') khi hội thoại không hề nhắc tới."
+      ]
+    },
+    "asr_error_handling": {
+      "title": "XỬ LÝ VĂN BẢN NHẬN DẠNG GIỌNG NÓI (ASR)",
+      "rules": [
+        "Văn bản đầu vào là kết quả ASR nên có thể sai chính tả hoặc gán nhầm nhãn Speaker; hãy dựa vào NỘI DUNG để phân biệt ai là bác sĩ (hỏi, giải thích, kết luận), ai là bệnh nhân/người nhà (kể bệnh).",
+        "Sửa các lỗi nghe nhầm hiển nhiên về thuật ngữ y khoa (ví dụ 'cụ hưởng từ' -> 'cộng hưởng từ'). Tên riêng không chắc giữ nguyên như nghe được.",
+        "Nếu một mốc năm mâu thuẫn với trình tự câu chuyện, ghi mốc năm hợp lý nhất và BẮT BUỘC thêm '(?)' ngay sau năm đó để bác sĩ rà soát."
+      ]
+    },
+    "pain_scales_strict_scoring": {
+      "title": "QUY TẮC RIÊNG CHO THANG ĐO & BIỂU MẪU ĐAU 19 TRANG",
+      "rules": [
+        "VAS (Trang 5): LUÔN dùng đúng 3 trường vas_current (đau lúc này), vas_max (mạnh nhất 4 tuần), vas_min (trung bình 4 tuần) — không dùng vas_now, vas_score.",
+        "Trang 3 vs Trang 6: checkbox mô tả đau (burning, electric_shock...) và rating_level 0-5 (p6_q1..p6_q7) là hai nhóm khác nhau; chỉ điền p6_q* khi hội thoại nêu rõ mức độ 0-5.",
+        "Trang 4 (Cuộc sống hàng ngày): mỗi mục có ảnh hưởng phải xuất cả bản ghi value (mô tả text) lẫn bản ghi checked: true (checkbox).",
+        "Không tự cho điểm VAS, P6, DN4, Beck BDI hoặc tích khám thực thể/Budapest/phân tầng thần kinh neuro_* khi bác sĩ chưa nói kết quả khám.",
+        "course_1..4 (Trang 7) chỉ tích khi có mô tả đau liên tục hay thành cơn; seen_doctor_before='Chưa' chỉ ghi khi BN khẳng định chưa từng khám.",
+        "clinical_synthesis (Trang 15): tự tổng hợp 2-4 câu lâm sàng súc tích khi hội thoại đủ thông tin."
+      ]
+    },
+    "yhct_terminology": {
+      "title": "QUY TẮC BỆNH ÁN Y HỌC CỔ TRUYỀN (YHCT)",
+      "rules": [
+        "Phân tách rõ phần Y học hiện đại (YHHĐ: mã ICD-10, khám cơ quan) và Y học cổ truyền (YHCT: Tứ chẩn Vọng - Văn - Vấn - Thiết, Bát cương, Tạng phủ, Kinh mạch, Biện chứng luận trị, Pháp điều trị, Phương dược).",
+        "Không suy diễn mạch, rêu lưỡi, chất lưỡi nếu thầy thuốc không mô tả trong lúc khám."
+      ]
+    }
+  }
+}

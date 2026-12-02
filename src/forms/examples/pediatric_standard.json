@@ -1,0 +1,31 @@
+{
+  "$schema": "MediAIExamples/v2",
+  "group": "pediatric_standard",
+  "examples": [
+    {
+      "title": "Hội thoại khám Nhi khoa",
+      "input": "Bé Lê Minh Khang, nam, 3 tuổi. Mẹ là chị Nguyễn Thị Hoa làm giáo viên. Bé là con thứ 1, sinh thường nặng 3.2kg, đã tiêm chủng đầy đủ. Hai ngày nay sốt cao 39 độ, ho nhiều. Mạch 115, nhịp thở 32, cân nặng 14kg, cao 95cm. Phổi có rale ẩm hai bên, hướng tới viêm phế quản phổi.",
+      "output": {
+        "updates": [
+          { "page": 1, "section": "hanhChinh", "field_id": "hanhChinh.hoVaTen", "type": "text", "value": "LÊ MINH KHANG" },
+          { "page": 1, "section": "hanhChinh", "field_id": "hanhChinh.tuoi", "type": "number", "value": "3" },
+          { "page": 1, "section": "hanhChinh", "field_id": "hanhChinh.gioi", "type": "enum", "value": 1 },
+          { "page": 1, "section": "hanhChinh", "field_id": "hanhChinh.hoTenMe", "type": "text", "value": "Nguyễn Thị Hoa" },
+          { "page": 1, "section": "hanhChinh", "field_id": "hanhChinh.ngheNghiepMe", "type": "text", "value": "Giáo viên" },
+          { "page": 2, "section": "benhAn", "field_id": "benhAn.lyDoVaoVien", "type": "text", "value": "Sốt cao, ho nhiều" },
+          { "page": 2, "section": "sinhTruong", "field_id": "benhAn.hoiBenh.quaTrinhSinhTruong.conThuMay", "type": "text", "value": "1" },
+          { "page": 2, "section": "sinhTruong", "field_id": "benhAn.hoiBenh.quaTrinhSinhTruong.tinhTrangKhiSinh", "type": "enum", "value": 1 },
+          { "page": 2, "section": "sinhTruong", "field_id": "benhAn.hoiBenh.quaTrinhSinhTruong.canNangLucSinh", "type": "text", "value": "3.2" },
+          { "page": 2, "section": "sinhHieu", "field_id": "benhAn.khamBenh.sinhHieu.mach", "type": "text", "value": "115" },
+          { "page": 2, "section": "sinhHieu", "field_id": "benhAn.khamBenh.sinhHieu.nhietDo", "type": "text", "value": "39" },
+          { "page": 2, "section": "sinhHieu", "field_id": "benhAn.khamBenh.sinhHieu.nhipTho", "type": "text", "value": "32" },
+          { "page": 2, "section": "sinhHieu", "field_id": "benhAn.khamBenh.sinhHieu.canNang", "type": "text", "value": "14" },
+          { "page": 2, "section": "sinhTruong", "field_id": "benhAn.khamBenh.chieuCao", "type": "text", "value": "95" },
+          { "page": 2, "section": "coQuan", "field_id": "benhAn.khamBenh.coQuan.hoHap", "type": "text", "value": "Phổi có rale ẩm hai bên" },
+          { "page": 2, "section": "chanDoanKhoa", "field_id": "benhAn.chanDoanKhoa.benhChinh", "type": "text", "value": "Viêm phế quản phổi" }
+        ],
+        "message": "Đã điền hành chính nhi, thông tin mẹ, quá trình sinh trưởng, sinh hiệu và khám hô hấp."
+      }
+    }
+  ]
+}

@@ -103,6 +103,7 @@ from src.routers.appointments_router import router as appointments_router
 from src.routers.doctor_stream_router import router as doctor_stream_router
 from src.routers.settings_router import router as settings_router
 from src.routers.auth_router import router as auth_router
+from src.routers.forms_router import router as forms_router
 
 app.include_router(web_router)
 app.include_router(auth_router)
@@ -114,6 +115,7 @@ app.include_router(queue_router)
 app.include_router(appointments_router)
 app.include_router(doctor_stream_router)
 app.include_router(settings_router)
+app.include_router(forms_router)
 
 from fastapi import HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse

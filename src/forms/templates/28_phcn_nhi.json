@@ -1,0 +1,123 @@
+{
+  "$schema": "MediAIFormTemplate/v2",
+  "form_id": "28_phcn_nhi",
+  "code": "28/BV1",
+  "official_code": "MS: 28/BV1",
+  "title_vi": "BỆNH ÁN PHỤC HỒI CHỨC NĂNG NHI",
+  "category": "Phục Hồi Chức Năng (PHCN)",
+  "layout_group": "pediatric_standard",
+  "render_engine": "moh_standard",
+  "data_shape": "nested",
+  "prompt_profile": {
+    "role_persona": "Trợ lý AI Y tế Chuyên gia phụ trách biểu mẫu BỆNH ÁN PHỤC HỒI CHỨC NĂNG NHI",
+    "policies": [
+      "output_contract",
+      "temporal_axis",
+      "grounding_and_inference",
+      "asr_error_handling"
+    ],
+    "extra_rules": [
+      "Chú ý mốc phát triển vận động/tinh thần theo tuổi, khiếm khuyết chức năng và kế hoạch tập phục hồi chức năng cho trẻ."
+    ],
+    "few_shot_group": "pediatric_standard"
+  },
+  "blocks": [
+    {
+      "block_id": "header_standard",
+      "page": 1
+    },
+    {
+      "block_id": "admin_pediatric",
+      "page": 1
+    },
+    {
+      "block_id": "management_inpatient",
+      "page": 1
+    },
+    {
+      "block_id": "diagnosis_internal",
+      "page": 1
+    },
+    {
+      "block_id": "discharge_standard",
+      "page": 1
+    },
+    {
+      "block_id": "history_common",
+      "page": 2
+    },
+    {
+      "block_id": "history_growth_pediatric",
+      "page": 2
+    },
+    {
+      "block_id": "vitals_basic",
+      "page": 2
+    },
+    {
+      "block_id": "exam_organs_pediatric",
+      "page": 2
+    },
+    {
+      "block_id": "summary_inpatient",
+      "page": 3
+    }
+  ],
+  "custom_fields": [],
+  "render_config": {
+    "headerVariant": "standard",
+    "adminVariant": "pediatric",
+    "managementVariant": "inpatient",
+    "diagnosisVariant": "internal",
+    "dischargeVariant": "standard",
+    "hasRelatedCharacteristicsTable": false,
+    "hasGrowthHistory": true,
+    "hasSurgicalBlock": false,
+    "hasTraditionalMedicine": false,
+    "vitalsFields": [
+      "mach",
+      "nhietDo",
+      "huyetAp",
+      "nhipTho",
+      "canNang"
+    ],
+    "organFields": [
+      {
+        "key": "tuanHoan",
+        "label": "+ Tuần hoàn",
+        "lines": 3
+      },
+      {
+        "key": "hoHap",
+        "label": "+ Hô hấp",
+        "lines": 3
+      },
+      {
+        "key": "tieuHoa",
+        "label": "+ Tiêu hoá",
+        "lines": 3
+      },
+      {
+        "key": "thanTietNieuSinhDuc",
+        "label": "+ Thận - Tiết niệu - Sinh dục",
+        "lines": 3
+      },
+      {
+        "key": "thanKinh",
+        "label": "+ Thần kinh",
+        "lines": 3
+      },
+      {
+        "key": "coXuongKhop",
+        "label": "+ Cơ - Xương - Khớp",
+        "lines": 3
+      },
+      {
+        "key": "taiMuiHongRangHamMatMatDinhDuong",
+        "label": "+ Tai - Mũi - Họng, Răng - Hàm - Mặt, Mắt, Dinh dưỡng và các bệnh lý khác",
+        "lines": 4
+      }
+    ],
+    "summaryVariant": "internal"
+  }
+}

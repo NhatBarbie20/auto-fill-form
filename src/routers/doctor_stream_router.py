@@ -77,11 +77,38 @@ def find_best_source_turn(val_str: Any, turns: list[dict]) -> tuple[Optional[str
     return None, None
 
 
+def _set_nested_field(target: Dict[str, Any], field_id: str, val: Any) -> None:
+    """Đặt giá trị vào dict theo dot-path (cho mẫu TT32 nested) hoặc flat key (cho mẫu 30_benh_an_dau)."""
+    if "." not in field_id:
+        target[field_id] = val
+        return
+    parts = field_id.split(".")
+    cur = target
+    for p in parts[:-1]:
+        if not isinstance(cur.get(p), dict):
+            cur[p] = {}
+        cur = cur[p]
+    cur[parts[-1]] = val
+
+
+def _get_nested_field(target: Dict[str, Any], field_id: str) -> Any:
+    if "." not in field_id:
+        return target.get(field_id)
+    cur: Any = target
+    for p in field_id.split("."):
+        if isinstance(cur, dict) and p in cur:
+            cur = cur[p]
+        else:
+            return None
+    return cur
+
+
 @router.websocket("/ws/doctor-live-exam")
 async def doctor_live_exam_ws(
     websocket: WebSocket,
     patient_id: Optional[str] = Query("BN-2026-089"),
-    encounter_id: Optional[str] = Query(None)
+    encounter_id: Optional[str] = Query(None),
+    form_id: Optional[str] = Query("30_benh_an_dau")
 ):
     """
     WebSocket Live Micro thời gian thực dành cho Bàn Khám Bác Sĩ.
@@ -95,11 +122,13 @@ async def doctor_live_exam_ws(
     await websocket.accept()
     session_id = uuid.uuid4().hex[:8]
     
-    # Xác định ID ca khám cố định
+    # Xác định ID ca khám cố định và form_id chuẩn
+    from src.services.form_registry_service import form_registry_service
     active_pat_id = patient_id or "BN-2026-089"
     active_enc_id = encounter_id or f"EMR-{active_pat_id.replace('BN-', '')}-{int(time.time()) % 10000:04d}"
+    active_form_id = form_registry_service.resolve_form_id(form_id, fallback="30_benh_an_dau")
 
-    logger.info(f"[Doctor Live WS] Client connected, session_id={session_id}, patient_id={active_pat_id}, encounter_id={active_enc_id}")
+    logger.info(f"[Doctor Live WS] Client connected, session_id={session_id}, patient_id={active_pat_id}, encounter_id={active_enc_id}, form_id={active_form_id}")
 
     # Session State
     session_transcript: List[Dict[str, Any]] = []
@@ -139,7 +168,8 @@ async def doctor_live_exam_ws(
             form_data=accumulated_form_data,
             transcript_turns=session_transcript,
             audio_path=str(audio_file_path) if audio_file_path.exists() else None,
-            audio_duration=duration_str
+            audio_duration=duration_str,
+            form_id=active_form_id
         )
 
     async def safe_send_json(data: dict) -> bool:
@@ -176,11 +206,12 @@ async def doctor_live_exam_ws(
             transcript_lines = [f"[{t['start']}s - {t['end']}s] {t.get('text', '')}" for t in session_transcript]
             full_transcript_text = "\n".join(transcript_lines)
 
-            # Gọi LLM bóc tách 19 trang (Non-blocking I/O)
+            # Gọi LLM bóc tách theo form_id đã chọn (Non-blocking I/O)
             res = await llm_service.extract_and_chat(
                 user_message=full_transcript_text,
                 current_form_data=accumulated_form_data,
-                reason=f"Live Mic ({trigger_reason})"
+                reason=f"Live Mic ({trigger_reason})",
+                form_id=active_form_id
             )
 
             raw_updates = res.get("updates", [])
@@ -197,9 +228,9 @@ async def doctor_live_exam_ws(
                 up["source_snippet"] = src_snip or ""
 
                 # Kiểm tra thay đổi so với form hiện tại
-                old_val = accumulated_form_data.get(f_id)
+                old_val = _get_nested_field(accumulated_form_data, f_id)
                 if old_val != val:
-                    accumulated_form_data[f_id] = val
+                    _set_nested_field(accumulated_form_data, f_id, val)
                     delta_updates.append(up)
 
             last_extracted_turn_count = len(session_transcript)

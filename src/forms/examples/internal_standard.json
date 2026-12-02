@@ -1,0 +1,39 @@
+{
+  "$schema": "MediAIExamples/v2",
+  "group": "internal_standard",
+  "examples": [
+    {
+      "title": "Hội thoại khám Nội khoa nhập viện",
+      "input": "Bác sĩ: Chào bác Nguyễn Văn Minh, năm nay bác 62 tuổi phải không? Bệnh nhân: Vâng, tôi sinh 10/05/1964, nhà ở số 12 phố Hai Bà Trưng, Hoàn Kiếm, Hà Nội. Tôi bị tăng huyết áp 5 năm nay đang uống Amlodipine 5mg, không dị ứng thuốc gì. Hai ngày nay thấy đau thắt ngực trái khi gắng sức, khó thở nhẹ. Bác sĩ: Đo thấy mạch 86 lần/phút, huyết áp 160/95 mmHg, nhiệt độ 37 độ, nhịp thở 20, nặng 65kg. Tim đều, phổi không rale. Tôi chẩn đoán theo dõi cơn đau thắt ngực không ổn định (I20.0) kèm tăng huyết áp (I10), cho nhập khoa Tim mạch làm điện tim, men tim và dùng thuốc chống kết tập tiểu cầu.",
+      "output": {
+        "updates": [
+          { "page": 1, "section": "hanhChinh", "field_id": "hanhChinh.hoVaTen", "type": "text", "value": "NGUYỄN VĂN MINH" },
+          { "page": 1, "section": "hanhChinh", "field_id": "hanhChinh.sinhNgay", "type": "date", "value": "10/05/1964" },
+          { "page": 1, "section": "hanhChinh", "field_id": "hanhChinh.tuoi", "type": "number", "value": "62" },
+          { "page": 1, "section": "hanhChinh", "field_id": "hanhChinh.gioi", "type": "enum", "value": 1 },
+          { "page": 1, "section": "hanhChinh", "field_id": "hanhChinh.diaChi.soNha", "type": "text", "value": "12" },
+          { "page": 1, "section": "hanhChinh", "field_id": "hanhChinh.diaChi.thonPho", "type": "text", "value": "Hai Bà Trưng" },
+          { "page": 1, "section": "hanhChinh", "field_id": "hanhChinh.diaChi.huyenQuan", "type": "text", "value": "Hoàn Kiếm" },
+          { "page": 1, "section": "hanhChinh", "field_id": "hanhChinh.diaChi.tinhThanhPho", "type": "text", "value": "Hà Nội" },
+          { "page": 2, "section": "benhAn", "field_id": "benhAn.lyDoVaoVien", "type": "text", "value": "Đau thắt ngực trái khi gắng sức, khó thở nhẹ" },
+          { "page": 2, "section": "benhAn", "field_id": "benhAn.vaoNgayThu", "type": "text", "value": "2" },
+          { "page": 2, "section": "benhAn", "field_id": "benhAn.hoiBenh.quaTrinhBenhLy", "type": "text", "value": "Cách nhập viện 2 ngày xuất hiện đau thắt ngực trái khi gắng sức kèm khó thở nhẹ." },
+          { "page": 2, "section": "benhAn", "field_id": "benhAn.hoiBenh.tienSuBanThan", "type": "text", "value": "Tăng huyết áp 5 năm, đang dùng Amlodipine 5mg; không dị ứng thuốc." },
+          { "page": 2, "section": "benhAn", "field_id": "benhAn.hoiBenh.dacDiemLienQuan.diUng.checked", "type": "checkbox", "checked": false },
+          { "page": 2, "section": "sinhHieu", "field_id": "benhAn.khamBenh.sinhHieu.mach", "type": "text", "value": "86" },
+          { "page": 2, "section": "sinhHieu", "field_id": "benhAn.khamBenh.sinhHieu.huyetAp", "type": "text", "value": "160/95" },
+          { "page": 2, "section": "sinhHieu", "field_id": "benhAn.khamBenh.sinhHieu.nhietDo", "type": "text", "value": "37" },
+          { "page": 2, "section": "sinhHieu", "field_id": "benhAn.khamBenh.sinhHieu.nhipTho", "type": "text", "value": "20" },
+          { "page": 2, "section": "sinhHieu", "field_id": "benhAn.khamBenh.sinhHieu.canNang", "type": "text", "value": "65" },
+          { "page": 2, "section": "coQuan", "field_id": "benhAn.khamBenh.coQuan.tuanHoan", "type": "text", "value": "Tim đều" },
+          { "page": 2, "section": "coQuan", "field_id": "benhAn.khamBenh.coQuan.hoHap", "type": "text", "value": "Phổi không rale" },
+          { "page": 2, "section": "benhAn", "field_id": "benhAn.khamBenh.xetNghiemCanLam", "type": "text", "value": "Điện tâm đồ, men tim" },
+          { "page": 2, "section": "chanDoanKhoa", "field_id": "benhAn.chanDoanKhoa.benhChinh", "type": "text", "value": "Theo dõi cơn đau thắt ngực không ổn định (I20.0)" },
+          { "page": 2, "section": "chanDoanKhoa", "field_id": "benhAn.chanDoanKhoa.benhKemTheo", "type": "text", "value": "Tăng huyết áp (I10)" },
+          { "page": 2, "section": "benhAn", "field_id": "benhAn.huongDieuTri", "type": "text", "value": "Nhập khoa Tim mạch, làm điện tim, men tim và dùng thuốc chống kết tập tiểu cầu" }
+        ],
+        "message": "Đã điền hành chính, lý do vào viện, bệnh sử, sinh hiệu, khám cơ quan và hướng xử trí."
+      }
+    }
+  ]
+}

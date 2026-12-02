@@ -1,0 +1,143 @@
+{
+  "$schema": "MediAIFormTemplate/v2",
+  "form_id": "19_yhct_ngoai_tru",
+  "code": "19/BV1",
+  "official_code": "MS: 19/BV-01",
+  "title_vi": "BỆNH ÁN NGOẠI TRÚ Y HỌC CỔ TRUYỀN",
+  "category": "Y Học Cổ Truyền (YHCT)",
+  "layout_group": "traditional_medicine",
+  "render_engine": "moh_standard",
+  "data_shape": "nested",
+  "prompt_profile": {
+    "role_persona": "Trợ lý AI Y tế Chuyên gia phụ trách biểu mẫu BỆNH ÁN NGOẠI TRÚ Y HỌC CỔ TRUYỀN",
+    "policies": [
+      "output_contract",
+      "temporal_axis",
+      "grounding_and_inference",
+      "asr_error_handling",
+      "yhct_terminology"
+    ],
+    "extra_rules": [],
+    "few_shot_group": "traditional_medicine"
+  },
+  "blocks": [
+    {
+      "block_id": "header_yhct",
+      "page": 1
+    },
+    {
+      "block_id": "admin_yhct",
+      "page": 1
+    },
+    {
+      "block_id": "management_inpatient",
+      "page": 1
+    },
+    {
+      "block_id": "diagnosis_yhct_dual",
+      "page": 1
+    },
+    {
+      "block_id": "discharge_standard",
+      "page": 1
+    },
+    {
+      "block_id": "history_common",
+      "page": 2
+    },
+    {
+      "block_id": "vitals_basic",
+      "page": 2
+    },
+    {
+      "block_id": "vitals_extended",
+      "page": 2
+    },
+    {
+      "block_id": "exam_organs_standard",
+      "page": 2
+    },
+    {
+      "block_id": "exam_yhct",
+      "page": 2
+    },
+    {
+      "block_id": "summary_inpatient",
+      "page": 3
+    }
+  ],
+  "custom_fields": [],
+  "render_config": {
+    "headerVariant": "yhct",
+    "adminVariant": "yhct",
+    "managementVariant": "inpatient",
+    "diagnosisVariant": "yhct_dual",
+    "dischargeVariant": "standard",
+    "hasRelatedCharacteristicsTable": false,
+    "hasGrowthHistory": false,
+    "hasSurgicalBlock": false,
+    "hasTraditionalMedicine": true,
+    "vitalsFields": [
+      "mach",
+      "nhietDo",
+      "huyetAp",
+      "nhipTho",
+      "canNang",
+      "chieuCao",
+      "bmi"
+    ],
+    "organFields": [
+      {
+        "key": "tuanHoan",
+        "label": "Tuần hoàn",
+        "lines": 2
+      },
+      {
+        "key": "hoHap",
+        "label": "Hô hấp",
+        "lines": 2
+      },
+      {
+        "key": "tieuHoa",
+        "label": "Tiêu hóa",
+        "lines": 2
+      },
+      {
+        "key": "thanTietNieuSinhDuc",
+        "label": "Tiết niệu - sinh dục",
+        "lines": 2
+      },
+      {
+        "key": "thanKinh",
+        "label": "Thần kinh",
+        "lines": 2
+      },
+      {
+        "key": "coXuongKhop",
+        "label": "Cơ xương khớp",
+        "lines": 2
+      },
+      {
+        "key": "taiMuiHong",
+        "label": "Tai - Mũi - Họng",
+        "lines": 2
+      },
+      {
+        "key": "rangHamMat",
+        "label": "Răng - Hàm - Mặt",
+        "lines": 2
+      },
+      {
+        "key": "mat",
+        "label": "Mắt",
+        "lines": 2
+      },
+      {
+        "key": "noiTietDinhDuongKhac",
+        "label": "Nội tiết, dinh dưỡng và các bệnh lý khác (nếu có)",
+        "lines": 2
+      }
+    ],
+    "summaryVariant": "yhct"
+  }
+}

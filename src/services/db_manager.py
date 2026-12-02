@@ -87,6 +87,7 @@ def init_db():
                 audio_duration TEXT DEFAULT '00:00',
                 transcript_turns TEXT DEFAULT '[]',
                 form_data TEXT DEFAULT '{}',
+                form_id TEXT DEFAULT '30_benh_an_dau',
                 status TEXT DEFAULT 'draft',
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
@@ -155,6 +156,8 @@ def init_db():
             cursor.execute("ALTER TABLE encounters ADD COLUMN patient_name TEXT;")
         if "is_walk_in" not in enc_cols:
             cursor.execute("ALTER TABLE encounters ADD COLUMN is_walk_in INTEGER DEFAULT 0;")
+        if "form_id" not in enc_cols:
+            cursor.execute("ALTER TABLE encounters ADD COLUMN form_id TEXT DEFAULT '30_benh_an_dau';")
 
         pat_cols = [c[1] for c in cursor.execute("PRAGMA table_info(patients);").fetchall()]
         if "profile_status" not in pat_cols:
@@ -626,7 +629,8 @@ def get_all_encounters(patient_id: Optional[str] = None, icd10: Optional[str] = 
         query = """
             SELECT e.id, e.patient_id, e.doctor_name, e.department, e.visit_date, e.reason, e.symptoms,
                    e.diagnosis, e.icd10, e.vitals, e.medications, e.fee, e.audio_path, e.audio_duration,
-                   e.transcript_turns, e.form_data, e.status, e.created_at, e.updated_at, e.signed_at,
+                   e.transcript_turns, e.form_data, COALESCE(e.form_id, '30_benh_an_dau') as form_id,
+                   e.status, e.created_at, e.updated_at, e.signed_at,
                    e.is_walk_in,
                    COALESCE(NULLIF(TRIM(e.patient_name), ''), p.name, 'Bệnh Nhân') as patient_name,
                    p.gender as patient_gender, p.age as patient_age,
@@ -677,7 +681,8 @@ def get_encounter_by_id(encounter_id: str) -> Optional[Dict[str, Any]]:
         row = conn.execute("""
             SELECT e.id, e.patient_id, e.doctor_name, e.department, e.visit_date, e.reason, e.symptoms,
                    e.diagnosis, e.icd10, e.vitals, e.medications, e.fee, e.audio_path, e.audio_duration,
-                   e.transcript_turns, e.form_data, e.status, e.created_at, e.updated_at, e.signed_at,
+                   e.transcript_turns, e.form_data, COALESCE(e.form_id, '30_benh_an_dau') as form_id,
+                   e.status, e.created_at, e.updated_at, e.signed_at,
                    e.is_walk_in,
                    COALESCE(NULLIF(TRIM(e.patient_name), ''), p.name, 'Bệnh Nhân') as patient_name,
                    p.gender as patient_gender, p.age as patient_age,
@@ -746,6 +751,18 @@ def search_matching_patients(name: str = "", phone: Optional[str] = None) -> Lis
         return result
 
 
+def _extract_patient_name_from_form(form_data: Optional[Dict[str, Any]]) -> Optional[str]:
+    if not isinstance(form_data, dict):
+        return None
+    hc = form_data.get("hanhChinh") if isinstance(form_data.get("hanhChinh"), dict) else {}
+    return (
+        form_data.get("inp_patient_name")
+        or form_data.get("patient_name")
+        or hc.get("hoVaTen")
+        or form_data.get("hanhChinh.hoVaTen")
+    )
+
+
 def save_or_update_draft_encounter(
     encounter_id: str,
     patient_id: Optional[str] = None,
@@ -756,13 +773,14 @@ def save_or_update_draft_encounter(
     audio_duration: Optional[str] = None,
     doctor_name: str = "BS. Nguyễn Minh Tuấn",
     diagnosis: Optional[str] = None,
-    icd10: Optional[str] = None
+    icd10: Optional[str] = None,
+    form_id: Optional[str] = None
 ) -> Dict[str, Any]:
     with get_db_connection() as conn:
         now_iso = datetime.now().isoformat()
         
-        # Trích xuất tên bệnh nhân thực tế
-        p_name = patient_name or (form_data.get("inp_patient_name") if form_data else None) or (form_data.get("patient_name") if form_data else None)
+        # Trích xuất tên bệnh nhân thực tế (hỗ trợ cả form 19 trang lẫn form TT32)
+        p_name = patient_name or _extract_patient_name_from_form(form_data)
 
         # Xử lý patient_id: nếu chưa có, kiểm tra form hoặc tự sinh mã tạm
         target_pid = patient_id or (form_data.get("inp_pid") if form_data else None) or (form_data.get("pid") if form_data else None)
@@ -804,6 +822,7 @@ def save_or_update_draft_encounter(
                     patient_id = ?,
                     patient_name = COALESCE(?, patient_name),
                     form_data = CASE WHEN ? != '{}' THEN ? ELSE form_data END,
+                    form_id = COALESCE(?, form_id),
                     transcript_turns = CASE WHEN ? != '[]' THEN ? ELSE transcript_turns END,
                     audio_path = COALESCE(?, audio_path),
                     audio_duration = COALESCE(?, audio_duration),
@@ -813,20 +832,20 @@ def save_or_update_draft_encounter(
                 WHERE id = ?;
             """, (
                 target_pid, p_name,
-                form_json, form_json, turns_json, turns_json,
+                form_json, form_json, form_id, turns_json, turns_json,
                 audio_path, audio_duration, diagnosis, icd10, now_iso, encounter_id
             ))
         else:
             conn.execute("""
                 INSERT INTO encounters (
                     id, patient_id, patient_name, is_walk_in, doctor_name, visit_date, diagnosis, icd10,
-                    audio_path, audio_duration, transcript_turns, form_data, status,
+                    audio_path, audio_duration, transcript_turns, form_data, form_id, status,
                     created_at, updated_at
-                ) VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?);
+                ) VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?);
             """, (
                 encounter_id, target_pid, p_name or "Bệnh Nhân Vãng Lai", doctor_name, now_iso, diagnosis or "Đang thăm khám",
                 icd10 or "Z00", audio_path, audio_duration or "00:00", turns_json, form_json,
-                now_iso, now_iso
+                form_id or "30_benh_an_dau", now_iso, now_iso
             ))
         conn.commit()
         return get_encounter_by_id(encounter_id)
@@ -845,19 +864,24 @@ def finalize_encounter(
     audio_duration: Optional[str] = None,
     patient_id: Optional[str] = None,
     patient_name: Optional[str] = None,
-    is_new_patient: bool = False
+    is_new_patient: bool = False,
+    form_id: Optional[str] = None
 ) -> Dict[str, Any]:
     with get_db_connection() as conn:
         now_iso = datetime.now().isoformat()
         
         # 1. Trích xuất họ tên bệnh nhân thực tế từ tham số hoặc form_data
-        p_name = patient_name or (form_data.get("inp_patient_name") if form_data else None) or (form_data.get("patient_name") if form_data else None)
+        p_name = patient_name or _extract_patient_name_from_form(form_data)
         p_name = p_name.strip() if p_name else ""
         if not p_name:
             p_name = f"Bệnh Nhân Vãng Lai ({datetime.now().strftime('%d/%m %H:%M')})"
 
         # 2. Xử lý lưu hồ sơ bệnh nhân: Mới hoàn toàn hay Ghép vào BN cũ
         target_pid = patient_id
+        if not target_pid and not is_new_patient:
+            draft_row = conn.execute("SELECT patient_id FROM encounters WHERE id = ?;", (encounter_id,)).fetchone()
+            if draft_row and draft_row[0]:
+                target_pid = draft_row[0]
         is_walk_in = 0
 
         # Nếu bác sĩ chọn tạo bệnh nhân mới HOẶC chưa có patient_id
@@ -941,6 +965,7 @@ def finalize_encounter(
                     diagnosis = ?,
                     icd10 = ?,
                     form_data = ?,
+                    form_id = COALESCE(?, form_id),
                     vitals = ?,
                     medications = ?,
                     fee = ?,
@@ -951,19 +976,19 @@ def finalize_encounter(
                     updated_at = ?
                 WHERE id = ?;
             """, (
-                target_pid, p_name, is_walk_in, doctor_name, diagnosis, icd10, form_json, vitals_json,
+                target_pid, p_name, is_walk_in, doctor_name, diagnosis, icd10, form_json, form_id, vitals_json,
                 medications, fee, final_audio_path, audio_duration, now_iso, now_iso, encounter_id
             ))
         else:
             conn.execute("""
                 INSERT INTO encounters (
                     id, patient_id, patient_name, is_walk_in, doctor_name, visit_date, diagnosis,
-                    icd10, form_data, vitals, medications, fee, audio_path, audio_duration, status,
+                    icd10, form_data, form_id, vitals, medications, fee, audio_path, audio_duration, status,
                     signed_at, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'signed', ?, ?, ?);
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'signed', ?, ?, ?);
             """, (
                 encounter_id, target_pid, p_name, is_walk_in, doctor_name, now_iso, diagnosis,
-                icd10, form_json, vitals_json, medications, fee, final_audio_path, audio_duration,
+                icd10, form_json, form_id or "30_benh_an_dau", vitals_json, medications, fee, final_audio_path, audio_duration,
                 now_iso, now_iso, now_iso
             ))
 
@@ -1000,7 +1025,8 @@ def update_encounter_form_data(
     diagnosis: Optional[str] = None,
     icd10: Optional[str] = None,
     vitals: Optional[Dict[str, Any]] = None,
-    medications: Optional[str] = None
+    medications: Optional[str] = None,
+    form_id: Optional[str] = None
 ) -> Dict[str, Any]:
     """Cập nhật dữ liệu form_data và thông tin lâm sàng của ca khám đã lưu trong EMR."""
     with get_db_connection() as conn:
@@ -1029,13 +1055,14 @@ def update_encounter_form_data(
         conn.execute("""
             UPDATE encounters SET
                 form_data = ?,
+                form_id = COALESCE(?, form_id),
                 diagnosis = COALESCE(?, diagnosis),
                 icd10 = COALESCE(?, icd10),
                 vitals = COALESCE(?, vitals),
                 medications = COALESCE(?, medications),
                 updated_at = ?
             WHERE id = ?;
-        """, (form_json, final_diag, final_icd, vitals_json, final_meds, now_iso, encounter_id))
+        """, (form_json, form_id, final_diag, final_icd, vitals_json, final_meds, now_iso, encounter_id))
 
         if vitals and target_pid:
             conn.execute("""

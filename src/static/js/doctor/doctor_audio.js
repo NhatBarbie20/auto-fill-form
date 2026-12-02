@@ -453,7 +453,8 @@ function connectDoctorLiveWebSocket() {
   if (typeof currentSessionId !== 'undefined') {
     currentSessionId = encId;
   }
-  const wsUrl = `${protocol}//${window.location.host}/ws/doctor-live-exam?patient_id=${encodeURIComponent(patCode)}&encounter_id=${encodeURIComponent(encId)}`;
+  const activeFormId = window.activeFormId || '30_benh_an_dau';
+  const wsUrl = `${protocol}//${window.location.host}/ws/doctor-live-exam?patient_id=${encodeURIComponent(patCode)}&encounter_id=${encodeURIComponent(encId)}&form_id=${encodeURIComponent(activeFormId)}`;
 
   doctorLiveWs = new WebSocket(wsUrl);
 
@@ -476,7 +477,8 @@ function connectDoctorLiveWebSocket() {
         const ind = document.getElementById('liveProcessingIndicator');
         if (ind) ind.style.display = 'none';
 
-        const appInstance = window.painRecordApp || (typeof painRecordApp !== 'undefined' ? painRecordApp : null);
+        const appInstance = (typeof window.getActiveFormController === 'function' ? window.getActiveFormController() : null)
+          || window.painRecordApp || (typeof painRecordApp !== 'undefined' ? painRecordApp : null);
         const effectiveUpdates = (data.updates && data.updates.length > 0) ? data.updates : (data.all_updates || []);
         
         if (effectiveUpdates.length > 0 && appInstance) {
@@ -486,13 +488,16 @@ function connectDoctorLiveWebSocket() {
           appInstance.applyFormUpdates(effectiveUpdates);
           
           // Nhận diện nếu có tên bệnh nhân được trích xuất
-          const nameUp = effectiveUpdates.find(u => (u.field_id || '').replace(/^(inp_|chk_)/, '') === 'patient_name');
+          const nameUp = effectiveUpdates.find(u => {
+            const clean = (u.field_id || '').replace(/^(inp_|chk_)/, '');
+            return clean === 'patient_name' || clean === 'hanhChinh.hoVaTen';
+          });
           if (nameUp && nameUp.value && typeof onPatientNameChanged === 'function') {
             onPatientNameChanged(nameUp.value);
           }
           
           hideFloatingFillingStatus(`Đã điền xong ${effectiveUpdates.length} thông tin!`);
-          showToast(`✨ AI đã tự động điền ${effectiveUpdates.length} trường vào 19 trang.`);
+          showToast(`✨ AI đã tự động điền ${effectiveUpdates.length} trường vào biểu mẫu.`);
         } else {
           hideFloatingFillingStatus('Đã đồng bộ thông tin');
         }
@@ -505,8 +510,10 @@ function connectDoctorLiveWebSocket() {
         if (ind) ind.style.display = 'none';
         hideFloatingFillingStatus('Đã điền xong toàn bộ thông tin!');
         setLiveStatus('Đã hoàn tất phiên khám', 'bg-primary');
-        // Ca ghi âm trực tiếp đã kết thúc → viết trang tổng hợp K-SOAP một lần (nếu chưa có)
-        if (window.KsoapPanel) window.KsoapPanel.generate({ onlyIfMissing: true });
+        // Ca ghi âm trực tiếp đã kết thúc → viết trang tổng hợp K-SOAP cho Bệnh án Đau
+        if ((window.activeFormId || '30_benh_an_dau') === '30_benh_an_dau' && window.KsoapPanel) {
+          window.KsoapPanel.generate({ onlyIfMissing: true });
+        }
         if (data.audio_duration) {
           showToast(`Đã lưu tệp ghi âm ca khám (${data.audio_duration})`);
         }
@@ -866,12 +873,14 @@ async function processStandardPipeline(file) {
     }
 
     // ══════════════════════════════════════════════════════════════════════════
-    // STEP 3: EXTRACT 19-PAGE CLINICAL FORM & GROUNDING
+    // STEP 3: EXTRACT CLINICAL FORM & GROUNDING
     // ══════════════════════════════════════════════════════════════════════════
-    showToast('Bước 3/3: Đang điền thực thể y khoa vào 19 trang bệnh án...');
-    window.showFloatingFillingStatus('Đang điền thông tin vào 19 trang...');
+    const activeFormId = window.activeFormId || '30_benh_an_dau';
+    showToast('Bước 3/3: Đang điền thực thể y khoa vào biểu mẫu...');
+    window.showFloatingFillingStatus('Đang điền thông tin vào biểu mẫu...');
 
-    const appInstance = window.painRecordApp || (typeof painRecordApp !== 'undefined' ? painRecordApp : null);
+    const appInstance = (typeof window.getActiveFormController === 'function' ? window.getActiveFormController() : null)
+      || window.painRecordApp || (typeof painRecordApp !== 'undefined' ? painRecordApp : null);
     let currentFormData = {};
     if (appInstance && typeof appInstance.collectCurrentFormData === 'function') {
       try {
@@ -885,13 +894,14 @@ async function processStandardPipeline(file) {
     const customKey = apiKeyInput ? apiKeyInput.value : null;
     const targetPid = (typeof activeCurrentPatientCode !== 'undefined' && activeCurrentPatientCode) ? activeCurrentPatientCode : null;
 
-    console.log('[DoctorAudio] Gửi yêu cầu trích xuất Form Bước 3...', { turnsCount: labeledTurns.length });
+    console.log('[DoctorAudio] Gửi yêu cầu trích xuất Form Bước 3...', { formId: activeFormId, turnsCount: labeledTurns.length });
     const extractRes = await fetch('/api/v1/pipeline/extract-form', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         labeled_turns: labeledTurns,
         patient_id: targetPid,
+        form_id: activeFormId,
         custom_provider: customProvider,
         custom_key: customKey,
         current_form_data: currentFormData
@@ -909,21 +919,24 @@ async function processStandardPipeline(file) {
         appInstance.applyFormUpdates(updates);
 
         // Nhận diện nếu có tên bệnh nhân được trích xuất
-        const nameUp = updates.find(u => (u.field_id || '').replace(/^(inp_|chk_)/, '') === 'patient_name');
+        const nameUp = updates.find(u => {
+          const clean = (u.field_id || '').replace(/^(inp_|chk_)/, '');
+          return clean === 'patient_name' || clean === 'hanhChinh.hoVaTen';
+        });
         if (nameUp && nameUp.value && typeof onPatientNameChanged === 'function') {
           onPatientNameChanged(nameUp.value);
         }
 
         hideFloatingFillingStatus(`Đã điền xong ${updates.length} thông tin!`);
-        showToast(`✨ Đã tự động điền ${updates.length} trường vào 19 trang bệnh án.`);
+        showToast(`✨ Đã tự động điền ${updates.length} trường vào biểu mẫu.`);
       } else {
         hideFloatingFillingStatus('Đã phân tích xong cuộc trò chuyện!');
         showToast('Đã phân tích xong cuộc trò chuyện.');
       }
 
-      // STEP 3b: Sinh trang tổng hợp K-SOAP (Trang 2 của màn Nhập liệu / bản in A4) — một lần cho mỗi file audio
+      // STEP 3b: Sinh trang tổng hợp K-SOAP (dành riêng cho 30_benh_an_dau)
       window.currentKsoapSummary = null;
-      if (window.KsoapPanel) {
+      if (activeFormId === '30_benh_an_dau' && window.KsoapPanel) {
         await window.KsoapPanel.generate({ turns: labeledTurns });
       }
     } else {

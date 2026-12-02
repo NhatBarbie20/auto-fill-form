@@ -1,0 +1,133 @@
+{
+  "$schema": "MediAIFormBlock/v2",
+  "block_id": "summary_inpatient",
+  "title_vi": "B. Tổng kết bệnh án (Nội trú)",
+  "fields": [
+    {
+      "ref": "summary.clinical_course",
+      "target_key": "tongKet.quaTrinhBenhLyVaDienBien",
+      "page": 3,
+      "priority": 2,
+      "section": "tongKet"
+    },
+    {
+      "ref": "summary.lab_results",
+      "target_key": "tongKet.tomTatKetQuaXetNghiem",
+      "page": 3,
+      "priority": 2,
+      "section": "tongKet"
+    },
+    {
+      "ref": "summary.treatment_methods",
+      "target_key": "tongKet.phuongPhapDieuTri",
+      "page": 3,
+      "priority": 2,
+      "section": "tongKet"
+    },
+    {
+      "ref": "summary.discharge_status",
+      "target_key": "tongKet.tinhTrangRaVien",
+      "page": 3,
+      "priority": 2,
+      "section": "tongKet"
+    },
+    {
+      "ref": "summary.next_plan",
+      "target_key": "tongKet.huongDieuTriTiep",
+      "page": 3,
+      "priority": 1,
+      "section": "tongKet"
+    },
+    {
+      "ref": "summary.xray_count",
+      "target_key": "tongKet.hoSoPhimAnh.xQuang",
+      "page": 3,
+      "priority": 3,
+      "section": "tongKet"
+    },
+    {
+      "ref": "summary.ct_count",
+      "target_key": "tongKet.hoSoPhimAnh.ctScanner",
+      "page": 3,
+      "priority": 3,
+      "section": "tongKet"
+    },
+    {
+      "ref": "summary.ultrasound_count",
+      "target_key": "tongKet.hoSoPhimAnh.sieuAm",
+      "page": 3,
+      "priority": 3,
+      "section": "tongKet"
+    },
+    {
+      "ref": "summary.lab_count",
+      "target_key": "tongKet.hoSoPhimAnh.xetNghiem",
+      "page": 3,
+      "priority": 3,
+      "section": "tongKet"
+    },
+    {
+      "ref": "summary.other_doc_type",
+      "target_key": "tongKet.hoSoPhimAnh.khacLoai",
+      "page": 3,
+      "priority": 3,
+      "section": "tongKet"
+    },
+    {
+      "ref": "summary.other_doc_count",
+      "target_key": "tongKet.hoSoPhimAnh.khacSoTo",
+      "page": 3,
+      "priority": 3,
+      "section": "tongKet"
+    },
+    {
+      "ref": "summary.total_docs",
+      "target_key": "tongKet.hoSoPhimAnh.toanBoHoSo",
+      "page": 3,
+      "priority": 3,
+      "section": "tongKet"
+    },
+    {
+      "ref": "summary.deliverer_name",
+      "target_key": "tongKet.nguoiGiaoHoSo",
+      "page": 3,
+      "priority": 3,
+      "section": "tongKet"
+    },
+    {
+      "ref": "summary.receiver_name",
+      "target_key": "tongKet.nguoiNhanHoSo",
+      "page": 3,
+      "priority": 3,
+      "section": "tongKet"
+    },
+    {
+      "ref": "summary.treating_doctor",
+      "target_key": "tongKet.bacSyDieuTri",
+      "page": 3,
+      "priority": 2,
+      "section": "tongKet"
+    },
+    {
+      "ref": "summary.day",
+      "target_key": "tongKet.ngayTongKet",
+      "page": 3,
+      "priority": 3,
+      "section": "tongKet"
+    },
+    {
+      "ref": "summary.month",
+      "target_key": "tongKet.thangTongKet",
+      "page": 3,
+      "priority": 3,
+      "section": "tongKet"
+    },
+    {
+      "ref": "summary.year",
+      "target_key": "tongKet.namTongKet",
+      "page": 3,
+      "priority": 3,
+      "section": "tongKet"
+    }
+  ]
+}

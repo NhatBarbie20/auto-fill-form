@@ -1,0 +1,119 @@
+{
+  "$schema": "MediAIFormBlock/v2",
+  "block_id": "history_growth_pediatric",
+  "title_vi": "Quá trình sinh trưởng & Tiêm chủng (Nhi khoa)",
+  "fields": [
+    {
+      "ref": "ped.child_order",
+      "target_key": "benhAn.hoiBenh.quaTrinhSinhTruong.conThuMay",
+      "page": 2,
+      "priority": 2,
+      "section": "sinhTruong"
+    },
+    {
+      "ref": "ped.para",
+      "target_key": "benhAn.hoiBenh.quaTrinhSinhTruong.para",
+      "page": 2,
+      "priority": 2,
+      "section": "sinhTruong"
+    },
+    {
+      "ref": "ped.birth_status",
+      "target_key": "benhAn.hoiBenh.quaTrinhSinhTruong.tinhTrangKhiSinh",
+      "page": 2,
+      "priority": 2,
+      "section": "sinhTruong"
+    },
+    {
+      "ref": "ped.birth_weight",
+      "target_key": "benhAn.hoiBenh.quaTrinhSinhTruong.canNangLucSinh",
+      "page": 2,
+      "priority": 2,
+      "section": "sinhTruong"
+    },
+    {
+      "ref": "ped.congenital_defect",
+      "target_key": "benhAn.hoiBenh.quaTrinhSinhTruong.diTatBamSinh",
+      "page": 2,
+      "priority": 3,
+      "section": "sinhTruong"
+    },
+    {
+      "ref": "ped.congenital_defect_detail",
+      "target_key": "benhAn.hoiBenh.quaTrinhSinhTruong.cuTheTatBamSinh",
+      "page": 2,
+      "priority": 3,
+      "section": "sinhTruong"
+    },
+    {
+      "ref": "ped.motor_dev",
+      "target_key": "benhAn.hoiBenh.quaTrinhSinhTruong.phatTrienVanDong",
+      "page": 2,
+      "priority": 2,
+      "section": "sinhTruong"
+    },
+    {
+      "ref": "ped.mental_dev",
+      "target_key": "benhAn.hoiBenh.quaTrinhSinhTruong.phatTrienTinhThan",
+      "page": 2,
+      "priority": 2,
+      "section": "sinhTruong"
+    },
+    {
+      "ref": "ped.other_history",
+      "target_key": "benhAn.hoiBenh.quaTrinhSinhTruong.cacBenhLyKhac",
+      "page": 2,
+      "priority": 3,
+      "section": "sinhTruong"
+    },
+    {
+      "ref": "ped.feeding_type",
+      "target_key": "benhAn.hoiBenh.quaTrinhSinhTruong.nuoiDuong",
+      "page": 2,
+      "priority": 2,
+      "section": "sinhTruong"
+    },
+    {
+      "ref": "ped.weaning_month",
+      "target_key": "benhAn.hoiBenh.quaTrinhSinhTruong.caiSuaThangThu",
+      "page": 2,
+      "priority": 3,
+      "section": "sinhTruong"
+    },
+    {
+      "ref": "ped.care_type",
+      "target_key": "benhAn.hoiBenh.quaTrinhSinhTruong.chamSoc",
+      "page": 2,
+      "priority": 3,
+      "section": "sinhTruong"
+    },
+    {
+      "ref": "ped.other_vaccines",
+      "target_key": "benhAn.hoiBenh.quaTrinhSinhTruong.tiemChungKhac",
+      "page": 2,
+      "priority": 3,
+      "section": "sinhTruong"
+    },
+    {
+      "ref": "ped.height_cm",
+      "target_key": "benhAn.khamBenh.chieuCao",
+      "page": 2,
+      "priority": 2,
+      "section": "sinhTruong"
+    },
+    {
+      "ref": "ped.chest_circ",
+      "target_key": "benhAn.khamBenh.vongNguc",
+      "page": 2,
+      "priority": 3,
+      "section": "sinhTruong"
+    },
+    {
+      "ref": "ped.head_circ",
+      "target_key": "benhAn.khamBenh.vongDau",
+      "page": 2,
+      "priority": 3,
+      "section": "sinhTruong"
+    }
+  ]
+}

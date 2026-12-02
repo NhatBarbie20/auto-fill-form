@@ -1,0 +1,56 @@
+{
+  "$schema": "MediAIFormBlock/v2",
+  "block_id": "header_standard",
+  "title_vi": "Tiêu đề bệnh án nội trú",
+  "fields": [
+    {
+      "ref": "header.so_y_te",
+      "target_key": "header.soYTe",
+      "page": 1,
+      "priority": 3,
+      "section": "header"
+    },
+    {
+      "ref": "header.benh_vien",
+      "target_key": "header.benhVien",
+      "page": 1,
+      "priority": 3,
+      "section": "header"
+    },
+    {
+      "ref": "header.khoa",
+      "target_key": "header.khoa",
+      "page": 1,
+      "priority": 2,
+      "section": "header"
+    },
+    {
+      "ref": "header.buong",
+      "target_key": "header.buong",
+      "page": 1,
+      "priority": 3,
+      "section": "header"
+    },
+    {
+      "ref": "header.giuong",
+      "target_key": "header.giuong",
+      "page": 1,
+      "priority": 3,
+      "section": "header"
+    },
+    {
+      "ref": "header.ma_luu_tru",
+      "target_key": "header.soLuuTru",
+      "page": 1,
+      "priority": 3,
+      "section": "header"
+    },
+    {
+      "ref": "header.ma_yt",
+      "target_key": "header.maYT",
+      "page": 1,
+      "priority": 3,
+      "section": "header"
+    }
+  ]
+}

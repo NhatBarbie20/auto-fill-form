@@ -102,6 +102,7 @@ class DraftEncounterRequest(BaseModel):
     transcript_turns: Optional[List[Dict[str, Any]]] = None
     audio_path: Optional[str] = None
     audio_duration: Optional[str] = None
+    form_id: Optional[str] = None
 
     @field_validator("patient_id", mode="before")
     @classmethod
@@ -134,6 +135,7 @@ class FinalizeEncounterRequest(BaseModel):
     fee: Optional[str] = "150.000 ₫"
     audio_path: Optional[str] = None
     audio_duration: Optional[str] = None
+    form_id: Optional[str] = None
 
     @field_validator("patient_id", mode="before")
     @classmethod
@@ -163,6 +165,7 @@ class UpdateEncounterRequest(BaseModel):
     icd10: Optional[str] = None
     vitals: Optional[Union[Dict[str, Any], str]] = None
     medications: Optional[str] = None
+    form_id: Optional[str] = None
 
     @field_validator("form_data", "vitals", mode="before")
     @classmethod
@@ -216,7 +219,8 @@ async def save_draft(req: DraftEncounterRequest):
         audio_duration=req.audio_duration,
         doctor_name=req.doctor_name,
         diagnosis=req.diagnosis,
-        icd10=req.icd10
+        icd10=req.icd10,
+        form_id=req.form_id
     )
     return {"status": "success", "encounter": res}
 
@@ -245,7 +249,8 @@ async def finalize_exam(encounter_id: str, req: FinalizeEncounterRequest, backgr
             audio_duration=req.audio_duration,
             patient_id=req.patient_id,
             patient_name=req.patient_name,
-            is_new_patient=bool(req.is_new_patient)
+            is_new_patient=bool(req.is_new_patient),
+            form_id=req.form_id
         )
         # Ca khám đã kết thúc → sinh trang tổng hợp K-SOAP một lần, chạy nền để không làm chậm thao tác ký số
         final_id = (res or {}).get("id") or encounter_id
@@ -287,7 +292,8 @@ async def update_encounter_api(encounter_id: str, req: UpdateEncounterRequest):
             diagnosis=req.diagnosis,
             icd10=req.icd10,
             vitals=req.vitals,
-            medications=req.medications
+            medications=req.medications,
+            form_id=req.form_id
         )
         return {
             "status": "success",
@@ -335,19 +341,27 @@ async def preview_encounter_html(encounter_id: str):
     elif not form_data:
         form_data = {}
 
+    form_id = enc.get("form_id") or "30_benh_an_dau"
+    if form_id != "30_benh_an_dau":
+        from src.services.moh_form_render_service import moh_form_render_service
+        html_content = moh_form_render_service.render_html(form_id, form_data)
+        return HTMLResponse(content=html_content)
+
     html_content = preview_service.render_html(filled_data=form_data)
     return HTMLResponse(content=html_content)
 
 
-@router.get("/{encounter_id}/pdf", summary="Xuất và Tải File PDF 19 Trang của ca khám")
+@router.get("/{encounter_id}/pdf", summary="Xuất và Tải File PDF của ca khám (Server-Side)")
 async def download_encounter_pdf(encounter_id: str):
-    """Sinh và trả về file PDF chuẩn y khoa cho ca khám từ CSDL (kèm Trang 2 tổng hợp K-SOAP nếu ca đã ký số)."""
+    """Sinh và trả về file PDF chuẩn y khoa cho ca khám từ CSDL (kèm Trang 2 tổng hợp K-SOAP nếu là 30_benh_an_dau)."""
     enc = get_encounter_by_id(encounter_id)
     if not enc:
         raise HTTPException(status_code=404, detail=f"Không tìm thấy ca khám: {encounter_id}")
 
-    # Ca đã ký số mà chưa có trang K-SOAP (tác vụ nền chưa xong / ca cũ) → chờ sinh xong rồi mới xuất
-    if enc.get("status") == "signed" and not PdfExportService.extract_ksoap(_parse_encounter_form_data(enc)):
+    form_id = enc.get("form_id") or "30_benh_an_dau"
+
+    # Ca 30_benh_an_dau đã ký số mà chưa có trang K-SOAP -> chờ sinh xong rồi mới xuất
+    if form_id == "30_benh_an_dau" and enc.get("status") == "signed" and not PdfExportService.extract_ksoap(_parse_encounter_form_data(enc)):
         await ensure_ksoap_summary(encounter_id)
         enc = get_encounter_by_id(encounter_id) or enc
 
@@ -361,10 +375,14 @@ async def download_encounter_pdf(encounter_id: str):
         form_data = {}
 
     clean_enc_id = encounter_id.replace(" ", "_").replace("/", "_")
-    filename = f"benh_an_{clean_enc_id}.pdf"
+    filename = f"benh_an_{form_id}_{clean_enc_id}.pdf"
 
     try:
-        pdf_path = pdf_service.generate_pdf(filled_data=form_data, filename=filename)
+        if form_id != "30_benh_an_dau":
+            from src.services.moh_form_render_service import moh_form_render_service
+            pdf_path = moh_form_render_service.generate_pdf(form_id=form_id, data=form_data, filename=filename)
+        else:
+            pdf_path = pdf_service.generate_pdf(filled_data=form_data, filename=filename)
         return FileResponse(
             path=pdf_path,
             filename=filename,

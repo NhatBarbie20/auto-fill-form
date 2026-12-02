@@ -1,0 +1,29 @@
+{
+  "$schema": "MediAIExamples/v2",
+  "group": "traditional_medicine",
+  "examples": [
+    {
+      "title": "Hội thoại khám Y học cổ truyền",
+      "input": "Ông Hoàng Văn Bình, nam 58 tuổi, đau lưng lan chân trái 2 tuần. YHHĐ chẩn đoán Đau thần kinh tọa (M54.3). Tứ chẩn: chất lưỡi hồng nhạt rêu trắng mỏng, mạch huyền khẩn; Bát cương: Biểu thực hàn; chẩn đoán YHCT: Yêu cước thống do phong hàn thấp; pháp điều trị: Khu phong tán hàn trừ thấp, thông kinh hoạt lạc bằng Độc hoạt ký sinh thang kết hợp điện châm.",
+      "output": {
+        "updates": [
+          { "page": 1, "section": "hanhChinh", "field_id": "hanhChinh.hoVaTen", "type": "text", "value": "HOÀNG VĂN BÌNH" },
+          { "page": 1, "section": "hanhChinh", "field_id": "hanhChinh.tuoi", "type": "number", "value": "58" },
+          { "page": 1, "section": "hanhChinh", "field_id": "hanhChinh.gioi", "type": "enum", "value": 1 },
+          { "page": 1, "section": "chanDoan", "field_id": "chanDoan.raVien.benhChinh", "type": "text", "value": "Đau thần kinh tọa" },
+          { "page": 1, "section": "chanDoan", "field_id": "chanDoan.raVien.maBenhChinh", "type": "text", "value": "M54.3" },
+          { "page": 1, "section": "chanDoan", "field_id": "chanDoan.raVien.benhChinhYHCT", "type": "text", "value": "Yêu cước thống" },
+          { "page": 2, "section": "yhct", "field_id": "benhAn.yhct.vongChan", "type": "text", "value": "Chất lưỡi hồng nhạt, rêu trắng mỏng" },
+          { "page": 2, "section": "yhct", "field_id": "benhAn.yhct.thietChan", "type": "text", "value": "Mạch huyền khẩn" },
+          { "page": 2, "section": "yhct", "field_id": "benhAn.yhct.chanDoanYHCT.batCuong", "type": "text", "value": "Biểu thực hàn" },
+          { "page": 2, "section": "yhct", "field_id": "benhAn.yhct.chanDoanYHCT.benhDanh", "type": "text", "value": "Yêu cước thống" },
+          { "page": 2, "section": "yhct", "field_id": "benhAn.yhct.chanDoanYHCT.nguyenNhan", "type": "text", "value": "Phong hàn thấp" },
+          { "page": 2, "section": "yhct", "field_id": "benhAn.yhct.dieuTriYHCT.phapDieuTri", "type": "text", "value": "Khu phong tán hàn trừ thấp, thông kinh hoạt lạc" },
+          { "page": 2, "section": "yhct", "field_id": "benhAn.yhct.dieuTriYHCT.phuongDuoc", "type": "text", "value": "Độc hoạt ký sinh thang" },
+          { "page": 2, "section": "yhct", "field_id": "benhAn.yhct.dieuTriYHCT.khongDungThuoc", "type": "text", "value": "Điện châm" }
+        ],
+        "message": "Đã điền hành chính, chẩn đoán song song YHHĐ-YHCT, tứ chẩn và pháp điều trị YHCT."
+      }
+    }
+  ]
+}

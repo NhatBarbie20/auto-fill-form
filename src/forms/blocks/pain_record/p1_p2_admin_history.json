@@ -1,0 +1,270 @@
+{
+  "$schema": "MediAIFormBlock/v2",
+  "block_id": "pain_record/p1_p2_admin_history",
+  "title_vi": "Trang 1–2: Hành chính, Nhân thân, Tiền sử & Thuốc",
+  "fields": [
+    {
+      "ref": "clinical.doctor_name",
+      "target_key": "physician_name",
+      "page": 1,
+      "priority": 2
+    },
+    {
+      "ref": "patient.full_name",
+      "target_key": "patient_name",
+      "page": 1,
+      "priority": 1
+    },
+    {
+      "ref": "header.ma_nguoi_benh",
+      "target_key": "pid",
+      "page": 1,
+      "priority": 2
+    },
+    {
+      "ref": "pain.main_syndrome",
+      "target_key": "main_syndrome",
+      "page": 1,
+      "priority": 1
+    },
+    {
+      "ref": "header.ngay_kham_dau",
+      "target_key": "date_of_first_visit",
+      "page": 1,
+      "priority": 2
+    },
+    {
+      "ref": "pain.nurse_name",
+      "target_key": "nurse_name",
+      "page": 1,
+      "priority": 3
+    },
+    {
+      "ref": "patient.dob",
+      "target_key": "dob",
+      "page": 1,
+      "priority": 1
+    },
+    {
+      "ref": "patient.age",
+      "target_key": "age",
+      "page": 1,
+      "priority": 1
+    },
+    {
+      "ref": "patient.gender_text",
+      "target_key": "gender",
+      "page": 1,
+      "priority": 1
+    },
+    {
+      "ref": "patient.address_full",
+      "target_key": "address",
+      "page": 1,
+      "priority": 1
+    },
+    {
+      "ref": "patient.foreign_country",
+      "target_key": "country",
+      "page": 1,
+      "priority": 3
+    },
+    {
+      "ref": "patient.nationality",
+      "target_key": "nationality",
+      "page": 1,
+      "priority": 3
+    },
+    {
+      "ref": "patient.email",
+      "target_key": "email",
+      "page": 1,
+      "priority": 3
+    },
+    {
+      "ref": "patient.phone_home",
+      "target_key": "home_phone",
+      "page": 1,
+      "priority": 3
+    },
+    {
+      "ref": "patient.phone_work",
+      "target_key": "work_phone",
+      "page": 1,
+      "priority": 3
+    },
+    {
+      "ref": "patient.phone_mobile",
+      "target_key": "mobile_phone",
+      "page": 1,
+      "priority": 1
+    },
+    {
+      "ref": "patient.occupation",
+      "target_key": "job",
+      "page": 1,
+      "priority": 2
+    },
+    {
+      "ref": "clinical.seen_doctor_before",
+      "target_key": "seen_doctor_before",
+      "page": 1,
+      "priority": 1
+    },
+    {
+      "ref": "clinical.doctor_name_specialty",
+      "target_key": "doctor_name_specialty",
+      "page": 1,
+      "priority": 1
+    },
+    {
+      "ref": "patient.marital_status",
+      "target_key": "marital_status",
+      "page": 1,
+      "priority": 1
+    },
+    {
+      "ref": "patient.num_kids",
+      "target_key": "num_kids",
+      "page": 1,
+      "priority": 1
+    },
+    {
+      "ref": "patient.is_working",
+      "target_key": "is_working",
+      "page": 1,
+      "priority": 1
+    },
+    {
+      "ref": "patient.occupation",
+      "target_key": "occupation",
+      "page": 1,
+      "priority": 2
+    },
+    {
+      "ref": "patient.stop_working_due_to_pain",
+      "target_key": "stop_working_due_to_pain",
+      "page": 1,
+      "priority": 1
+    },
+    {
+      "ref": "clinical.chronic_diseases",
+      "target_key": "chronic_diseases",
+      "page": 1,
+      "priority": 1
+    },
+    {
+      "ref": "patient.physical_disability",
+      "target_key": "physical_disability",
+      "page": 1,
+      "priority": 1
+    },
+    {
+      "ref": "clinical.allergies",
+      "target_key": "allergies",
+      "page": 2,
+      "priority": 1
+    },
+    {
+      "ref": "clinical.past_surgical_interventions",
+      "target_key": "past_surgical_interventions",
+      "page": 2,
+      "priority": 1
+    },
+    {
+      "ref": "clinical.surgical_complications",
+      "target_key": "surgical_complications",
+      "page": 2,
+      "priority": 1
+    },
+    {
+      "ref": "clinical.non_childhood_diseases",
+      "target_key": "non_childhood_diseases",
+      "page": 2,
+      "priority": 1
+    },
+    {
+      "ref": "clinical.current_treated_diseases",
+      "target_key": "current_treated_diseases",
+      "page": 2,
+      "priority": 1
+    },
+    {
+      "ref": "clinical.current_medications",
+      "target_key": "medications_and_dosage",
+      "page": 2,
+      "priority": 1
+    },
+    {
+      "ref": "pain.under_anticoagulants",
+      "target_key": "under_anticoagulants",
+      "page": 2,
+      "priority": 3
+    },
+    {
+      "ref": "pain.anticoagulant_name",
+      "target_key": "anticoagulant_name",
+      "page": 2,
+      "priority": 3
+    },
+    {
+      "ref": "pain.anticoagulant_dosage",
+      "target_key": "anticoagulant_dosage",
+      "page": 2,
+      "priority": 3
+    },
+    {
+      "ref": "pain.anticoagulant_reason",
+      "target_key": "anticoagulant_reason",
+      "page": 2,
+      "priority": 3
+    },
+    {
+      "ref": "pain.under_antiplatelet",
+      "target_key": "under_antiplatelet",
+      "page": 2,
+      "priority": 3
+    },
+    {
+      "ref": "pain.antiplatelet_name",
+      "target_key": "antiplatelet_name",
+      "page": 2,
+      "priority": 3
+    },
+    {
+      "ref": "pain.antiplatelet_dosage",
+      "target_key": "antiplatelet_dosage",
+      "page": 2,
+      "priority": 3
+    },
+    {
+      "ref": "pain.antiplatelet_reason",
+      "target_key": "antiplatelet_reason",
+      "page": 2,
+      "priority": 3
+    },
+    {
+      "ref": "pain.patient_causes",
+      "target_key": "patient_causes",
+      "page": 2,
+      "priority": 1
+    },
+    {
+      "ref": "clinical.benefited_treatments",
+      "target_key": "benefited_treatments",
+      "page": 2,
+      "priority": 1
+    },
+    {
+      "ref": "clinical.explorations_and_results",
+      "target_key": "explorations_and_results",
+      "page": 2,
+      "priority": 1
+    }
+  ],
+  "block_rules": [
+    "LUÔN rà soát kỹ seen_doctor_before và doctor_name_specialty dù hội thoại nhắc gián tiếp.",
+    "medications_and_dosage: chỉ ghi thuốc ĐANG dùng hiện tại; thuốc đã ngừng chuyển vào bảng Trang 15 và ghi rõ 'Hiện không dùng thuốc'.",
+    "explorations_and_results: ghi rõ nơi làm, năm, kết luận (kể cả kết quả cũ bị phủ định sau này)."
+  ]
+}

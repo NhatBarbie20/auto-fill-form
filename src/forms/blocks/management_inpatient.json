@@ -1,0 +1,133 @@
+{
+  "$schema": "MediAIFormBlock/v2",
+  "block_id": "management_inpatient",
+  "title_vi": "II. Quản lý người bệnh",
+  "fields": [
+    {
+      "ref": "mgmt.admit_hour",
+      "target_key": "quanLyNguoiBenh.vaoVien.gio",
+      "page": 1,
+      "priority": 3,
+      "section": "quanLyNguoiBenh"
+    },
+    {
+      "ref": "mgmt.admit_minute",
+      "target_key": "quanLyNguoiBenh.vaoVien.phut",
+      "page": 1,
+      "priority": 3,
+      "section": "quanLyNguoiBenh"
+    },
+    {
+      "ref": "mgmt.admit_date",
+      "target_key": "quanLyNguoiBenh.vaoVien.ngay",
+      "page": 1,
+      "priority": 2,
+      "section": "quanLyNguoiBenh"
+    },
+    {
+      "ref": "mgmt.direct_admit_type",
+      "target_key": "quanLyNguoiBenh.trucTiepVao",
+      "page": 1,
+      "priority": 3,
+      "section": "quanLyNguoiBenh"
+    },
+    {
+      "ref": "mgmt.referral_type",
+      "target_key": "quanLyNguoiBenh.noiGioiThieu",
+      "page": 1,
+      "priority": 3,
+      "section": "quanLyNguoiBenh"
+    },
+    {
+      "ref": "mgmt.admit_count",
+      "target_key": "quanLyNguoiBenh.vaoVienLanThu",
+      "page": 1,
+      "priority": 3,
+      "section": "quanLyNguoiBenh"
+    },
+    {
+      "ref": "mgmt.dept_name",
+      "target_key": "quanLyNguoiBenh.vaoKhoa.khoa",
+      "page": 1,
+      "priority": 3,
+      "section": "quanLyNguoiBenh"
+    },
+    {
+      "ref": "mgmt.dept_hour",
+      "target_key": "quanLyNguoiBenh.vaoKhoa.gio",
+      "page": 1,
+      "priority": 3,
+      "section": "quanLyNguoiBenh"
+    },
+    {
+      "ref": "mgmt.dept_minute",
+      "target_key": "quanLyNguoiBenh.vaoKhoa.phut",
+      "page": 1,
+      "priority": 3,
+      "section": "quanLyNguoiBenh"
+    },
+    {
+      "ref": "mgmt.dept_date",
+      "target_key": "quanLyNguoiBenh.vaoKhoa.ngay",
+      "page": 1,
+      "priority": 3,
+      "section": "quanLyNguoiBenh"
+    },
+    {
+      "ref": "mgmt.dept_days",
+      "target_key": "quanLyNguoiBenh.vaoKhoa.soNgayDT",
+      "page": 1,
+      "priority": 3,
+      "section": "quanLyNguoiBenh"
+    },
+    {
+      "ref": "mgmt.transfer_hospital_type",
+      "target_key": "quanLyNguoiBenh.chuyenVien.loai",
+      "page": 1,
+      "priority": 3,
+      "section": "quanLyNguoiBenh"
+    },
+    {
+      "ref": "mgmt.transfer_hospital_name",
+      "target_key": "quanLyNguoiBenh.chuyenVien.chuyenDen",
+      "page": 1,
+      "priority": 3,
+      "section": "quanLyNguoiBenh"
+    },
+    {
+      "ref": "mgmt.discharge_hour",
+      "target_key": "quanLyNguoiBenh.raVien.gio",
+      "page": 1,
+      "priority": 3,
+      "section": "quanLyNguoiBenh"
+    },
+    {
+      "ref": "mgmt.discharge_minute",
+      "target_key": "quanLyNguoiBenh.raVien.phut",
+      "page": 1,
+      "priority": 3,
+      "section": "quanLyNguoiBenh"
+    },
+    {
+      "ref": "mgmt.discharge_date",
+      "target_key": "quanLyNguoiBenh.raVien.ngay",
+      "page": 1,
+      "priority": 3,
+      "section": "quanLyNguoiBenh"
+    },
+    {
+      "ref": "mgmt.discharge_type",
+      "target_key": "quanLyNguoiBenh.raVien.hinhThuc",
+      "page": 1,
+      "priority": 3,
+      "section": "quanLyNguoiBenh"
+    },
+    {
+      "ref": "mgmt.total_days",
+      "target_key": "quanLyNguoiBenh.tongSoNgayDieuTri",
+      "page": 1,
+      "priority": 3,
+      "section": "quanLyNguoiBenh"
+    }
+  ]
+}

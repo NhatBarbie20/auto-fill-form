@@ -1,0 +1,28 @@
+{
+  "$schema": "MediAIExamples/v2",
+  "group": "outpatient_standard",
+  "examples": [
+    {
+      "title": "Hội thoại khám Ngoại trú",
+      "input": "Chị Phạm Thu Trang, nữ 40 tuổi, đến khám ngoại trú lúc 9h15 ngày 10/10/2026 vì chóng mặt, đau đầu 3 ngày. Mạch 78, HA 145/90, cân nặng 54kg. Khám thần kinh chưa phát hiện dấu thần kinh khu trú, chẩn đoán ban đầu Rối loạn tiền đình / Tăng huyết áp, kê Betaserc 16mg và hẹn tái khám.",
+      "output": {
+        "updates": [
+          { "page": 1, "section": "hanhChinh", "field_id": "hanhChinh.hoVaTen", "type": "text", "value": "PHẠM THU TRANG" },
+          { "page": 1, "section": "hanhChinh", "field_id": "hanhChinh.tuoi", "type": "number", "value": "40" },
+          { "page": 1, "section": "hanhChinh", "field_id": "hanhChinh.gioi", "type": "enum", "value": 2 },
+          { "page": 1, "section": "hanhChinh", "field_id": "hanhChinh.denKhamLuc.gio", "type": "text", "value": "09" },
+          { "page": 1, "section": "hanhChinh", "field_id": "hanhChinh.denKhamLuc.phut", "type": "text", "value": "15" },
+          { "page": 1, "section": "hanhChinh", "field_id": "hanhChinh.denKhamLuc.ngay", "type": "date", "value": "10/10/2026" },
+          { "page": 1, "section": "benhAn", "field_id": "benhAn.lyDoVaoVien", "type": "text", "value": "Chóng mặt, đau đầu" },
+          { "page": 1, "section": "sinhHieu", "field_id": "benhAn.khamBenh.sinhHieu.mach", "type": "text", "value": "78" },
+          { "page": 1, "section": "sinhHieu", "field_id": "benhAn.khamBenh.sinhHieu.huyetAp", "type": "text", "value": "145/90" },
+          { "page": 1, "section": "sinhHieu", "field_id": "benhAn.khamBenh.sinhHieu.canNang", "type": "text", "value": "54" },
+          { "page": 1, "section": "benhAn", "field_id": "benhAn.khamBenh.cacBoPhan", "type": "text", "value": "Chưa phát hiện dấu thần kinh khu trú." },
+          { "page": 1, "section": "benhAn", "field_id": "benhAn.khamBenh.chanDoanBanDau", "type": "text", "value": "Rối loạn tiền đình / Tăng huyết áp" },
+          { "page": 1, "section": "benhAn", "field_id": "benhAn.khamBenh.daXuLy", "type": "text", "value": "Kê đơn Betaserc 16mg và hẹn tái khám" }
+        ],
+        "message": "Đã điền hành chính ngoại trú, giờ khám, sinh hiệu, chẩn đoán ban đầu và xử trí."
+      }
+    }
+  ]
+}

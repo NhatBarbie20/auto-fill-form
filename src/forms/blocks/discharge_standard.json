@@ -1,0 +1,112 @@
+{
+  "$schema": "MediAIFormBlock/v2",
+  "block_id": "discharge_standard",
+  "title_vi": "IV. Tình trạng ra viện",
+  "fields": [
+    {
+      "ref": "discharge.outcome",
+      "target_key": "tinhTrangRaVien.ketQuaDieuTri",
+      "page": 1,
+      "priority": 2,
+      "section": "tinhTrangRaVien"
+    },
+    {
+      "ref": "discharge.pathology",
+      "target_key": "tinhTrangRaVien.giaiPhauBenh",
+      "page": 1,
+      "priority": 3,
+      "section": "tinhTrangRaVien"
+    },
+    {
+      "ref": "discharge.death_hour",
+      "target_key": "tinhTrangRaVien.tuVong.gio",
+      "page": 1,
+      "priority": 3,
+      "section": "tinhTrangRaVien"
+    },
+    {
+      "ref": "discharge.death_minute",
+      "target_key": "tinhTrangRaVien.tuVong.phut",
+      "page": 1,
+      "priority": 3,
+      "section": "tinhTrangRaVien"
+    },
+    {
+      "ref": "discharge.death_date",
+      "target_key": "tinhTrangRaVien.tuVong.ngay",
+      "page": 1,
+      "priority": 3,
+      "section": "tinhTrangRaVien"
+    },
+    {
+      "ref": "discharge.death_cause",
+      "target_key": "tinhTrangRaVien.tuVong.nguyenNhanChinh",
+      "page": 1,
+      "priority": 3,
+      "section": "tinhTrangRaVien"
+    },
+    {
+      "ref": "discharge.death_cause_icd",
+      "target_key": "tinhTrangRaVien.tuVong.maNguyenNhanChinh",
+      "page": 1,
+      "priority": 3,
+      "section": "tinhTrangRaVien"
+    },
+    {
+      "ref": "discharge.autopsy",
+      "target_key": "tinhTrangRaVien.tuVong.khamNghiemTuThi",
+      "page": 1,
+      "priority": 3,
+      "section": "tinhTrangRaVien"
+    },
+    {
+      "ref": "discharge.autopsy_diag",
+      "target_key": "tinhTrangRaVien.tuVong.chanDoanGiaiPhauTuThi",
+      "page": 1,
+      "priority": 3,
+      "section": "tinhTrangRaVien"
+    },
+    {
+      "ref": "discharge.autopsy_icd",
+      "target_key": "tinhTrangRaVien.tuVong.maGiaiPhauTuThi",
+      "page": 1,
+      "priority": 3,
+      "section": "tinhTrangRaVien"
+    },
+    {
+      "ref": "discharge.director_name",
+      "target_key": "tinhTrangRaVien.giamDocBenhVien",
+      "page": 1,
+      "priority": 3,
+      "section": "tinhTrangRaVien"
+    },
+    {
+      "ref": "discharge.dept_head_name",
+      "target_key": "tinhTrangRaVien.truongKhoa",
+      "page": 1,
+      "priority": 3,
+      "section": "tinhTrangRaVien"
+    },
+    {
+      "ref": "discharge.sign_day",
+      "target_key": "tinhTrangRaVien.ngayKy",
+      "page": 1,
+      "priority": 3,
+      "section": "tinhTrangRaVien"
+    },
+    {
+      "ref": "discharge.sign_month",
+      "target_key": "tinhTrangRaVien.thangKy",
+      "page": 1,
+      "priority": 3,
+      "section": "tinhTrangRaVien"
+    },
+    {
+      "ref": "discharge.sign_year",
+      "target_key": "tinhTrangRaVien.namKy",
+      "page": 1,
+      "priority": 3,
+      "section": "tinhTrangRaVien"
+    }
+  ]
+}

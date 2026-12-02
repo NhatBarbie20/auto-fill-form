@@ -1099,15 +1099,28 @@ class PainRecordLLMService:
         """Detailed log output (kept for backward compatibility)."""
         pass
 
-    async def extract_and_chat(self, user_message: str, current_form_data: Optional[Dict[str, Any]] = None, custom_provider: Optional[str] = None, custom_key: Optional[str] = None, reason: str = "Bóc tách lâm sàng") -> Dict[str, Any]:
+    async def extract_and_chat(
+        self,
+        user_message: str,
+        current_form_data: Optional[Dict[str, Any]] = None,
+        custom_provider: Optional[str] = None,
+        custom_key: Optional[str] = None,
+        reason: str = "Bóc tách lâm sàng",
+        form_id: str = "30_benh_an_dau",
+    ) -> Dict[str, Any]:
         """
-        Bóc tách lâm sàng với cơ chế Multi-tier Fallback tự động:
-        1. Thử Provider ưu tiên (Google Gemini 2.5 / Thinklabs / Groq / OpenAI)
-        2. Nếu Provider chính lỗi/timeout -> Tự động thử Provider tiếp theo
-        3. Nếu tất cả API trực tuyến lỗi -> Chạy Rule-based Clinical NLP Offline
-        Đảm bảo LUÔN LUÔN trả về dữ liệu form và không bao giờ nuốt lỗi âm thầm.
+        Bóc tách lâm sàng đa biểu mẫu với cơ chế Multi-tier Fallback tự động:
+        1. Build 1 System Prompt duy nhất cho `form_id` thông qua PromptBuilder
+        2. Thử lần lượt các Online LLM Providers theo chuỗi ưu tiên
+        3. Hậu kiểm output theo danh mục trường hợp lệ của form
+        4. Nếu tất cả API trực tuyến lỗi -> Chạy Rule-based Clinical NLP Offline theo form_id
         """
         import time
+        from src.services.form_registry_service import form_registry_service
+        from src.services.prompt_builder import prompt_builder
+
+        canonical_form_id = form_registry_service.resolve_form_id(form_id, fallback="30_benh_an_dau")
+        system_prompt = prompt_builder.build_system_prompt(canonical_form_id)
         start_t = time.time()
 
         # Xác định danh sách các provider có thể thử theo thứ tự ưu tiên
@@ -1157,6 +1170,12 @@ class PainRecordLLMService:
         from datetime import datetime
         today_str = datetime.now().strftime("%d/%m/%Y")
 
+        form_extra_note = (
+            "- Trang 5 VAS: PHẢI dùng vas_current / vas_max / vas_min (KHÔNG dùng vas_now hay tên khác).\n"
+            if canonical_form_id == "30_benh_an_dau"
+            else "- Sử dụng chính xác field_id dạng đường dẫn (VD: hanhChinh.hoVaTen, benhAn.lyDoVaoVien...) đã khai báo trong DANH MỤC TRƯỜNG CHUẨN.\n"
+        )
+
         prompt_content = f"""NGÀY HÔM NAY: {today_str}
 
 ĐOẠN VĂN BẢN / HỘI THOẠI LÂM SÀNG CẦN PHÂN TÍCH:
@@ -1167,11 +1186,10 @@ class PainRecordLLMService:
 YÊU CẦU:
 - Phân tích toàn bộ đoạn văn bản/hội thoại trên.
 - Trước tiên xếp các sự kiện theo trình tự thời gian và phân loại QUÁ KHỨ / HIỆN TẠI / KẾ HOẠCH như hướng dẫn trong system prompt, rồi mới điền.
-- Làm theo THỨ TỰ ƯU TIÊN TRÍCH XUẤT trong system prompt: rà soát kỹ các trường ƯU TIÊN 1 trước, rồi đến ƯU TIÊN 2, cuối cùng mới đến các trang còn lại.
-- Điền được càng nhiều trường càng tốt, kể cả thông tin suy ra có căn cứ từ lời kể; riêng các con số điểm (VAS, P6, DN4, Beck) chỉ điền khi được nêu rõ.
+- Làm theo THỨ TỰ ƯU TIÊN TRÍCH XUẤT trong system prompt: rà soát kỹ các trường ƯU TIÊN 1 trước, rồi đến ƯU TIÊN 2, cuối cùng mới đến các mục còn lại.
+- Điền được càng nhiều trường càng tốt, kể cả thông tin suy ra có căn cứ từ lời kể; riêng các con số đo/thang điểm chỉ điền khi được nêu rõ.
 - Chỉ dùng field_id có trong DANH MỤC CHUẨN đã được cung cấp trong system prompt.
-- Trang 5 VAS: PHẢI dùng vas_current / vas_max / vas_min (KHÔNG dùng vas_now hay tên khác).
-- Checkbox: "checked" phải là boolean true hoặc false (KHÔNG phải string).
+{form_extra_note}- Checkbox: "checked" phải là boolean true hoặc false (KHÔNG phải string).
 - Chỉ điền dựa trên thông tin thực tế trong văn bản; trường ƯU TIÊN 3 chỉ điền khi được nói rõ ràng.
 - QUY TẮC BẮT BUỘC: Cấu trúc JSON PHẢI đặt mảng "updates" ĐỨNG ĐẦU TIÊN, sau đó mới đến "message" ngắn gọn:
 {{
@@ -1186,27 +1204,29 @@ YÊU CẦU:
             prov_start = time.time()
             try:
                 if prov_name == "openrouter_gemini_2.5":
-                    result = await self._call_openrouter(prov_key, "google/gemini-2.5-flash", prompt_content)
+                    result = await self._call_openrouter(prov_key, "google/gemini-2.5-flash", prompt_content, system_prompt=system_prompt)
                 elif prov_name == "openrouter_deepseek":
-                    result = await self._call_openrouter(prov_key, "deepseek/deepseek-chat", prompt_content)
+                    result = await self._call_openrouter(prov_key, "deepseek/deepseek-chat", prompt_content, system_prompt=system_prompt)
                 elif prov_name == "openrouter_gemini_3.8":
-                    result = await self._call_openrouter(prov_key, "google/gemini-3.8-flash", prompt_content)
+                    result = await self._call_openrouter(prov_key, "google/gemini-3.8-flash", prompt_content, system_prompt=system_prompt)
                 elif prov_name.startswith("openrouter:") or prov_name == "openrouter":
                     # Hỗ trợ custom model nếu truyền dạng openrouter:<model_id>
                     custom_model = prov_name.split("openrouter:", 1)[1] if "openrouter:" in prov_name else "google/gemini-2.5-flash"
-                    result = await self._call_openrouter(prov_key, custom_model, prompt_content)
+                    result = await self._call_openrouter(prov_key, custom_model, prompt_content, system_prompt=system_prompt)
                 elif prov_name == "google":
-                    result = await self._call_gemini(prov_key, prompt_content)
+                    result = await self._call_gemini(prov_key, prompt_content, system_prompt=system_prompt)
                 elif prov_name == "thinklabs":
-                    result = await self._call_thinklabs(prov_key, prompt_content)
+                    result = await self._call_thinklabs(prov_key, prompt_content, system_prompt=system_prompt)
                 elif prov_name == "groq":
-                    result = await self._call_groq(prov_key, prompt_content)
+                    result = await self._call_groq(prov_key, prompt_content, system_prompt=system_prompt)
                 elif prov_name == "openai":
-                    result = await self._call_openai(prov_key, prompt_content)
+                    result = await self._call_openai(prov_key, prompt_content, system_prompt=system_prompt)
                 else:
                     continue
 
-                updates = result.get("updates", [])
+                updates = prompt_builder.validate_and_normalize_updates(canonical_form_id, result.get("updates", []))
+                result["updates"] = updates
+                result["form_id"] = canonical_form_id
                 elapsed = time.time() - prov_start
                 prov_display = result.get("provider", prov_name)
                 
@@ -1214,7 +1234,7 @@ YÊU CẦU:
                     provider_display=prov_display,
                     updates=updates,
                     elapsed_s=elapsed,
-                    reason=reason,
+                    reason=f"{reason} [{canonical_form_id}]",
                     warning_msg=None
                 )
                 return result
@@ -1225,8 +1245,10 @@ YÊU CẦU:
 
         # 2. Toàn bộ Online LLM thất bại hoặc không có Key -> Chạy Offline Rule-based NLP
         fallback_start = time.time()
-        result = self._rule_based_fallback_extract(user_message)
-        updates = result.get("updates", [])
+        result = self._rule_based_fallback_extract(user_message, form_id=canonical_form_id)
+        updates = prompt_builder.validate_and_normalize_updates(canonical_form_id, result.get("updates", []))
+        result["updates"] = updates
+        result["form_id"] = canonical_form_id
         elapsed = time.time() - fallback_start
         
         warn = f"LLM online không phản hồi [{last_error}] -> Đã tự động chuyển sang Fallback NLP" if last_error else None
@@ -1234,13 +1256,15 @@ YÊU CẦU:
             provider_display="Rule-based Clinical NLP (Offline)",
             updates=updates,
             elapsed_s=elapsed,
-            reason=reason,
+            reason=f"{reason} [{canonical_form_id}]",
             warning_msg=warn
         )
         return result
 
-    def _rule_based_fallback_extract(self, text: str) -> Dict[str, Any]:
+    def _rule_based_fallback_extract(self, text: str, form_id: str = "30_benh_an_dau") -> Dict[str, Any]:
         """Rule-based clinical extraction when external LLM is offline or no API key is set."""
+        if form_id != "30_benh_an_dau":
+            return self._rule_based_fallback_moh(text, form_id)
         lower = text.lower()
         updates: List[Dict[str, Any]] = []
 
@@ -1548,15 +1572,102 @@ YÊU CẦU:
             "provider": "Rule-based Clinical NLP (Offline Mode)"
         }
 
-    async def _call_gemini(self, api_key: str, prompt_content: str) -> Dict[str, Any]:
+    def _rule_based_fallback_moh(self, text: str, form_id: str) -> Dict[str, Any]:
+        """Offline Clinical NLP fallback cho 29 mẫu Bộ Y tế & biểu mẫu mở rộng."""
+        from src.services.prompt_builder import prompt_builder
+        allowed = prompt_builder.get_allowed_fields(form_id)
+        lower = text.lower()
+        updates: List[Dict[str, Any]] = []
+
+        def _add(fid: str, val: Any, is_chk: bool = False) -> None:
+            if fid not in allowed:
+                return
+            meta = allowed[fid]
+            item: Dict[str, Any] = {
+                "page": meta.get("page", 1),
+                "section": meta.get("section", ""),
+                "field_id": fid,
+                "type": meta.get("type", "text"),
+            }
+            if is_chk or item["type"] == "checkbox":
+                item["checked"] = bool(val)
+            else:
+                item["value"] = val
+            updates.append(item)
+
+        name_match = re.search(r"(?:bệnh nhân|tên là|họ tên|họ và tên|chào bác|chào anh|chào chị|ông|bà|bé)[:\s]+([A-ZÀ-Ỵa-zà-ỹ\s]{2,35}?)(?:,|\.|\s+\d|\s+tuổi|\n|$)", text, re.IGNORECASE)
+        if name_match:
+            p_name = name_match.group(1).strip()
+            if len(p_name) > 2 and not any(w in p_name.lower() for w in ["khám", "bác sĩ", "bị đau", "triệu chứng"]):
+                _add("hanhChinh.hoVaTen", p_name.upper())
+
+        age_match = re.search(r"(\d{1,3})\s*(?:tuổi|t\b)", lower)
+        if age_match:
+            try:
+                av = int(age_match.group(1))
+                if 1 <= av <= 120:
+                    _add("hanhChinh.tuoi", str(av))
+            except ValueError:
+                pass
+
+        if "nam" in lower and "nữ" not in lower:
+            _add("hanhChinh.gioi", 1)
+        elif "nữ" in lower:
+            _add("hanhChinh.gioi", 2)
+
+        bp_match = re.search(r"(?:huyết áp|ha)[:\s]*(\d{2,3}\s*/\s*\d{2,3})", lower)
+        if bp_match:
+            _add("benhAn.khamBenh.sinhHieu.huyetAp", bp_match.group(1).replace(" ", ""))
+        hr_match = re.search(r"(?:mạch|nhịp tim)[:\s]*(\d{2,3})", lower)
+        if hr_match:
+            _add("benhAn.khamBenh.sinhHieu.mach", hr_match.group(1))
+        temp_match = re.search(r"(?:nhiệt độ|sốt)[:\s]*(\d{2}(?:[.,]\d)?)", lower)
+        if temp_match:
+            _add("benhAn.khamBenh.sinhHieu.nhietDo", temp_match.group(1).replace(",", "."))
+        rr_match = re.search(r"(?:nhịp thở)[:\s]*(\d{1,2})", lower)
+        if rr_match:
+            _add("benhAn.khamBenh.sinhHieu.nhipTho", rr_match.group(1))
+        wt_match = re.search(r"(?:cân nặng|nặng)[:\s]*(\d{1,3}(?:[.,]\d)?)\s*kg", lower)
+        if wt_match:
+            _add("benhAn.khamBenh.sinhHieu.canNang", wt_match.group(1).replace(",", "."))
+
+        reason_match = re.search(r"(?:lý do vào viện|vì|đến khám vì|than phiền)[:\s]*([^\.\n;]+)", text, re.IGNORECASE)
+        if reason_match:
+            _add("benhAn.lyDoVaoVien", reason_match.group(1).strip().capitalize())
+
+        diag_match = re.search(r"(?:chẩn đoán|kết luận|hướng tới)[:\s]*([^\.\n;]+)", text, re.IGNORECASE)
+        if diag_match:
+            d_txt = diag_match.group(1).strip().capitalize()
+            _add("benhAn.chanDoanKhoa.benhChinh", d_txt)
+            _add("benhAn.khamBenh.chanDoanBanDau", d_txt)
+
+        plan_match = re.search(r"(?:hướng điều trị|kế hoạch|chỉ định|xử trí)[:\s]*([^\.\n;]+)", text, re.IGNORECASE)
+        if plan_match:
+            p_txt = plan_match.group(1).strip().capitalize()
+            _add("benhAn.huongDieuTri", p_txt)
+            _add("benhAn.khamBenh.daXuLy", p_txt)
+
+        if "dị ứng" in lower:
+            has_no_allergy = any(p in lower for p in ["không dị ứng", "chưa ghi nhận dị ứng"])
+            _add("benhAn.hoiBenh.dacDiemLienQuan.diUng.checked", not has_no_allergy, is_chk=True)
+
+        return {
+            "success": True,
+            "message": f"AI (Quy tắc Lâm sàng Offline) đã điền {len(updates)} trường cho biểu mẫu {form_id}.",
+            "updates": updates,
+            "provider": "Rule-based Clinical NLP (Offline Mode)"
+        }
+
+    async def _call_gemini(self, api_key: str, prompt_content: str, system_prompt: Optional[str] = None) -> Dict[str, Any]:
         """Call Google Gemini REST API (Gemini 2.5 Flash / 1.5 Flash)."""
+        sys_prompt = system_prompt or SYSTEM_PROMPT
         url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
         headers = {"Content-Type": "application/json"}
         payload = {
             "contents": [
                 {
                     "parts": [
-                        {"text": SYSTEM_PROMPT + "\n\n" + prompt_content}
+                        {"text": sys_prompt + "\n\n" + prompt_content}
                     ]
                 }
             ],
@@ -1578,8 +1689,9 @@ YÊU CẦU:
             parsed["provider"] = "Google Gemini (gemini-2.5-flash)"
             return parsed
 
-    async def _call_groq(self, api_key: str, prompt_content: str) -> Dict[str, Any]:
+    async def _call_groq(self, api_key: str, prompt_content: str, system_prompt: Optional[str] = None) -> Dict[str, Any]:
         """Call Groq API with model: qwen/qwen3.6-27b."""
+        sys_prompt = system_prompt or SYSTEM_PROMPT
         url = "https://api.groq.com/openai/v1/chat/completions"
         headers = {
             "Authorization": f"Bearer {api_key}",
@@ -1588,7 +1700,7 @@ YÊU CẦU:
         payload = {
             "model": "qwen/qwen3.6-27b",
             "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "system", "content": sys_prompt},
                 {"role": "user", "content": prompt_content}
             ],
             "temperature": 0.1,
@@ -1607,8 +1719,9 @@ YÊU CẦU:
             parsed["provider"] = "Groq (qwen3.6-27b)"
             return parsed
 
-    async def _call_openai(self, api_key: str, prompt_content: str) -> Dict[str, Any]:
+    async def _call_openai(self, api_key: str, prompt_content: str, system_prompt: Optional[str] = None) -> Dict[str, Any]:
         """Call OpenAI API (gpt-4o-mini)."""
+        sys_prompt = system_prompt or SYSTEM_PROMPT
         url = "https://api.openai.com/v1/chat/completions"
         headers = {
             "Authorization": f"Bearer {api_key}",
@@ -1617,7 +1730,7 @@ YÊU CẦU:
         payload = {
             "model": "gpt-4o-mini",
             "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "system", "content": sys_prompt},
                 {"role": "user", "content": prompt_content}
             ],
             "temperature": 0.1,
@@ -1636,8 +1749,9 @@ YÊU CẦU:
             parsed["provider"] = "OpenAI (gpt-4o-mini)"
             return parsed
 
-    async def _call_thinklabs(self, api_key: str, prompt_content: str) -> Dict[str, Any]:
+    async def _call_thinklabs(self, api_key: str, prompt_content: str, system_prompt: Optional[str] = None) -> Dict[str, Any]:
         """Call Thinklabs Gateway LLM (gemma-4-26b-a4b-it-4bit-MLX-VLM)."""
+        sys_prompt = system_prompt or SYSTEM_PROMPT
         base_url = os.getenv("THINKLABS_API_BASE_URL", "https://llm-gateway-ih2.thinklabs.com.vn/v1").rstrip("/")
         model_name = os.getenv("THINKLABS_MODEL_NAME", "gemma-4-26b-a4b-it-4bit-MLX-VLM")
         url = f"{base_url}/chat/completions"
@@ -1645,7 +1759,7 @@ YÊU CẦU:
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json"
         }
-        full_prompt = f"{SYSTEM_PROMPT}\n\n{prompt_content}"
+        full_prompt = f"{sys_prompt}\n\n{prompt_content}"
         payload = {
             "model": model_name,
             "messages": [
@@ -1667,8 +1781,9 @@ YÊU CẦU:
             parsed["provider"] = f"Thinklabs Gemma ({model_name})"
             return parsed
 
-    async def _call_openrouter(self, api_key: str, model_name: str, prompt_content: str) -> Dict[str, Any]:
+    async def _call_openrouter(self, api_key: str, model_name: str, prompt_content: str, system_prompt: Optional[str] = None) -> Dict[str, Any]:
         """Call OpenRouter API (Gemini 2.5 Flash, DeepSeek Chat, Gemini 3.8 Flash, v.v.)."""
+        sys_prompt = system_prompt or SYSTEM_PROMPT
         url = "https://openrouter.ai/api/v1/chat/completions"
         headers = {
             "Authorization": f"Bearer {api_key}",
@@ -1679,7 +1794,7 @@ YÊU CẦU:
         payload = {
             "model": model_name,
             "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "system", "content": sys_prompt},
                 {"role": "user", "content": prompt_content}
             ],
             "temperature": 0.1,

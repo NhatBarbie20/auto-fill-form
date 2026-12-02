@@ -1,0 +1,112 @@
+{
+  "$schema": "MediAIFormBlock/v2",
+  "block_id": "exam_yhct",
+  "title_vi": "Khám Tứ chẩn & Biện chứng YHCT",
+  "fields": [
+    {
+      "ref": "yhct.vong_chan",
+      "target_key": "benhAn.yhct.vongChan",
+      "page": 2,
+      "priority": 2,
+      "section": "yhct"
+    },
+    {
+      "ref": "yhct.van_chan",
+      "target_key": "benhAn.yhct.vanChan",
+      "page": 2,
+      "priority": 2,
+      "section": "yhct"
+    },
+    {
+      "ref": "yhct.van_chan_hoi",
+      "target_key": "benhAn.yhct.vanChanHoi",
+      "page": 2,
+      "priority": 2,
+      "section": "yhct"
+    },
+    {
+      "ref": "yhct.thiet_chan",
+      "target_key": "benhAn.yhct.thietChan",
+      "page": 2,
+      "priority": 2,
+      "section": "yhct"
+    },
+    {
+      "ref": "yhct.tom_tat_tu_chan",
+      "target_key": "benhAn.yhct.tomTatTuChan",
+      "page": 2,
+      "priority": 2,
+      "section": "yhct"
+    },
+    {
+      "ref": "yhct.bien_chung",
+      "target_key": "benhAn.yhct.bienChungLuanTri",
+      "page": 2,
+      "priority": 2,
+      "section": "yhct"
+    },
+    {
+      "ref": "yhct.bat_cuong",
+      "target_key": "benhAn.yhct.chanDoanYHCT.batCuong",
+      "page": 2,
+      "priority": 2,
+      "section": "yhct"
+    },
+    {
+      "ref": "yhct.benh_danh",
+      "target_key": "benhAn.yhct.chanDoanYHCT.benhDanh",
+      "page": 2,
+      "priority": 1,
+      "section": "yhct"
+    },
+    {
+      "ref": "yhct.tang_phu",
+      "target_key": "benhAn.yhct.chanDoanYHCT.tangPhu",
+      "page": 2,
+      "priority": 2,
+      "section": "yhct"
+    },
+    {
+      "ref": "yhct.kinh_mach",
+      "target_key": "benhAn.yhct.chanDoanYHCT.kinhMach",
+      "page": 2,
+      "priority": 2,
+      "section": "yhct"
+    },
+    {
+      "ref": "yhct.dinh_vi_benh",
+      "target_key": "benhAn.yhct.chanDoanYHCT.dinhViBenh",
+      "page": 2,
+      "priority": 2,
+      "section": "yhct"
+    },
+    {
+      "ref": "yhct.nguyen_nhan",
+      "target_key": "benhAn.yhct.chanDoanYHCT.nguyenNhan",
+      "page": 2,
+      "priority": 2,
+      "section": "yhct"
+    },
+    {
+      "ref": "yhct.phap_dieu_tri",
+      "target_key": "benhAn.yhct.dieuTriYHCT.phapDieuTri",
+      "page": 2,
+      "priority": 1,
+      "section": "yhct"
+    },
+    {
+      "ref": "yhct.phuong_duoc",
+      "target_key": "benhAn.yhct.dieuTriYHCT.phuongDuoc",
+      "page": 2,
+      "priority": 1,
+      "section": "yhct"
+    },
+    {
+      "ref": "yhct.khong_dung_thuoc",
+      "target_key": "benhAn.yhct.dieuTriYHCT.khongDungThuoc",
+      "page": 2,
+      "priority": 2,
+      "section": "yhct"
+    }
+  ]
+}

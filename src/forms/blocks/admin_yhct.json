@@ -1,0 +1,175 @@
+{
+  "$schema": "MediAIFormBlock/v2",
+  "block_id": "admin_yhct",
+  "title_vi": "I. Hành chính (YHCT)",
+  "fields": [
+    {
+      "ref": "patient.full_name",
+      "target_key": "hanhChinh.hoVaTen",
+      "page": 1,
+      "priority": 1,
+      "section": "hanhChinh"
+    },
+    {
+      "ref": "patient.dob",
+      "target_key": "hanhChinh.sinhNgay",
+      "page": 1,
+      "priority": 1,
+      "section": "hanhChinh"
+    },
+    {
+      "ref": "patient.age",
+      "target_key": "hanhChinh.tuoi",
+      "page": 1,
+      "priority": 1,
+      "section": "hanhChinh"
+    },
+    {
+      "ref": "patient.gender_code",
+      "target_key": "hanhChinh.gioi",
+      "page": 1,
+      "priority": 1,
+      "section": "hanhChinh"
+    },
+    {
+      "ref": "patient.ethnic",
+      "target_key": "hanhChinh.danToc",
+      "page": 1,
+      "priority": 3,
+      "section": "hanhChinh"
+    },
+    {
+      "ref": "patient.ethnic_code",
+      "target_key": "hanhChinh.maDanToc",
+      "page": 1,
+      "priority": 3,
+      "section": "hanhChinh"
+    },
+    {
+      "ref": "patient.foreign_country",
+      "target_key": "hanhChinh.ngoaiKieu",
+      "page": 1,
+      "priority": 3,
+      "section": "hanhChinh"
+    },
+    {
+      "ref": "patient.foreign_code",
+      "target_key": "hanhChinh.maNgoaiKieu",
+      "page": 1,
+      "priority": 3,
+      "section": "hanhChinh"
+    },
+    {
+      "ref": "patient.addr_so_nha",
+      "target_key": "hanhChinh.diaChi.soNha",
+      "page": 1,
+      "priority": 2,
+      "section": "hanhChinh"
+    },
+    {
+      "ref": "patient.addr_thon_pho",
+      "target_key": "hanhChinh.diaChi.thonPho",
+      "page": 1,
+      "priority": 2,
+      "section": "hanhChinh"
+    },
+    {
+      "ref": "patient.addr_xa_phuong",
+      "target_key": "hanhChinh.diaChi.xaPhuong",
+      "page": 1,
+      "priority": 2,
+      "section": "hanhChinh"
+    },
+    {
+      "ref": "patient.addr_huyen_quan",
+      "target_key": "hanhChinh.diaChi.huyenQuan",
+      "page": 1,
+      "priority": 2,
+      "section": "hanhChinh"
+    },
+    {
+      "ref": "patient.addr_ma_huyen",
+      "target_key": "hanhChinh.diaChi.maHuyenQuan",
+      "page": 1,
+      "priority": 3,
+      "section": "hanhChinh"
+    },
+    {
+      "ref": "patient.addr_tinh_tp",
+      "target_key": "hanhChinh.diaChi.tinhThanhPho",
+      "page": 1,
+      "priority": 2,
+      "section": "hanhChinh"
+    },
+    {
+      "ref": "patient.addr_ma_tinh",
+      "target_key": "hanhChinh.diaChi.maTinhThanhPho",
+      "page": 1,
+      "priority": 3,
+      "section": "hanhChinh"
+    },
+    {
+      "ref": "patient.doi_tuong",
+      "target_key": "hanhChinh.doiTuong",
+      "page": 1,
+      "priority": 2,
+      "section": "hanhChinh"
+    },
+    {
+      "ref": "patient.bhyt_expiry",
+      "target_key": "hanhChinh.bhytGiaTriDen",
+      "page": 1,
+      "priority": 3,
+      "section": "hanhChinh"
+    },
+    {
+      "ref": "patient.bhyt_number",
+      "target_key": "hanhChinh.soTheBhyt",
+      "page": 1,
+      "priority": 3,
+      "section": "hanhChinh"
+    },
+    {
+      "ref": "patient.relative_info",
+      "target_key": "hanhChinh.nguoiNha",
+      "page": 1,
+      "priority": 2,
+      "section": "hanhChinh"
+    },
+    {
+      "ref": "patient.relative_phone",
+      "target_key": "hanhChinh.dienThoaiNguoiNha",
+      "page": 1,
+      "priority": 2,
+      "section": "hanhChinh"
+    },
+    {
+      "ref": "patient.occupation",
+      "target_key": "hanhChinh.ngheNghiep",
+      "page": 1,
+      "priority": 2,
+      "section": "hanhChinh"
+    },
+    {
+      "ref": "patient.occupation_code",
+      "target_key": "hanhChinh.maNgheNghiep",
+      "page": 1,
+      "priority": 3,
+      "section": "hanhChinh"
+    },
+    {
+      "ref": "patient.workplace",
+      "target_key": "hanhChinh.noiLamViec",
+      "page": 1,
+      "priority": 2,
+      "section": "hanhChinh"
+    },
+    {
+      "ref": "patient.cccd",
+      "target_key": "hanhChinh.soCCCD",
+      "page": 1,
+      "priority": 2,
+      "section": "hanhChinh"
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "$schema": "MediAIExamples/v2",
+  "group": "pain_record_19p",
+  "examples": [
+    {
+      "title": "Hội thoại khám Bệnh án Đau 19 trang (Quá khứ - Hiện tại - Kế hoạch)",
+      "input": "Bệnh nhân: Tôi đau vai phải từ hồi ngã xe năm 2019. Hồi đó vào viện tỉnh chụp phim bảo rách gân, mổ nội soi khâu gân xong bị nhiễm trùng vết mổ mất một tháng. Mổ xong vẫn đau. Năm ngoái lên bệnh viện E khoa cơ xương khớp, tiêm khớp hai mũi đỡ được độ ba tháng rồi lại đau như cũ. Tập vật lý trị liệu thì chả ăn thua. Giờ tôi chỉ uống Paracetamol lúc đau quá. Dạo này đau âm ỉ cả ngày, giơ tay lên là nhói, đêm nằm nghiêng bên phải không ngủ được, tôi phải nghỉ nghề thợ sơn rồi. Tôi bị tiểu đường năm năm nay, đang uống Metformin. Bác sĩ: Tôi nghĩ nhiều đến đau thần kinh trên vai sau mổ chứ không còn là do gân nữa. Tôi sẽ phong bế thần kinh trên vai bên phải dưới siêu âm, khoảng 70% người bệnh đỡ. Bác đồng ý chứ? Bệnh nhân: Vâng, tôi đồng ý.",
+      "output": {
+        "updates": [
+          { "page": 1, "field_id": "gender", "value": "Nam", "type": "text" },
+          { "page": 1, "field_id": "main_syndrome", "value": "Đau thần kinh trên vai phải sau mổ", "type": "text" },
+          { "page": 1, "field_id": "seen_doctor_before", "value": "Có", "type": "text" },
+          { "page": 1, "field_id": "doctor_name_specialty", "value": "BV tỉnh – ngoại chấn thương (2019); BV E – khoa Cơ xương khớp (2025)", "type": "text" },
+          { "page": 1, "field_id": "job", "value": "Thợ sơn", "type": "text" },
+          { "page": 1, "field_id": "is_working", "value": "Không", "type": "text" },
+          { "page": 1, "field_id": "stop_working_due_to_pain", "value": "Có, nghỉ nghề thợ sơn vì đau vai", "type": "text" },
+          { "page": 1, "section": "hanhChinh", "field_id": "chronic_diseases", "value": "Đái tháo đường (5 năm); đau vai phải mạn tính từ 2019", "type": "text" },
+          { "page": 2, "field_id": "past_surgical_interventions", "value": "Mổ nội soi khâu gân vai phải (2019, BV tỉnh)", "type": "text" },
+          { "page": 2, "field_id": "surgical_complications", "value": "Nhiễm trùng vết mổ khoảng 1 tháng; sau mổ vẫn đau", "type": "text" },
+          { "page": 2, "field_id": "current_treated_diseases", "value": "Đái tháo đường", "type": "text" },
+          { "page": 2, "field_id": "medications_and_dosage", "value": "Metformin (không rõ liều); Paracetamol khi đau nhiều", "type": "text" },
+          { "page": 2, "field_id": "patient_causes", "value": "Ngã xe năm 2019", "type": "text" },
+          { "page": 2, "field_id": "benefited_treatments", "value": "Tiêm khớp vai 2 mũi (2025, BV E): đỡ khoảng 3 tháng rồi đau lại", "type": "text" },
+          { "page": 2, "field_id": "explorations_and_results", "value": "Chụp phim tại BV tỉnh (2019): rách gân vai phải", "type": "text" },
+          { "page": 3, "field_id": "start_date", "value": "Năm 2019, sau ngã xe", "type": "text" },
+          { "page": 3, "field_id": "primary_location", "value": "Vai phải", "type": "text" },
+          { "page": 3, "field_id": "slenderness", "checked": true, "type": "checkbox" },
+          { "page": 3, "field_id": "stabbing", "checked": true, "type": "checkbox" },
+          { "page": 3, "field_id": "continuous_pain", "checked": true, "type": "checkbox" },
+          { "page": 4, "field_id": "sleep", "value": "Đêm không ngủ được khi nằm nghiêng bên phải", "type": "text" },
+          { "page": 4, "field_id": "sleep", "checked": true, "type": "checkbox" },
+          { "page": 4, "field_id": "work", "value": "Phải nghỉ nghề thợ sơn vì đau", "type": "text" },
+          { "page": 4, "field_id": "work", "checked": true, "type": "checkbox" },
+          { "page": 15, "field_id": "clinical_synthesis", "value": "Bệnh nhân nam, thợ sơn, đau vai phải mạn tính từ sau ngã xe 2019, từng mổ nội soi khâu gân và tiêm khớp chỉ đỡ tạm. Hiện đau âm ỉ liên tục, nhói khi giơ tay, mất ngủ. Bác sĩ hướng tới đau thần kinh trên vai sau mổ.", "type": "text" },
+          { "page": 15, "field_id": "treatment_name_1", "value": "Mổ nội soi khâu gân vai phải (BV tỉnh)", "type": "text" },
+          { "page": 15, "field_id": "treatment_date_1", "value": "Năm 2019", "type": "text" },
+          { "page": 15, "field_id": "treatment_effect_1", "value": "Không đỡ, nhiễm trùng vết mổ", "type": "text" },
+          { "page": 16, "field_id": "diagnostic_etiology", "value": "Đau thần kinh trên vai phải sau mổ", "type": "text" },
+          { "page": 17, "field_id": "procedure_type", "value": "Phong bế thần kinh trên vai dưới hướng dẫn siêu âm", "type": "text" },
+          { "page": 18, "field_id": "neuro_troncular", "checked": true, "type": "checkbox" },
+          { "page": 18, "field_id": "treatment_plan", "value": "Phong bế thần kinh trên vai phải dưới hướng dẫn siêu âm", "type": "text" },
+          { "page": 18, "field_id": "patient_acceptance_yes", "checked": true, "type": "checkbox" }
+        ],
+        "message": "Đã điền hành chính, tiền sử, bệnh sử đau, điều trị, chẩn đoán và kế hoạch."
+      }
+    }
+  ]
+}

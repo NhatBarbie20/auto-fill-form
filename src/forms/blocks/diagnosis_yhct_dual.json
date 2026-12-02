@@ -1,0 +1,203 @@
+{
+  "$schema": "MediAIFormBlock/v2",
+  "block_id": "diagnosis_yhct_dual",
+  "title_vi": "III. Chẩn đoán song song (YHHĐ & YHCT)",
+  "fields": [
+    {
+      "ref": "diag.referral_text",
+      "target_key": "chanDoan.noiChuyenDen.ten",
+      "page": 1,
+      "priority": 2,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.referral_icd",
+      "target_key": "chanDoan.noiChuyenDen.ma",
+      "page": 1,
+      "priority": 3,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.kkb_text",
+      "target_key": "chanDoan.kkbCapCuu.ten",
+      "page": 1,
+      "priority": 2,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.kkb_icd",
+      "target_key": "chanDoan.kkbCapCuu.ma",
+      "page": 1,
+      "priority": 3,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.admit_dept_text",
+      "target_key": "chanDoan.khiVaoKhoaDieuTri.ten",
+      "page": 1,
+      "priority": 2,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.admit_dept_icd",
+      "target_key": "chanDoan.khiVaoKhoaDieuTri.ma",
+      "page": 1,
+      "priority": 3,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.has_procedure",
+      "target_key": "chanDoan.thuThuat",
+      "page": 1,
+      "priority": 3,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.has_surgery",
+      "target_key": "chanDoan.phauThuat",
+      "page": 1,
+      "priority": 3,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.discharge_main",
+      "target_key": "chanDoan.raVien.benhChinh",
+      "page": 1,
+      "priority": 2,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.discharge_main_icd",
+      "target_key": "chanDoan.raVien.maBenhChinh",
+      "page": 1,
+      "priority": 3,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.discharge_comorbid",
+      "target_key": "chanDoan.raVien.benhKemTheo",
+      "page": 1,
+      "priority": 2,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.discharge_comorbid_icd",
+      "target_key": "chanDoan.raVien.maBenhKemTheo",
+      "page": 1,
+      "priority": 3,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.has_complication_tai_bien",
+      "target_key": "chanDoan.raVien.taiBien",
+      "page": 1,
+      "priority": 3,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.has_complication_bien_chung",
+      "target_key": "chanDoan.raVien.bienChung",
+      "page": 1,
+      "priority": 3,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.referral_yhct_text",
+      "target_key": "chanDoan.noiChuyenDen.tenYHCT",
+      "page": 1,
+      "priority": 3,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.referral_yhct_icd",
+      "target_key": "chanDoan.noiChuyenDen.maYHCT",
+      "page": 1,
+      "priority": 3,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.kkb_yhct_text",
+      "target_key": "chanDoan.kkbCapCuu.tenYHCT",
+      "page": 1,
+      "priority": 3,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.kkb_yhct_icd",
+      "target_key": "chanDoan.kkbCapCuu.maYHCT",
+      "page": 1,
+      "priority": 3,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.admit_yhct_text",
+      "target_key": "chanDoan.khiVaoKhoaDieuTri.tenYHCT",
+      "page": 1,
+      "priority": 2,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.admit_yhct_icd",
+      "target_key": "chanDoan.khiVaoKhoaDieuTri.maYHCT",
+      "page": 1,
+      "priority": 3,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.admit_comorbid",
+      "target_key": "chanDoan.khiVaoKhoaDieuTri.benhKemTheo",
+      "page": 1,
+      "priority": 3,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.admit_comorbid_icd",
+      "target_key": "chanDoan.khiVaoKhoaDieuTri.maKemTheo",
+      "page": 1,
+      "priority": 3,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.admit_comorbid_yhct",
+      "target_key": "chanDoan.khiVaoKhoaDieuTri.benhKemTheoYHCT",
+      "page": 1,
+      "priority": 3,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.admit_comorbid_yhct_icd",
+      "target_key": "chanDoan.khiVaoKhoaDieuTri.maKemTheoYHCT",
+      "page": 1,
+      "priority": 3,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.discharge_main_yhct",
+      "target_key": "chanDoan.raVien.benhChinhYHCT",
+      "page": 1,
+      "priority": 2,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.discharge_main_yhct_icd",
+      "target_key": "chanDoan.raVien.maBenhChinhYHCT",
+      "page": 1,
+      "priority": 3,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.discharge_comorbid_yhct",
+      "target_key": "chanDoan.raVien.benhKemTheoYHCT",
+      "page": 1,
+      "priority": 3,
+      "section": "chanDoan"
+    },
+    {
+      "ref": "diag.discharge_comorbid_yhct_icd",
+      "target_key": "chanDoan.raVien.maBenhKemTheoYHCT",
+      "page": 1,
+      "priority": 3,
+      "section": "chanDoan"
+    }
+  ]
+}

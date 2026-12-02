@@ -1,0 +1,138 @@
+{
+  "$schema": "MediAIFormTemplate/v2",
+  "form_id": "09_huyet_hoc",
+  "code": "09/BV1",
+  "official_code": "MS: 09/BV-01",
+  "title_vi": "BỆNH ÁN HUYẾT HỌC - TRUYỀN MÁU",
+  "category": "Nội - Nhi - Chuyên khoa Nội",
+  "layout_group": "internal_standard",
+  "render_engine": "moh_standard",
+  "data_shape": "nested",
+  "prompt_profile": {
+    "role_persona": "Trợ lý AI Y tế Chuyên gia phụ trách biểu mẫu BỆNH ÁN HUYẾT HỌC - TRUYỀN MÁU",
+    "policies": [
+      "output_contract",
+      "temporal_axis",
+      "grounding_and_inference",
+      "asr_error_handling"
+    ],
+    "extra_rules": [
+      "Chú ý triệu chứng thiếu máu, xuất huyết, gan - lách - hạch to và tiền sử truyền máu / xét nghiệm huyết học."
+    ],
+    "few_shot_group": "internal_standard"
+  },
+  "blocks": [
+    {
+      "block_id": "header_standard",
+      "page": 1
+    },
+    {
+      "block_id": "admin_adult",
+      "page": 1
+    },
+    {
+      "block_id": "management_inpatient",
+      "page": 1
+    },
+    {
+      "block_id": "diagnosis_internal",
+      "page": 1
+    },
+    {
+      "block_id": "discharge_standard",
+      "page": 1
+    },
+    {
+      "block_id": "history_common",
+      "page": 2
+    },
+    {
+      "block_id": "history_related_table",
+      "page": 2
+    },
+    {
+      "block_id": "vitals_basic",
+      "page": 2
+    },
+    {
+      "block_id": "exam_organs_standard",
+      "page": 2
+    },
+    {
+      "block_id": "summary_inpatient",
+      "page": 3
+    }
+  ],
+  "custom_fields": [],
+  "render_config": {
+    "headerVariant": "standard",
+    "adminVariant": "adult",
+    "managementVariant": "inpatient",
+    "diagnosisVariant": "internal",
+    "dischargeVariant": "standard",
+    "hasRelatedCharacteristicsTable": true,
+    "hasGrowthHistory": false,
+    "hasSurgicalBlock": false,
+    "hasTraditionalMedicine": false,
+    "vitalsFields": [
+      "mach",
+      "nhietDo",
+      "huyetAp",
+      "nhipTho",
+      "canNang"
+    ],
+    "organFields": [
+      {
+        "key": "tuanHoan",
+        "label": "+ Tuần hoàn",
+        "lines": 4
+      },
+      {
+        "key": "hoHap",
+        "label": "+ Hô hấp",
+        "lines": 4
+      },
+      {
+        "key": "tieuHoa",
+        "label": "+ Tiêu hoá",
+        "lines": 4
+      },
+      {
+        "key": "thanTietNieuSinhDuc",
+        "label": "+ Thận - Tiết niệu - Sinh dục",
+        "lines": 4
+      },
+      {
+        "key": "thanKinh",
+        "label": "+ Thần kinh",
+        "lines": 4
+      },
+      {
+        "key": "coXuongKhop",
+        "label": "+ Cơ - Xương - Khớp",
+        "lines": 3
+      },
+      {
+        "key": "taiMuiHong",
+        "label": "+ Tai - Mũi - Họng",
+        "lines": 2
+      },
+      {
+        "key": "rangHamMat",
+        "label": "+ Răng - Hàm - Mặt",
+        "lines": 2
+      },
+      {
+        "key": "mat",
+        "label": "+ Mắt",
+        "lines": 1
+      },
+      {
+        "key": "noiTietDinhDuongKhac",
+        "label": "+ Nội tiết, dinh dưỡng và các bệnh lý khác",
+        "lines": 3
+      }
+    ],
+    "summaryVariant": "internal"
+  }
+}

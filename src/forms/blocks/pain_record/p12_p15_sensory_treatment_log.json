@@ -1,0 +1,430 @@
+{
+  "$schema": "MediAIFormBlock/v2",
+  "block_id": "pain_record/p12_p15_sensory_treatment_log",
+  "title_vi": "Trang 12–15: Sơ đồ cảm giác, Tóm tắt lâm sàng & Bảng điều trị (8 dòng)",
+  "fields": [
+    {
+      "field_id": "p12_physician",
+      "type": "text",
+      "label_vi": "Bác sĩ khám cảm giác",
+      "page": 12,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "p12_date",
+      "type": "date",
+      "label_vi": "Ngày khám cảm giác",
+      "page": 12,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "exam_time_p12",
+      "type": "text",
+      "label_vi": "Giờ khám cảm giác",
+      "page": 12,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "dermatome_desc",
+      "type": "text",
+      "label_vi": "Mô tả sơ đồ Dermatome toàn thân",
+      "page": 12,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "lateral_desc",
+      "type": "text",
+      "label_vi": "Mô tả sơ đồ mặt nghiêng",
+      "page": 13,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "field_id": "focal_desc",
+      "type": "text",
+      "label_vi": "Mô tả sơ đồ cảm giác cục bộ",
+      "page": 14,
+      "priority": 3,
+      "temporal_scope": "present",
+      "allow_inference": false
+    },
+    {
+      "ref": "pain.clinical_synthesis",
+      "target_key": "clinical_synthesis",
+      "page": 15,
+      "priority": 2
+    },
+    {
+      "field_id": "treatment_name_1",
+      "type": "text",
+      "label_vi": "Phương pháp điều trị dòng 1",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_date_1",
+      "type": "text",
+      "label_vi": "Thời điểm điều trị dòng 1",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_duration_1",
+      "type": "text",
+      "label_vi": "Thời gian điều trị dòng 1",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_tolerability_1",
+      "type": "text",
+      "label_vi": "Dung nạp / tác dụng phụ dòng 1",
+      "page": 15,
+      "priority": 3,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_effect_1",
+      "type": "text",
+      "label_vi": "Hiệu quả điều trị dòng 1",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_name_2",
+      "type": "text",
+      "label_vi": "Phương pháp điều trị dòng 2",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_date_2",
+      "type": "text",
+      "label_vi": "Thời điểm điều trị dòng 2",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_duration_2",
+      "type": "text",
+      "label_vi": "Thời gian điều trị dòng 2",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_tolerability_2",
+      "type": "text",
+      "label_vi": "Dung nạp / tác dụng phụ dòng 2",
+      "page": 15,
+      "priority": 3,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_effect_2",
+      "type": "text",
+      "label_vi": "Hiệu quả điều trị dòng 2",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_name_3",
+      "type": "text",
+      "label_vi": "Phương pháp điều trị dòng 3",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_date_3",
+      "type": "text",
+      "label_vi": "Thời điểm điều trị dòng 3",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_duration_3",
+      "type": "text",
+      "label_vi": "Thời gian điều trị dòng 3",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_tolerability_3",
+      "type": "text",
+      "label_vi": "Dung nạp / tác dụng phụ dòng 3",
+      "page": 15,
+      "priority": 3,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_effect_3",
+      "type": "text",
+      "label_vi": "Hiệu quả điều trị dòng 3",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_name_4",
+      "type": "text",
+      "label_vi": "Phương pháp điều trị dòng 4",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_date_4",
+      "type": "text",
+      "label_vi": "Thời điểm điều trị dòng 4",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_duration_4",
+      "type": "text",
+      "label_vi": "Thời gian điều trị dòng 4",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_tolerability_4",
+      "type": "text",
+      "label_vi": "Dung nạp / tác dụng phụ dòng 4",
+      "page": 15,
+      "priority": 3,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_effect_4",
+      "type": "text",
+      "label_vi": "Hiệu quả điều trị dòng 4",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_name_5",
+      "type": "text",
+      "label_vi": "Phương pháp điều trị dòng 5",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_date_5",
+      "type": "text",
+      "label_vi": "Thời điểm điều trị dòng 5",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_duration_5",
+      "type": "text",
+      "label_vi": "Thời gian điều trị dòng 5",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_tolerability_5",
+      "type": "text",
+      "label_vi": "Dung nạp / tác dụng phụ dòng 5",
+      "page": 15,
+      "priority": 3,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_effect_5",
+      "type": "text",
+      "label_vi": "Hiệu quả điều trị dòng 5",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_name_6",
+      "type": "text",
+      "label_vi": "Phương pháp điều trị dòng 6",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_date_6",
+      "type": "text",
+      "label_vi": "Thời điểm điều trị dòng 6",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_duration_6",
+      "type": "text",
+      "label_vi": "Thời gian điều trị dòng 6",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_tolerability_6",
+      "type": "text",
+      "label_vi": "Dung nạp / tác dụng phụ dòng 6",
+      "page": 15,
+      "priority": 3,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_effect_6",
+      "type": "text",
+      "label_vi": "Hiệu quả điều trị dòng 6",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_name_7",
+      "type": "text",
+      "label_vi": "Phương pháp điều trị dòng 7",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_date_7",
+      "type": "text",
+      "label_vi": "Thời điểm điều trị dòng 7",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_duration_7",
+      "type": "text",
+      "label_vi": "Thời gian điều trị dòng 7",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_tolerability_7",
+      "type": "text",
+      "label_vi": "Dung nạp / tác dụng phụ dòng 7",
+      "page": 15,
+      "priority": 3,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_effect_7",
+      "type": "text",
+      "label_vi": "Hiệu quả điều trị dòng 7",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_name_8",
+      "type": "text",
+      "label_vi": "Phương pháp điều trị dòng 8",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_date_8",
+      "type": "text",
+      "label_vi": "Thời điểm điều trị dòng 8",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_duration_8",
+      "type": "text",
+      "label_vi": "Thời gian điều trị dòng 8",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_tolerability_8",
+      "type": "text",
+      "label_vi": "Dung nạp / tác dụng phụ dòng 8",
+      "page": 15,
+      "priority": 3,
+      "temporal_scope": "past",
+      "allow_inference": false
+    },
+    {
+      "field_id": "treatment_effect_8",
+      "type": "text",
+      "label_vi": "Hiệu quả điều trị dòng 8",
+      "page": 15,
+      "priority": 2,
+      "temporal_scope": "past",
+      "allow_inference": false
+    }
+  ],
+  "block_rules": [
+    "Bảng điều trị Trang 15: ghi MỌI phương pháp giảm đau đã thử (thuốc, mổ, VLTL, tiêm, châm cứu) dù có đỡ hay không, theo thứ tự thời gian."
+  ]
+}
