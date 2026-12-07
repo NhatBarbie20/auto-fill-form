@@ -6,6 +6,7 @@ from pathlib import Path
 import json
 from typing import Dict, Any, List, Optional, Union
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field, ConfigDict, field_validator
 
@@ -66,6 +67,15 @@ async def ensure_ksoap_summary(encounter_id: str) -> None:
             if time.time() - _ksoap_last_failure.get(encounter_id, 0) < _KSOAP_RETRY_AFTER_S:
                 return
 
+            from src.services.form_registry_service import form_registry_service
+
+            form_id = form_registry_service.resolve_form_id(enc.get("form_id") or "30_benh_an_dau")
+            form_title = ""
+            try:
+                form_title = form_registry_service.get_template(form_id).get("title_vi", "")
+            except Exception:
+                pass
+
             lines = []
             for t in enc.get("turns_parsed") or []:
                 text = str(t.get("text", "")).strip()
@@ -73,7 +83,12 @@ async def ensure_ksoap_summary(encounter_id: str) -> None:
                     speaker = t.get("role_display") or t.get("speaker_id") or t.get("speaker") or "Người nói"
                     lines.append(f"{speaker}: {text}")
 
-            summary = await llm_service.generate_ksoap_summary("\n".join(lines), form_data)
+            summary = await llm_service.generate_ksoap_summary(
+                "\n".join(lines),
+                form_data,
+                form_id=form_id,
+                form_title=form_title,
+            )
             if not summary:
                 _ksoap_last_failure[encounter_id] = time.time()
                 return
@@ -352,16 +367,23 @@ async def preview_encounter_html(encounter_id: str):
 
 
 @router.get("/{encounter_id}/pdf", summary="Xuất và Tải File PDF của ca khám (Server-Side)")
-async def download_encounter_pdf(encounter_id: str):
-    """Sinh và trả về file PDF chuẩn y khoa cho ca khám từ CSDL (kèm Trang 2 tổng hợp K-SOAP nếu là 30_benh_an_dau)."""
+async def download_encounter_pdf(
+    encounter_id: str,
+    mode: str = Query("form_and_summary", description="form_and_summary | form_only | summary_only"),
+):
+    """Sinh và trả về file PDF chuẩn y khoa cho ca khám từ CSDL (hỗ trợ form + K-SOAP, chỉ form, hoặc chỉ K-SOAP)."""
     enc = get_encounter_by_id(encounter_id)
     if not enc:
         raise HTTPException(status_code=404, detail=f"Không tìm thấy ca khám: {encounter_id}")
 
+    export_mode = (mode or "form_and_summary").strip().lower()
+    if export_mode not in ("form_and_summary", "form_only", "summary_only"):
+        export_mode = "form_and_summary"
+
     form_id = enc.get("form_id") or "30_benh_an_dau"
 
-    # Ca 30_benh_an_dau đã ký số mà chưa có trang K-SOAP -> chờ sinh xong rồi mới xuất
-    if form_id == "30_benh_an_dau" and enc.get("status") == "signed" and not PdfExportService.extract_ksoap(_parse_encounter_form_data(enc)):
+    # Ca đã ký số mà chưa có trang K-SOAP -> sinh nếu cần K-SOAP
+    if export_mode != "form_only" and enc.get("status") == "signed" and not PdfExportService.extract_ksoap(_parse_encounter_form_data(enc)):
         await ensure_ksoap_summary(encounter_id)
         enc = get_encounter_by_id(encounter_id) or enc
 
@@ -375,14 +397,26 @@ async def download_encounter_pdf(encounter_id: str):
         form_data = {}
 
     clean_enc_id = encounter_id.replace(" ", "_").replace("/", "_")
-    filename = f"benh_an_{form_id}_{clean_enc_id}.pdf"
+    prefix = "tom_tat_ksoap" if export_mode == "summary_only" else ("benh_an_va_ksoap" if export_mode == "form_and_summary" else "benh_an")
+    filename = f"{prefix}_{form_id}_{clean_enc_id}.pdf"
 
     try:
         if form_id != "30_benh_an_dau":
             from src.services.moh_form_render_service import moh_form_render_service
-            pdf_path = moh_form_render_service.generate_pdf(form_id=form_id, data=form_data, filename=filename)
+            pdf_path = await run_in_threadpool(
+                moh_form_render_service.generate_pdf,
+                form_id=form_id,
+                data=form_data,
+                filename=filename,
+                export_mode=export_mode,
+            )
         else:
-            pdf_path = pdf_service.generate_pdf(filled_data=form_data, filename=filename)
+            pdf_path = await run_in_threadpool(
+                pdf_service.generate_pdf,
+                filled_data=form_data,
+                filename=filename,
+                export_mode=export_mode,
+            )
         return FileResponse(
             path=pdf_path,
             filename=filename,

@@ -143,17 +143,20 @@
   function ensureCard() {
     const container = document.getElementById('formContentArea');
     if (!container) return;
-    const page1 = container.querySelector('#page_section_1');
-    if (!page1) return;
+    const anchor =
+      container.querySelector('#page_section_1') ||
+      container.querySelector('#genericFormApp_sec_0') ||
+      container.firstElementChild;
+    if (!anchor) return;
 
     let card = document.getElementById(CARD_ID);
     if (!card) {
       card = document.createElement('div');
       card.id = CARD_ID;
       // Không dùng class/thuộc tính data-page của các trang biểu mẫu để không ảnh hưởng tới bộ đếm trang & thu thập dữ liệu
-      card.style.cssText = 'background:#fff;border:1px solid #c7d2e6;border-left:4px solid #1e3a8a;border-radius:12px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.06);';
+      card.style.cssText = 'background:#fff;border:1px solid #c7d2e6;border-left:4px solid #1e3a8a;border-radius:12px;padding:14px 16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.06);';
     }
-    if (card.previousElementSibling !== page1) page1.insertAdjacentElement('afterend', card);
+    if (card.previousElementSibling !== anchor) anchor.insertAdjacentElement('afterend', card);
     card.innerHTML = cardInnerHtml();
     const btn = card.querySelector('#btnKsoapGenerate');
     if (btn) btn.onclick = () => generate({ manual: true });
@@ -162,14 +165,19 @@
   function ensureNav() {
     const nav = document.getElementById('pageNavList');
     if (!nav || document.getElementById(NAV_ID)) return;
-    const first = nav.querySelector('#nav_page_btn_1');
+    const first =
+      nav.querySelector('#nav_page_btn_1') ||
+      nav.querySelector('#genericFormApp_nav_0') ||
+      nav.firstElementChild;
     if (!first) return;
     const btn = document.createElement('button');
     btn.id = NAV_ID;
-    btn.className = 'w-full text-left p-2 rounded-lg text-xs font-semibold flex items-center gap-2 transition-all hover:bg-surface-container text-on-surface-variant';
+    btn.type = 'button';
+    btn.dataset.searchText = 'k tóm tắt summary ksoap';
+    btn.className = 'w-full text-left p-2 rounded-lg text-xs font-semibold flex items-center gap-2 transition-all hover:bg-surface-container text-on-surface-variant cursor-pointer';
     btn.innerHTML = `
-      <span class="w-5 h-5 rounded-md flex items-center justify-center font-bold text-[10px] shrink-0 bg-surface-container text-primary">K</span>
-      <span class="truncate font-medium text-[11px] flex-1">Tóm tắt</span>`;
+      <span class="w-5 h-5 rounded-md flex items-center justify-center font-bold text-[10px] shrink-0 bg-primary/10 text-primary">K</span>
+      <span class="truncate font-medium text-[11px] flex-1">Tóm tắt K-SOAP</span>`;
     btn.onclick = () => {
       if (typeof switchExamRightPaneMode === 'function') switchExamRightPaneMode('form');
       const card = document.getElementById(CARD_ID);
@@ -203,29 +211,31 @@
     if (isGenerating) return window.currentKsoapSummary || null;
     if (opts.onlyIfMissing && hasContent(window.currentKsoapSummary)) return window.currentKsoapSummary;
 
-    const app = window.painRecordApp;
+    const ctrl = (typeof window.getActiveFormController === 'function') ? window.getActiveFormController() : null;
+    const app = ctrl || window.painRecordApp || window.genericFormApp;
     const formData = (app && typeof app.collectCurrentFormData === 'function') ? app.collectCurrentFormData() : {};
+    const formId = window.activeFormId || '30_benh_an_dau';
     const turns = currentTurns(opts.turns);
 
     isGenerating = true;
     lastError = '';
     ensureCard();
-    if (typeof window.showFloatingFillingStatus === 'function') window.showFloatingFillingStatus('Đang tạo tóm tắt...');
+    if (typeof window.showFloatingFillingStatus === 'function') window.showFloatingFillingStatus('Đang tạo tóm tắt K-SOAP...');
 
     let summary = null;
     try {
       const res = await fetch('/api/v1/pipeline/ksoap-summary', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ labeled_turns: turns, form_data: formData })
+        body: JSON.stringify({ labeled_turns: turns, form_data: formData, form_id: formId })
       });
       if (!res.ok) throw new Error(`Máy chủ trả về lỗi ${res.status}`);
       const data = await res.json();
       summary = data && data.summary ? data.summary : null;
-      if (!summary) lastError = 'Chưa tạo được tóm tắt.';
+      if (!summary) lastError = (data && data.message) || 'Chưa tạo được tóm tắt K-SOAP.';
     } catch (err) {
       console.warn('[K-SOAP] Không tạo được trang tổng hợp:', err);
-      lastError = 'Chưa tạo được tóm tắt.';
+      lastError = 'Chưa tạo được tóm tắt K-SOAP.';
     }
 
     isGenerating = false;
@@ -234,13 +244,17 @@
       if (typeof markSessionDirty === 'function') markSessionDirty();
     }
     if (typeof window.hideFloatingFillingStatus === 'function') {
-      window.hideFloatingFillingStatus(summary ? 'Đã có tóm tắt' : 'Chưa tạo được tóm tắt');
+      window.hideFloatingFillingStatus(summary ? 'Đã có tóm tắt K-SOAP' : 'Chưa tạo được tóm tắt');
     }
     if (typeof showToast === 'function') {
-      showToast(summary ? 'Đã có tóm tắt.' : 'Chưa tạo được tóm tắt.');
+      showToast(summary ? 'Đã tạo bản tóm tắt K-SOAP.' : (lastError || 'Chưa tạo được tóm tắt.'));
     }
     refresh();
     return summary;
+  }
+
+  function isReady() {
+    return hasContent(window.currentKsoapSummary);
   }
 
   function setSummary(summary) {
@@ -274,7 +288,7 @@
     ensureNav();
   }
 
-  window.KsoapPanel = { generate, set: setSummary, clear, refresh, hasContent };
+  window.KsoapPanel = { generate, set: setSummary, clear, refresh, hasContent, isReady };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', install);

@@ -510,8 +510,8 @@ function connectDoctorLiveWebSocket() {
         if (ind) ind.style.display = 'none';
         hideFloatingFillingStatus('Đã điền xong toàn bộ thông tin!');
         setLiveStatus('Đã hoàn tất phiên khám', 'bg-primary');
-        // Ca ghi âm trực tiếp đã kết thúc → viết trang tổng hợp K-SOAP cho Bệnh án Đau
-        if ((window.activeFormId || '30_benh_an_dau') === '30_benh_an_dau' && window.KsoapPanel) {
+        // Ca ghi âm trực tiếp đã kết thúc → viết trang tổng hợp K-SOAP cho mọi biểu mẫu
+        if (window.KsoapPanel) {
           window.KsoapPanel.generate({ onlyIfMissing: true });
         }
         if (data.audio_duration) {
@@ -934,9 +934,9 @@ async function processStandardPipeline(file) {
         showToast('Đã phân tích xong cuộc trò chuyện.');
       }
 
-      // STEP 3b: Sinh trang tổng hợp K-SOAP (dành riêng cho 30_benh_an_dau)
+      // STEP 3b: Sinh trang tổng hợp K-SOAP cho mọi mẫu bệnh án
       window.currentKsoapSummary = null;
-      if (activeFormId === '30_benh_an_dau' && window.KsoapPanel) {
+      if (window.KsoapPanel) {
         await window.KsoapPanel.generate({ turns: labeledTurns });
       }
     } else {

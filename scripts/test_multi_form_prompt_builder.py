@@ -110,7 +110,7 @@ def test_api_forms_and_server_side_pdf() -> None:
 
         r_pdf = client.post(
             f"/api/v1/forms/{fid}/export-pdf",
-            json={"patient_id": "TEST-PDF", "form_data": sample, "engine": "pymupdf"},
+            json={"patient_id": "TEST-PDF", "form_data": sample, "engine": "pymupdf", "export_mode": "form_only"},
         )
         assert r_pdf.status_code == 200, f"{fid} PDF failed: {r_pdf.text}"
         assert r_pdf.content.startswith(b"%PDF-")
@@ -118,9 +118,66 @@ def test_api_forms_and_server_side_pdf() -> None:
         assert len(doc) >= 1
         extracted = doc[0].get_text()
         assert len(extracted.strip()) > 20, f"Empty PDF text on {fid}"
+        if fid != "30_benh_an_dau":
+            assert len(doc[0].get_drawings()) > 40, f"Missing vector boxes/lines on {fid}"
         doc.close()
 
-    print("  [PASS] /api/v1/forms/* schema, prompt, HTML preview & zero-browser PyMuPDF PDF across 6 representative forms")
+    print("  [PASS] /api/v1/forms/* schema, prompt, HTML preview & zero-browser vector PyMuPDF PDF across 6 representative forms")
+
+
+def test_ksoap_and_export_modes() -> None:
+    client = TestClient(app)
+    for fid in ("07_tam_than", "15_ngoai_tru", "30_benh_an_dau"):
+        sample = form_registry_service.get_sample_data(fid)
+        r_ks = client.post(
+            "/api/v1/pipeline/ksoap-summary",
+            json={
+                "form_id": fid,
+                "labeled_turns": [
+                    {"speaker_id": "Patient", "text": "Tôi mất ngủ 2 tháng nay, đau đầu mệt mỏi."},
+                ],
+                "form_data": sample,
+            },
+        )
+        assert r_ks.status_code == 200
+        ks_body = r_ks.json()
+        assert ks_body["status"] == "success" and ks_body["summary"], f"K-SOAP failed for {fid}: {ks_body}"
+        data_with_ks = dict(sample)
+        data_with_ks["ksoap_summary"] = ks_body["summary"]
+
+        if fid != "30_benh_an_dau":
+            r_html = client.post(f"/api/v1/forms/{fid}/preview-html", json={"form_data": data_with_ks, "include_ksoap": True})
+            assert r_html.status_code == 200
+            assert "ksoap-sheet" in r_html.text
+
+        r_only = client.post(
+            f"/api/v1/forms/{fid}/export-pdf",
+            json={"patient_id": "TEST-KS", "form_data": data_with_ks, "export_mode": "form_only"},
+        )
+        r_both = client.post(
+            f"/api/v1/forms/{fid}/export-pdf",
+            json={"patient_id": "TEST-KS", "form_data": data_with_ks, "export_mode": "form_and_summary"},
+        )
+        r_sum = client.post(
+            f"/api/v1/forms/{fid}/export-pdf",
+            json={"patient_id": "TEST-KS", "form_data": data_with_ks, "export_mode": "summary_only"},
+        )
+        assert r_only.status_code == 200 and r_both.status_code == 200 and r_sum.status_code == 200
+        d_only = fitz.open(stream=r_only.content, filetype="pdf")
+        d_both = fitz.open(stream=r_both.content, filetype="pdf")
+        d_sum = fitz.open(stream=r_sum.content, filetype="pdf")
+
+        assert len(d_sum) == 1, f"summary_only should be 1 page, got {len(d_sum)}"
+        sum_txt = d_sum[0].get_text().replace("\xa0", " ")
+        assert "TÓM TẮT" in sum_txt, f"Missing TÓM TẮT in summary_only: {sum_txt[:200]}"
+        assert len(d_both) == len(d_only) + 1, f"{fid}: form_and_summary ({len(d_both)}) != form_only ({len(d_only)}) + 1"
+        both_p2_txt = d_both[1].get_text().replace("\xa0", " ")
+        assert "TÓM TẮT" in both_p2_txt, f"Missing TÓM TẮT on page 2: {both_p2_txt[:200]}"
+        d_only.close()
+        d_both.close()
+        d_sum.close()
+
+    print("  [PASS] Universal K-SOAP generation, HTML sheet injection, and all 3 PDF export modes verified")
 
 
 def test_encounter_form_id_roundtrip() -> None:
@@ -167,6 +224,7 @@ def main() -> int:
     test_prompt_builder_isolation_and_reuse()
     test_output_validation_and_offline_moh()
     test_api_forms_and_server_side_pdf()
+    test_ksoap_and_export_modes()
     test_encounter_form_id_roundtrip()
     print("ALL TESTS PASSED!")
     return 0

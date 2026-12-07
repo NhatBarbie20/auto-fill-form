@@ -84,14 +84,13 @@ async function switchActiveForm(formId) {
       window.KsoapPanel.refresh();
     }
   } else if (window.genericFormApp) {
-    if (window.KsoapPanel) window.KsoapPanel.clear();
     await window.genericFormApp.init(targetId);
   }
 
   // Prefill thông tin bệnh nhân đang khám nếu có
   const ctrl = getActiveFormController();
   if (ctrl && typeof ctrl.autoFillFromEncounter === 'function' && activeCurrentPatientName && !isWalkInExam) {
-    const p = window.DataManager?.findPatient?.(activeCurrentPatientCode);
+    const p = window.patientDatabase ? window.patientDatabase[activeCurrentPatientCode] : null;
     if (p) {
       ctrl.autoFillFromEncounter(
         p.id, p.name, `${p.age || ''} tuổi, ${p.gender || ''}`,
@@ -532,8 +531,8 @@ async function renderLiveA4Preview() {
     const ctrl = getActiveFormController();
     const formData = ctrl && typeof ctrl.collectCurrentFormData === 'function' ? ctrl.collectCurrentFormData() : {};
     const formId = window.activeFormId || '30_benh_an_dau';
-    // Trang 2 — tổng hợp K-SOAP của ca đang khám (chỉ áp dụng cho 30_benh_an_dau)
-    if (formId === '30_benh_an_dau' && window.currentKsoapSummary) {
+    // Trang 2 — tổng hợp K-SOAP cho mọi mẫu bệnh án khi đã sinh
+    if (window.currentKsoapSummary) {
       formData.ksoap_summary = window.currentKsoapSummary;
     }
 
@@ -542,7 +541,8 @@ async function renderLiveA4Preview() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         form_data: formData,
-        page: 0
+        page: 0,
+        include_ksoap: true
       })
     });
 
@@ -623,14 +623,25 @@ async function downloadWordDoc() {
   }
 }
 
-async function printPDFDoc() {
-  showToast('Đang tạo tệp PDF trực tiếp trên máy chủ...');
+let _pendingKsoapExportMode = 'form_and_summary';
+
+async function downloadServerPdf(exportMode = 'form_and_summary') {
+  const modeLabel =
+    exportMode === 'summary_only'
+      ? 'Phiếu tóm tắt K-SOAP PDF'
+      : exportMode === 'form_only'
+      ? 'PDF bệnh án'
+      : 'PDF bệnh án + Tóm tắt K-SOAP';
+  showToast(`Đang tạo ${modeLabel} trên máy chủ...`);
+
   try {
     const formId = window.activeFormId || '30_benh_an_dau';
     const ctrl = getActiveFormController();
     const formData = ctrl && typeof ctrl.collectCurrentFormData === 'function' ? ctrl.collectCurrentFormData() : {};
-    if (formId === '30_benh_an_dau' && window.currentKsoapSummary) {
+    if (exportMode !== 'form_only' && window.currentKsoapSummary) {
       formData.ksoap_summary = window.currentKsoapSummary;
+    } else if (exportMode === 'form_only') {
+      delete formData.ksoap_summary;
     }
 
     const res = await fetch(`/api/v1/forms/${encodeURIComponent(formId)}/export-pdf`, {
@@ -639,7 +650,8 @@ async function printPDFDoc() {
       body: JSON.stringify({
         patient_id: activeCurrentPatientCode || 'BN-2026-089',
         form_data: formData,
-        engine: 'auto'
+        engine: 'auto',
+        export_mode: exportMode
       })
     });
     if (!res.ok) {
@@ -650,18 +662,107 @@ async function printPDFDoc() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
+    const disp = res.headers.get('Content-Disposition') || '';
+    const fnMatch = disp.match(/filename\*?=(?:UTF-8'')?["']?([^"';]+)["']?/i);
     const safePat = (activeCurrentPatientCode || 'BenhAn').replace(/[^a-zA-Z0-9_-]/g, '_');
-    a.download = `benh_an_${formId}_${safePat}.pdf`;
+    const prefix = exportMode === 'summary_only' ? 'tom_tat_ksoap' : exportMode === 'form_and_summary' ? 'benh_an_va_ksoap' : 'benh_an';
+    a.download = fnMatch && fnMatch[1] ? decodeURIComponent(fnMatch[1]) : `${prefix}_${formId}_${safePat}.pdf`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    showToast('Đã xuất và tải xuống PDF thành công.');
+    showToast(`Đã xuất và tải xuống ${modeLabel} thành công.`);
   } catch (err) {
     console.error('Server PDF export error:', err);
     showToast(`Lỗi xuất PDF: ${err.message || 'Không thành công'}`);
   }
 }
+
+function openKsoapExportPromptModal(targetMode) {
+  _pendingKsoapExportMode = targetMode || 'form_and_summary';
+  const modal = document.getElementById('modalKsoapExportPrompt');
+  const desc = document.getElementById('ksoapExportPromptDesc');
+  const statusEl = document.getElementById('ksoapExportPromptStatus');
+  const btnOnly = document.getElementById('btnKsoapExportFormOnly');
+  const btnGen = document.getElementById('btnKsoapGenerateAndExport');
+
+  if (statusEl) statusEl.style.display = 'none';
+  if (btnGen) btnGen.disabled = false;
+  if (btnOnly) {
+    btnOnly.disabled = false;
+    btnOnly.style.display = _pendingKsoapExportMode === 'form_and_summary' ? 'inline-flex' : 'none';
+  }
+  if (desc) {
+    desc.textContent =
+      _pendingKsoapExportMode === 'summary_only'
+        ? 'Ca khám chưa có bản Tóm tắt K-SOAP để xuất PDF riêng. Bạn có muốn hệ thống tạo Tóm tắt K-SOAP ngay bây giờ rồi tải xuống không?'
+        : 'Ca khám chưa tạo bản Tóm tắt K-SOAP. Bạn muốn hệ thống tạo Tóm tắt K-SOAP ngay để ghép cùng bệnh án, hay chỉ xuất PDF bệnh án?';
+  }
+  if (modal) {
+    modal.style.display = 'flex';
+  } else {
+    downloadServerPdf(_pendingKsoapExportMode === 'summary_only' ? 'summary_only' : 'form_only');
+  }
+}
+
+function exportPdfWithSummary() {
+  if (window.KsoapPanel && typeof window.KsoapPanel.isReady === 'function' && window.KsoapPanel.isReady()) {
+    downloadServerPdf('form_and_summary');
+    return;
+  }
+  openKsoapExportPromptModal('form_and_summary');
+}
+
+function exportPdfFormOnly() {
+  downloadServerPdf('form_only');
+}
+
+function exportPdfSummaryOnly() {
+  if (window.KsoapPanel && typeof window.KsoapPanel.isReady === 'function' && window.KsoapPanel.isReady()) {
+    downloadServerPdf('summary_only');
+    return;
+  }
+  openKsoapExportPromptModal('summary_only');
+}
+
+async function confirmGenerateKsoapAndExport() {
+  const statusEl = document.getElementById('ksoapExportPromptStatus');
+  const btnOnly = document.getElementById('btnKsoapExportFormOnly');
+  const btnGen = document.getElementById('btnKsoapGenerateAndExport');
+  if (statusEl) statusEl.style.display = 'flex';
+  if (btnGen) btnGen.disabled = true;
+  if (btnOnly) btnOnly.disabled = true;
+
+  const summary = window.KsoapPanel ? await window.KsoapPanel.generate({ manual: true }) : null;
+
+  if (statusEl) statusEl.style.display = 'none';
+  if (btnGen) btnGen.disabled = false;
+  if (btnOnly) btnOnly.disabled = false;
+
+  if (summary && window.KsoapPanel && window.KsoapPanel.isReady()) {
+    if (typeof closeModal === 'function') closeModal('modalKsoapExportPrompt');
+    await downloadServerPdf(_pendingKsoapExportMode);
+  } else {
+    showToast('Chưa đủ thông tin hội thoại hoặc bệnh án để tạo K-SOAP. Vui lòng điền thêm dữ liệu hoặc chọn Chỉ xuất PDF bệnh án.');
+  }
+}
+
+function confirmExportWithoutKsoap() {
+  if (typeof closeModal === 'function') closeModal('modalKsoapExportPrompt');
+  downloadServerPdf('form_only');
+}
+
+function printPDFDoc() {
+  exportPdfFormOnly();
+}
+
+window.downloadServerPdf = downloadServerPdf;
+window.exportPdfWithSummary = exportPdfWithSummary;
+window.exportPdfFormOnly = exportPdfFormOnly;
+window.exportPdfSummaryOnly = exportPdfSummaryOnly;
+window.confirmGenerateKsoapAndExport = confirmGenerateKsoapAndExport;
+window.confirmExportWithoutKsoap = confirmExportWithoutKsoap;
+window.printPDFDoc = printPDFDoc;
 
 function downloadJSONDoc() {
   const ctrl = getActiveFormController();

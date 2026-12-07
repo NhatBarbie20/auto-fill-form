@@ -337,26 +337,41 @@
                       <span class="material-symbols-outlined text-xs">expand_more</span>
                     </button>
                     <!-- Dropdown Menu -->
-                    <div id="quickExportMenu" style="display: none;" class="absolute right-0 mt-1.5 w-52 bg-surface-container-lowest border border-outline-variant rounded-xl shadow-xl z-50 py-1.5 animate-in fade-in zoom-in-95 duration-150">
-                      <button onclick="downloadWordDoc(); hideQuickExportDropdown();" class="w-full px-3 py-2 text-left text-xs text-on-surface hover:bg-surface-container flex items-center gap-2.5 transition-colors cursor-pointer">
-                        <span class="material-symbols-outlined text-primary text-base">description</span>
-                        <div>
-                          <div class="font-bold text-on-surface">Tải Word</div>
-                          <div class="text-[10px] text-outline">Bản mẫu chuẩn Vinmec</div>
+                    <div id="quickExportMenu" style="display: none;" class="absolute right-0 mt-1.5 w-64 bg-surface-container-lowest border border-outline-variant rounded-xl shadow-xl z-50 py-1.5 animate-in fade-in zoom-in-95 duration-150">
+                      <button onclick="exportPdfWithSummary(); hideQuickExportDropdown();" class="w-full px-3 py-2 text-left text-xs text-on-surface hover:bg-primary/5 flex items-center gap-2.5 transition-colors cursor-pointer">
+                        <span class="material-symbols-outlined text-primary text-base">clinical_notes</span>
+                        <div class="flex-1 min-w-0">
+                          <div class="font-bold text-on-surface">Xuất PDF + Tóm tắt K-SOAP</div>
+                          <div class="text-[10px] text-outline">Bệnh án A4 kèm trang K-SOAP</div>
                         </div>
                       </button>
-                      <button onclick="printPDFDoc(); hideQuickExportDropdown();" class="w-full px-3 py-2 text-left text-xs text-on-surface hover:bg-surface-container flex items-center gap-2.5 transition-colors cursor-pointer">
+                      <button onclick="exportPdfFormOnly(); hideQuickExportDropdown();" class="w-full px-3 py-2 text-left text-xs text-on-surface hover:bg-surface-container flex items-center gap-2.5 transition-colors cursor-pointer">
                         <span class="material-symbols-outlined text-primary text-base">picture_as_pdf</span>
-                        <div>
-                          <div class="font-bold text-on-surface">Xuất PDF (Server)</div>
-                          <div class="text-[10px] text-outline">Tạo PDF A4 trực tiếp</div>
+                        <div class="flex-1 min-w-0">
+                          <div class="font-bold text-on-surface">Xuất chỉ PDF Bệnh án</div>
+                          <div class="text-[10px] text-outline">Chỉ biểu mẫu A4, không kèm tóm tắt</div>
+                        </div>
+                      </button>
+                      <button onclick="exportPdfSummaryOnly(); hideQuickExportDropdown();" class="w-full px-3 py-2 text-left text-xs text-on-surface hover:bg-surface-container flex items-center gap-2.5 transition-colors cursor-pointer">
+                        <span class="material-symbols-outlined text-primary text-base">summarize</span>
+                        <div class="flex-1 min-w-0">
+                          <div class="font-bold text-on-surface">Xuất chỉ Tóm tắt K-SOAP</div>
+                          <div class="text-[10px] text-outline">Phiếu tóm tắt K-SOAP 1 trang A4</div>
+                        </div>
+                      </button>
+                      <div class="my-1 border-t border-outline-variant/60"></div>
+                      <button onclick="downloadWordDoc(); hideQuickExportDropdown();" class="w-full px-3 py-2 text-left text-xs text-on-surface hover:bg-surface-container flex items-center gap-2.5 transition-colors cursor-pointer">
+                        <span class="material-symbols-outlined text-primary text-base">description</span>
+                        <div class="flex-1 min-w-0">
+                          <div class="font-bold text-on-surface">Tải Word (.docx)</div>
+                          <div class="text-[10px] text-outline">Bản mẫu tài liệu Word</div>
                         </div>
                       </button>
                       <button onclick="downloadJSONDoc(); hideQuickExportDropdown();" class="w-full px-3 py-2 text-left text-xs text-on-surface hover:bg-surface-container flex items-center gap-2.5 transition-colors cursor-pointer">
                         <span class="material-symbols-outlined text-primary text-base">data_object</span>
-                        <div>
-                          <div class="font-bold text-on-surface">Tải JSON</div>
-                          <div class="text-[10px] text-outline">Chuẩn EMR</div>
+                        <div class="flex-1 min-w-0">
+                          <div class="font-bold text-on-surface">Tải JSON (EMR)</div>
+                          <div class="text-[10px] text-outline">Dữ liệu có cấu trúc EMR</div>
                         </div>
                       </button>
                     </div>

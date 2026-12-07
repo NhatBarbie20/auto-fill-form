@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, HTTPException, Query
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
@@ -38,12 +39,17 @@ class FormExtractBody(BaseModel):
 class FormPreviewBody(BaseModel):
     form_data: Optional[Dict[str, Any]] = Field(default_factory=dict)
     page: Optional[int] = Field(default=0)
+    include_ksoap: Optional[bool] = Field(default=True)
 
 
 class FormPdfBody(BaseModel):
     patient_id: Optional[str] = "BN-2026-089"
     form_data: Optional[Dict[str, Any]] = Field(default_factory=dict)
-    engine: Optional[str] = Field(default="auto", description="auto | pymupdf | latex")
+    engine: Optional[str] = Field(default="auto", description="Engine biểu mẫu Bộ Y tế: auto | pymupdf | latex. K-SOAP và Bệnh án Đau dùng LaTeX.")
+    export_mode: Optional[str] = Field(
+        default="form_and_summary",
+        description="form_and_summary | form_only | summary_only",
+    )
 
 
 @router.get("/", summary="Danh sách toàn bộ mẫu biểu mẫu y tế (30+ mẫu)")
@@ -136,7 +142,11 @@ async def preview_form_html(form_id: str, req: FormPreviewBody):
         )
         return HTMLResponse(content=html_content)
 
-    html_content = moh_form_render_service.render_html(canonical, req.form_data or {})
+    html_content = moh_form_render_service.render_html(
+        canonical,
+        req.form_data or {},
+        include_ksoap=bool(req.include_ksoap if req.include_ksoap is not None else True),
+    )
     return HTMLResponse(content=html_content)
 
 
@@ -146,18 +156,30 @@ async def export_form_pdf(form_id: str, req: FormPdfBody):
     if not canonical:
         raise HTTPException(status_code=404, detail=f"Không tìm thấy biểu mẫu: {form_id}")
 
+    mode = (req.export_mode or "form_and_summary").strip().lower()
+    if mode not in ("form_and_summary", "form_only", "summary_only"):
+        raise HTTPException(status_code=400, detail=f"export_mode không hợp lệ: {req.export_mode}")
+
     safe_pid = (req.patient_id or "BN").replace("-", "_").replace("/", "_")
-    filename = f"benh_an_{canonical}_{safe_pid}_{int(time.time())}.pdf"
+    prefix = "tom_tat_ksoap" if mode == "summary_only" else ("benh_an_va_ksoap" if mode == "form_and_summary" else "benh_an")
+    filename = f"{prefix}_{canonical}_{safe_pid}_{int(time.time())}.pdf"
 
     try:
         if canonical == "30_benh_an_dau":
-            pdf_path = pain_pdf_service.generate_pdf(filled_data=req.form_data or {}, filename=filename)
+            pdf_path = await run_in_threadpool(
+                pain_pdf_service.generate_pdf,
+                filled_data=req.form_data or {},
+                filename=filename,
+                export_mode=mode,
+            )
         else:
-            pdf_path = moh_form_render_service.generate_pdf(
+            pdf_path = await run_in_threadpool(
+                moh_form_render_service.generate_pdf,
                 form_id=canonical,
                 data=req.form_data or {},
                 filename=filename,
                 engine=req.engine or "auto",
+                export_mode=mode,
             )
         return FileResponse(path=pdf_path, filename=filename, media_type="application/pdf")
     except Exception as exc:

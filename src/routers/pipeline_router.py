@@ -28,7 +28,7 @@ _UPLOAD_DIR = "outputs/uploads"
 
 class RoleAssignRequest(BaseModel):
     raw_turns: List[Dict[str, Any]] = Field(..., description="Danh sách các lượt thoại thô từ ASR")
-    custom_provider: Optional[str] = Field(None, description="Nhà cung cấp LLM (openrouter_gemini_2.5/openrouter_deepseek/openrouter_gemini_3.8/google/thinklabs/groq/openai)")
+    custom_provider: Optional[str] = Field(None, description="Nhà cung cấp LLM (openrouter/google/thinklabs/groq/openai; ưu tiên theo thứ tự này)")
     custom_key: Optional[str] = Field(None, description="API Key tùy chỉnh")
 
 
@@ -36,7 +36,7 @@ class FormExtractRequest(BaseModel):
     labeled_turns: List[Dict[str, Any]] = Field(..., description="Danh sách các lượt thoại đã phân vai")
     patient_id: Optional[str] = Field(None, description="Mã bệnh nhân")
     form_id: Optional[str] = Field("30_benh_an_dau", description="ID mẫu biểu mẫu (01_noi_khoa .. 30_benh_an_dau)")
-    custom_provider: Optional[str] = Field(None, description="Nhà cung cấp LLM (openrouter_gemini_2.5/openrouter_deepseek/openrouter_gemini_3.8/google/thinklabs/groq/openai)")
+    custom_provider: Optional[str] = Field(None, description="Nhà cung cấp LLM (openrouter/google/thinklabs/groq/openai; ưu tiên theo thứ tự này)")
     custom_key: Optional[str] = Field(None, description="API Key")
     current_form_data: Optional[Dict[str, Any]] = Field(default_factory=dict)
 
@@ -292,21 +292,37 @@ async def run_form_extraction(req: FormExtractRequest):
 class KsoapSummaryRequest(BaseModel):
     labeled_turns: List[Dict[str, Any]] = Field(default_factory=list, description="Các lượt thoại của ca khám")
     form_data: Optional[Dict[str, Any]] = Field(default_factory=dict, description="Các trường bệnh án đã điền")
+    form_id: Optional[str] = Field("30_benh_an_dau", description="ID mẫu bệnh án hiện tại")
 
 
 @router.post("/ksoap-summary", summary="Step 3b: Sinh trang tổng hợp K-SOAP (một lần cho mỗi ca)")
 async def run_ksoap_summary(req: KsoapSummaryRequest):
     """Sinh trang tổng hợp K-SOAP (Keyword + SOAP, phân rõ quá khứ / hiện tại / tương lai) từ hội thoại và bệnh án."""
+    from src.services.form_registry_service import form_registry_service
+
+    canonical_form_id = form_registry_service.resolve_form_id(req.form_id or "30_benh_an_dau")
+    form_title = ""
+    try:
+        tpl = form_registry_service.get_template(canonical_form_id)
+        form_title = tpl.get("title_vi", "")
+    except Exception:
+        pass
+
     lines = []
     for t in req.labeled_turns:
         text = str(t.get("text", "")).strip()
         if text:
             lines.append(f"{t.get('role_display') or t.get('speaker_id') or 'Người nói'}: {text}")
 
-    summary = await llm_service.generate_ksoap_summary("\n".join(lines), req.form_data or {})
+    summary = await llm_service.generate_ksoap_summary(
+        "\n".join(lines),
+        req.form_data or {},
+        form_id=canonical_form_id,
+        form_title=form_title,
+    )
     if not summary:
-        return {"status": "unavailable", "summary": None, "message": "Chưa sinh được trang tổng hợp K-SOAP."}
-    return {"status": "success", "summary": summary}
+        return {"status": "unavailable", "summary": None, "message": "Chưa đủ dữ liệu để sinh trang tổng hợp K-SOAP."}
+    return {"status": "success", "summary": summary, "form_id": canonical_form_id}
 
 
 # ── STEP 4: EXPORT WORD DOCX ─────────────────────────────────────────────────
@@ -485,31 +501,19 @@ async def generate_meeting_summary(turns: List[Dict[str, Any]]) -> Dict[str, Any
         "}"
     )
 
-    openrouter_key = (os.getenv("OPEN_ROUTER") or os.getenv("OPENROUTER_API_KEY", "")).strip()
-    google_key = os.getenv("GOOGLE_API_KEY", "").strip()
-    thinklabs_key = os.getenv("THINKLABS_API_KEY", "").strip()
-    groq_key = os.getenv("GROQ_API_KEY", "").strip()
-
-    candidates = []
-    if openrouter_key and len(openrouter_key) > 10:
-        candidates.append(("openrouter", openrouter_key))
-    if google_key and len(google_key) > 10:
-        candidates.append(("google", google_key))
-    if thinklabs_key and len(thinklabs_key) > 10:
-        candidates.append(("thinklabs", thinklabs_key))
-    if groq_key and len(groq_key) > 10:
-        candidates.append(("groq", groq_key))
+    # Chuỗi ưu tiên chung: OpenRouter -> Gemini -> Thinklabs -> Groq -> OpenAI
+    candidates = llm_service.build_provider_chain()
 
     async with httpx.AsyncClient(timeout=45.0) as client:
         for prov, key in candidates:
             try:
                 raw_json_str = None
-                if prov == "openrouter":
+                if prov.startswith("openrouter"):
                     res = await client.post(
                         "https://openrouter.ai/api/v1/chat/completions",
-                        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+                        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json", "HTTP-Referer": "http://localhost:8005", "X-Title": "Auto Fill Form Meeting Summary"},
                         json={
-                            "model": "google/gemini-2.5-flash",
+                            "model": llm_service._resolve_openrouter_model(prov),
                             "messages": [
                                 {"role": "system", "content": system_prompt},
                                 {"role": "user", "content": transcript_str}
@@ -521,7 +525,7 @@ async def generate_meeting_summary(turns: List[Dict[str, Any]]) -> Dict[str, Any
                     if res.status_code == 200:
                         raw_json_str = res.json()["choices"][0]["message"]["content"]
                 elif prov == "google":
-                    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={key}"
+                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{llm_service._gemini_model()}:generateContent?key={key}"
                     res = await client.post(
                         url,
                         headers={"Content-Type": "application/json"},
@@ -556,6 +560,22 @@ async def generate_meeting_summary(turns: List[Dict[str, Any]]) -> Dict[str, Any
                         headers={"Authorization": f"Bearer {key}"},
                         json={
                             "model": "qwen/qwen-2.5-72b-instruct",
+                            "messages": [
+                                {"role": "system", "content": system_prompt},
+                                {"role": "user", "content": transcript_str}
+                            ],
+                            "temperature": 0.1,
+                            "response_format": {"type": "json_object"}
+                        }
+                    )
+                    if res.status_code == 200:
+                        raw_json_str = res.json()["choices"][0]["message"]["content"]
+                elif prov == "openai":
+                    res = await client.post(
+                        "https://api.openai.com/v1/chat/completions",
+                        headers={"Authorization": f"Bearer {key}"},
+                        json={
+                            "model": "gpt-4o-mini",
                             "messages": [
                                 {"role": "system", "content": system_prompt},
                                 {"role": "user", "content": transcript_str}

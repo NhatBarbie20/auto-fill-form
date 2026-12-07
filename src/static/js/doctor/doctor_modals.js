@@ -220,8 +220,8 @@ async function confirmFinalizeExam() {
     const formData = ctrl && typeof ctrl.collectCurrentFormData === 'function'
       ? ctrl.collectCurrentFormData()
       : (typeof painRecordApp !== 'undefined' ? painRecordApp.collectCurrentFormData() : {});
-    // Lưu kèm trang tổng hợp K-SOAP cho 30_benh_an_dau
-    if (activeFormId === '30_benh_an_dau' && window.currentKsoapSummary) {
+    // Lưu kèm trang tổng hợp K-SOAP cho mọi mẫu bệnh án
+    if (window.currentKsoapSummary) {
       formData.ksoap_summary = window.currentKsoapSummary;
     }
 

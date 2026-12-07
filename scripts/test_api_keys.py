@@ -67,12 +67,32 @@ def test_thinklabs(key: str) -> Tuple[bool, str]:
         return False, f"Exception: {e}"
 
 
+def test_openrouter(key: str) -> Tuple[bool, str]:
+    """Test OpenRouter key with a minimal chat completion."""
+    if not key:
+        return False, "OpenRouter API key not set"
+    model = os.getenv("OPENROUTER_MODEL", "google/gemini-2.5-flash")
+    try:
+        r = requests.post(
+            "https://openrouter.ai/api/v1/chat/completions",
+            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+            json={"model": model, "messages": [{"role": "user", "content": "Trả về OK"}], "max_tokens": 16},
+            timeout=20,
+        )
+        if r.status_code == 200:
+            return True, f"Success (200) [{model}]"
+        return False, f"HTTP {r.status_code}: {r.text[:200]}"
+    except Exception as e:
+        return False, f"Exception: {e}"
+
+
 def test_google_gemini(key: str) -> Tuple[bool, str]:
-    """Send a minimal prompt to Gemini 2.5 Flash to see if the key works.
+    """Send a minimal prompt to Gemini to see if the key works.
     Returns (success, message)."""
     if not key:
         return False, "Google API key not set"
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={key}"
+    model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
     payload = {"contents": [{"role": "user", "parts": [{"text": "Hello"}]}]}
     try:
         r = requests.post(url, json=payload, timeout=10)
@@ -119,31 +139,43 @@ def test_openai(key: str) -> Tuple[bool, str]:
 # Main driver
 # ---------------------------------------------------------------------------
 def main() -> None:
-    _print_header("LLM API Keys Validation")
+    _print_header("LLM API Keys Validation (thứ tự ưu tiên: OpenRouter > Gemini > Thinklabs > Groq > OpenAI)")
+    openrouter_key = _env_key("OPENROUTER_API_KEY") or _env_key("OPEN_ROUTER")
     thinklabs_key = _env_key("THINKLABS_API_KEY")
-    google_key    = _env_key("GOOGLE_API_KEY")
+    google_key    = _env_key("GOOGLE_API_KEY") or _env_key("GEMINI_API_KEY")
     groq_key      = _env_key("GROQ_API_KEY")
     openai_key    = _env_key("OPENAI_API_KEY")
 
-    # Thinklabs Gemma (Top Priority)
-    _print_header("Thinklabs Gemma (Top 1 Priority)")
-    ok, msg = test_thinklabs(thinklabs_key)
+    _print_header("1. OpenRouter (Top 1 Priority)")
+    ok, msg = test_openrouter(openrouter_key)
     print(f"Result: {'[OK]' if ok else '[FAIL]'}  {msg}\n")
 
     # Google Gemini
-    _print_header("Google Gemini (gemini-2.5-flash)")
+    _print_header("2. Google Gemini")
     ok, msg = test_google_gemini(google_key)
     print(f"Result: {'[OK]' if ok else '[FAIL]'}  {msg}\n")
 
+    _print_header("3. Thinklabs Gemma")
+    ok, msg = test_thinklabs(thinklabs_key)
+    print(f"Result: {'[OK]' if ok else '[FAIL]'}  {msg}\n")
+
     # Groq
-    _print_header("Groq (qwen3.6-27b)")
+    _print_header("4. Groq (qwen3.6-27b)")
     ok, msg = test_groq(groq_key)
     print(f"Result: {'[OK]' if ok else '[FAIL]'}  {msg}\n")
 
     # OpenAI
-    _print_header("OpenAI (gpt-4o-mini)")
+    _print_header("5. OpenAI (gpt-4o-mini)")
     ok, msg = test_openai(openai_key)
     print(f"Result: {'[OK]' if ok else '[FAIL]'}  {msg}\n")
+
+    try:
+        sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+        from src.services.pain_record_llm import PainRecordLLMService
+        prov, _ = PainRecordLLMService().get_available_provider()
+        print(f"Provider sẽ được hệ thống chọn đầu tiên: {prov}")
+    except Exception as e:
+        print(f"[INFO] Không xác định được provider ưu tiên: {e}")
 
     print("\nDone. Review the above results to see which keys are valid.")
 

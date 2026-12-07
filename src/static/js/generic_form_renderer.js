@@ -87,6 +87,10 @@ class GenericFormRenderer {
     this.renderTOC();
     this.renderSections();
     this._setupScrollSpy();
+
+    if (this.instanceName === 'genericFormApp' && window.KsoapPanel && typeof window.KsoapPanel.refresh === 'function') {
+      window.KsoapPanel.refresh();
+    }
   }
 
   renderTOC() {

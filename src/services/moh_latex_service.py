@@ -22,8 +22,7 @@ def _tex_escape(text: Any, allow_newlines: bool = False) -> str:
         "~": r"\textasciitilde{}",
         "^": r"\textasciicircum{}",
     }
-    for k, v in replacements.items():
-        s = s.replace(k, v)
+    s = "".join(replacements.get(char, char) for char in s)
     if allow_newlines:
         lines = [line.strip() for line in s.splitlines()]
         s = r" \newline ".join(line for line in lines if line)
@@ -656,7 +655,9 @@ def find_latex_compiler() -> Optional[str]:
     return None
 
 
-def compile_latex_to_pdf_bytes(tex_source: str, filename_prefix: str = "moh_form") -> bytes:
+def compile_latex_to_pdf_bytes(
+    tex_source: str, filename_prefix: str = "moh_form", *, assets: tuple[Path, ...] = ()
+) -> bytes:
     compiler = find_latex_compiler()
     if not compiler:
         raise RuntimeError("Không tìm thấy trình biên dịch LaTeX (xelatex / pdflatex / lualatex).")
@@ -665,18 +666,20 @@ def compile_latex_to_pdf_bytes(tex_source: str, filename_prefix: str = "moh_form
     unique_id = uuid.uuid4().hex[:8]
     tex_file = work_dir / f"{filename_prefix}_{unique_id}.tex"
     pdf_file = work_dir / f"{filename_prefix}_{unique_id}.pdf"
-    tex_file.write_text(tex_source, encoding="utf-8")
-
     cmd = [
         compiler,
         "-interaction=nonstopmode",
         "-halt-on-error",
+        "-no-shell-escape",
         f"-output-directory={work_dir}",
         str(tex_file),
     ]
     try:
+        for asset in assets:
+            shutil.copyfile(asset, work_dir / asset.name)
+        tex_file.write_text(tex_source, encoding="utf-8")
         proc = subprocess.run(cmd, cwd=str(work_dir), stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60, check=False)
-        if not pdf_file.exists():
+        if proc.returncode or not pdf_file.exists():
             out_log = proc.stdout.decode("utf-8", errors="ignore")[-1200:]
             err_log = proc.stderr.decode("utf-8", errors="ignore")[-800:]
             raise RuntimeError(f"Lỗi biên dịch LaTeX ({Path(compiler).name}): {out_log} {err_log}")

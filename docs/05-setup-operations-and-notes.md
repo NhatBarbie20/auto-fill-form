@@ -16,15 +16,15 @@ Tài liệu này hướng dẫn cài đặt môi trường, cấu hình đầy �
 # 1. Kích hoạt môi trường ảo (nếu có)
 .venv\Scripts\activate
 
-# 2. Cài đặt đầy đủ gói cốt lõi (đã bao gồm pymupdf cho xuất PDF 30 mẫu không cần trình duyệt)
+# 2. Cài đặt các gói Python, bao gồm PyMuPDF để vẽ và ghép trang PDF
 pip install -r requirements.txt
 
 # 3. Kiểm tra trạng thái engine PDF và font tiếng Việt
 python scripts/check_pdf_engines.py
 ```
 
-- **Engine mặc định (`pymupdf`)**: Dùng `PyMuPDF (fitz)` (`fitz.Story` cho 29 mẫu Thông tư 32 và vẽ vector trực tiếp cho `30_benh_an_dau`) — cài đủ chỉ với `pip install -r requirements.txt`, **không dùng trình duyệt hay headless Chrome**.
-- **Engine tùy chọn (`latex`)**: Nếu muốn xuất PDF qua `xelatex` (`PDF_ENGINE=latex` hoặc truyền `engine="latex"`), cài thêm MiKTeX (`winget install MiKTeX.MiKTeX` trên Windows) hoặc `texlive-xetex texlive-lang-other` (Linux).
+- **K-SOAP và Bệnh án Đau** dùng LaTeX. Trình biên dịch sẽ ưu tiên `xelatex`. Dùng MiKTeX trên Windows hoặc TeX Live có XeLaTeX trên Linux.
+- **Phần biểu mẫu Bộ Y tế** dùng PyMuPDF theo mặc định và có thể chọn `PDF_ENGINE=latex` hoặc truyền `engine="latex"`. Khi xuất kèm K-SOAP, các trang tóm tắt được ghép sau trang đầu của hồ sơ.
 
 ### 1.3. Kiến trúc Đa Biểu Mẫu & PromptBuilder (30 mẫu từ `D:\Form Generating`)
 - Bộ đặc tả 3 tầng nằm tại `src/forms/` (`core/prompt_policies.json`, `core/field_catalog.json`, `blocks/*.json`, `examples/*.json`, `templates/*.json`, `registry.json`).

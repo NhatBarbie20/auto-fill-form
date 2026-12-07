@@ -48,6 +48,7 @@ def get_asset_base64(name: str) -> str:
                 pass
     return ""
 
+KSOAP_KEY = "ksoap_summary"
 KSOAP_KEYWORD_GROUPS = [
     ("present", "ĐANG CÓ", "#b91c1c", "#fdecec"),
     ("absent", "PHỦ NHẬN", "#545f6b", "#f0f2f4"),
@@ -59,7 +60,7 @@ KSOAP_KEYWORD_GROUPS = [
 
 def extract_ksoap_summary(data: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
     """Lấy bản tổng hợp K-SOAP hợp lệ từ form_data (chấp nhận cả dạng chuỗi JSON); không có nội dung → None."""
-    summary = (data or {}).get("ksoap_summary")
+    summary = (data or {}).get(KSOAP_KEY)
     if isinstance(summary, str):
         try:
             summary = json.loads(summary)
@@ -93,24 +94,41 @@ def render_ksoap_sheet(summary: Dict[str, Any], data: Dict[str, Any], page_no: i
     n_chars = len(json.dumps({k: summary.get(k) for k in ("keywords", "subjective", "objective", "assessment", "plan")}, ensure_ascii=False))
     font_px = 12.5 if n_chars < 2200 else 11.5 if n_chars < 3000 else 10.5 if n_chars < 3900 else 9.6
 
+    header_d = data.get("header") if isinstance(data.get("header"), dict) else {}
+    hc_d = data.get("hanhChinh") if isinstance(data.get("hanhChinh"), dict) else {}
+
     def fv(key: str) -> str:
         for cand in (key, f"inp_{key}"):
             v = data.get(cand)
-            if v not in (None, "", False) and str(v).strip():
+            if v not in (None, "", False) and not isinstance(v, (dict, list)) and str(v).strip():
                 return str(v).strip()
         return ""
 
+    pat_name = fv("patient_name") or str(hc_d.get("hoVaTen") or "").strip()
+    pat_pid = fv("pid") or str(header_d.get("maNguoiBenh") or header_d.get("maYT") or header_d.get("soLuuTru") or header_d.get("soNgoaiTru") or "").strip()
+    pat_age = fv("age") or str(hc_d.get("tuoi") or "").strip()
+    pat_dob = fv("dob") or str(hc_d.get("sinhNgay") or "").strip()
+    pat_gender = fv("gender")
+    if not pat_gender:
+        gioi = hc_d.get("gioi")
+        if gioi in (1, "1"):
+            pat_gender = "Nam"
+        elif gioi in (2, "2"):
+            pat_gender = "Nữ"
+        elif isinstance(gioi, str) and gioi.strip():
+            pat_gender = gioi.strip()
+
     who = []
-    if fv("patient_name"):
-        who.append(f"Người bệnh: <b>{esc(fv('patient_name'))}</b>")
-    if fv("pid"):
-        who.append(f"PID: {esc(fv('pid'))}")
-    if fv("age"):
-        who.append(f"{esc(fv('age'))} tuổi")
-    elif fv("dob"):
-        who.append(f"Sinh: {esc(fv('dob'))}")
-    if fv("gender"):
-        who.append(esc(fv("gender")))
+    if pat_name:
+        who.append(f"Người bệnh: <b>{esc(pat_name)}</b>")
+    if pat_pid:
+        who.append(f"PID: {esc(pat_pid)}")
+    if pat_age:
+        who.append(f"{esc(pat_age)} tuổi")
+    elif pat_dob:
+        who.append(f"Sinh: {esc(pat_dob)}")
+    if pat_gender:
+        who.append(esc(pat_gender))
 
     def bar(title: str) -> str:
         return f'<div class="ks-bar"><span class="ks-title">{title}</span></div>'

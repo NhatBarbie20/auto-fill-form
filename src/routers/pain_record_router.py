@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 from typing import Dict, Any, Optional
 from fastapi import APIRouter, HTTPException
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, FileResponse
 from pydantic import BaseModel, Field
 
@@ -19,7 +20,7 @@ pdf_service = PdfExportService()
 class ExtractRequest(BaseModel):
     message: str
     current_form_data: Optional[Dict[str, Any]] = None
-    custom_provider: Optional[str] = Field(None, description="Nhà cung cấp LLM (openrouter_gemini_2.5/openrouter_deepseek/openrouter_gemini_3.8/google/thinklabs/groq/openai)")
+    custom_provider: Optional[str] = Field(None, description="Nhà cung cấp LLM (openrouter/google/thinklabs/groq/openai; ưu tiên theo thứ tự này)")
     custom_key: Optional[str] = None
 
 class ExportRequest(BaseModel):
@@ -173,10 +174,11 @@ async def get_medical_image_endpoint(image_name: str):
 
 @router.post("/export-pdf", summary="Xuất File PDF 19 Trang Vinmec")
 async def export_pain_record_pdf(req: ExportPdfRequest):
-    """Xuất trực tiếp file .PDF bằng PyMuPDF và trả về file để tải."""
-    filename = f"benh_an_{req.patient_id.replace('-', '_')}_{int(time.time())}.pdf"
+    """Biên dịch Bệnh án Đau bằng LaTeX và trả về PDF để tải."""
+    filename = f"benh_an_{(req.patient_id or 'BN').replace('-', '_').replace('/', '_')}_{int(time.time())}.pdf"
     try:
-        pdf_path = pdf_service.generate_pdf(
+        pdf_path = await run_in_threadpool(
+            pdf_service.generate_pdf,
             filled_data=req.form_data or {},
             filename=filename
         )

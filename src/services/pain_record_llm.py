@@ -672,37 +672,92 @@ class PainRecordLLMService:
     # =========================================================================
     # TRANG TỔNG HỢP K-SOAP (sinh MỘT LẦN khi kết thúc ca khám)
     # =========================================================================
-    def _default_provider_chain(self) -> List[tuple]:
-        """Chuỗi provider mặc định (cùng thứ tự ưu tiên với extract_and_chat)."""
-        openrouter_key = (os.getenv("OPEN_ROUTER") or os.getenv("OPENROUTER_API_KEY", "")).strip()
-        thinklabs_key = os.getenv("THINKLABS_API_KEY", "").strip()
-        google_key = os.getenv("GOOGLE_API_KEY", "").strip()
-        groq_key = os.getenv("GROQ_API_KEY", "").strip()
-        openai_key = os.getenv("OPENAI_API_KEY", "").strip()
+    # =========================================================================
+    # CẤU HÌNH PROVIDER TẬP TRUNG
+    # Thứ tự ưu tiên: OpenRouter -> Google Gemini -> Thinklabs -> Groq -> OpenAI -> Offline NLP
+    # =========================================================================
+    PRIORITY_ORDER = ("openrouter", "google", "thinklabs", "groq", "openai")
+    _OPENROUTER_DEFAULT_MODELS = (
+        ("openrouter_gemini_3.5", "google/gemini-3.5-flash"),
+        ("openrouter_deepseek", "deepseek/deepseek-chat"),
+        ("openrouter_gpt4o_mini", "openai/gpt-4o-mini"),
+    )
+
+    @staticmethod
+    def _get_env_keys() -> Dict[str, str]:
+        return {
+            "openrouter": (os.getenv("OPENROUTER_API_KEY") or os.getenv("OPEN_ROUTER") or "").strip(),
+            "google": (os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY") or "").strip(),
+            "thinklabs": os.getenv("THINKLABS_API_KEY", "").strip(),
+            "groq": os.getenv("GROQ_API_KEY", "").strip(),
+            "openai": os.getenv("OPENAI_API_KEY", "").strip(),
+        }
+
+    @staticmethod
+    def _is_valid_key(key: str) -> bool:
+        k = (key or "").strip()
+        return len(k) > 10 and not k.lower().startswith(("sk-...", "your_", "xxx"))
+
+    @staticmethod
+    def _gemini_model() -> str:
+        return (os.getenv("GEMINI_MODEL") or "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+
+    def _openrouter_model_chain(self) -> List[tuple]:
+        chain = list(self._OPENROUTER_DEFAULT_MODELS)
+        custom = (os.getenv("OPENROUTER_MODEL") or "").strip()
+        if custom and custom not in [m for _, m in chain]:
+            chain.insert(0, ("openrouter_custom", custom))
+        return chain
+
+    def _resolve_openrouter_model(self, provider: str) -> str:
+        p = (provider or "").strip()
+        if p.startswith("openrouter:"):
+            return p.split(":", 1)[1].strip() or "google/gemini-3.5-flash"
+        if p == "openrouter_custom":
+            return (os.getenv("OPENROUTER_MODEL") or "google/gemini-3.5-flash").strip()
+        if p == "openrouter":
+            return (os.getenv("OPENROUTER_MODEL") or "google/gemini-3.5-flash").strip()
+        legacy = {"openrouter_gemini_3.8": "google/gemini-3.5-flash"}
+        if p in legacy:
+            return legacy[p]
+        for tag, model in self._OPENROUTER_DEFAULT_MODELS:
+            if tag == p:
+                return model
+        return "google/gemini-3.5-flash"
+
+    def build_provider_chain(self, custom_provider: Optional[str] = None, custom_key: Optional[str] = None) -> List[tuple]:
+        """Nguồn duy nhất xác định chuỗi provider: OpenRouter -> Gemini -> Thinklabs -> Groq -> OpenAI."""
+        keys = self._get_env_keys()
+        cp = (custom_provider or "").strip()
+        if cp == "gemini":
+            cp = "google"
+
+        if cp and custom_key and len(custom_key.strip()) > 10:
+            return [(cp, custom_key.strip())]
+
+        if cp:
+            if cp.startswith("openrouter") and self._is_valid_key(keys["openrouter"]):
+                return [(cp, keys["openrouter"])]
+            if cp in keys and cp != "openrouter" and self._is_valid_key(keys[cp]):
+                return [(cp, keys[cp])]
 
         chain: List[tuple] = []
-        if len(openrouter_key) > 10:
-            chain += [("openrouter_gemini_2.5", openrouter_key), ("openrouter_deepseek", openrouter_key), ("openrouter_gemini_3.8", openrouter_key)]
-        if len(google_key) > 10:
-            chain.append(("google", google_key))
-        if len(thinklabs_key) > 10:
-            chain.append(("thinklabs", thinklabs_key))
-        if len(groq_key) > 10:
-            chain.append(("groq", groq_key))
-        if len(openai_key) > 10 and not openai_key.startswith("sk-..."):
-            chain.append(("openai", openai_key))
+        if self._is_valid_key(keys["openrouter"]):
+            chain += [(tag, keys["openrouter"]) for tag, _ in self._openrouter_model_chain()]
+        for name in ("google", "thinklabs", "groq", "openai"):
+            if self._is_valid_key(keys[name]):
+                chain.append((name, keys[name]))
         return chain
+
+    def _default_provider_chain(self) -> List[tuple]:
+        """Chuỗi provider mặc định: OpenRouter -> Gemini -> Thinklabs -> Groq -> OpenAI."""
+        return self.build_provider_chain()
 
     async def _chat_json(self, provider: str, api_key: str, system_prompt: str, user_prompt: str, timeout: float = 90.0) -> Dict[str, Any]:
         """Gọi một provider với system/user prompt bất kỳ và trả về JSON object đã parse."""
-        openrouter_models = {
-            "openrouter_gemini_2.5": "google/gemini-2.5-flash",
-            "openrouter_deepseek": "deepseek/deepseek-chat",
-            "openrouter_gemini_3.8": "google/gemini-3.8-flash",
-        }
         async with httpx.AsyncClient(timeout=timeout) as client:
             if provider == "google":
-                url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{self._gemini_model()}:generateContent?key={api_key}"
                 payload = {
                     "contents": [{"parts": [{"text": system_prompt + "\n\n" + user_prompt}]}],
                     "generationConfig": {"response_mime_type": "application/json", "temperature": 0.1},
@@ -715,9 +770,9 @@ class PainRecordLLMService:
                 headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
                 messages = [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}]
                 payload: Dict[str, Any] = {"messages": messages, "temperature": 0.1, "response_format": {"type": "json_object"}}
-                if provider in openrouter_models:
+                if provider.startswith("openrouter"):
                     url = "https://openrouter.ai/api/v1/chat/completions"
-                    payload["model"] = openrouter_models[provider]
+                    payload["model"] = self._resolve_openrouter_model(provider)
                     headers["HTTP-Referer"] = "http://localhost:8005"
                     headers["X-Title"] = "Auto Fill Form Clinical AI"
                 elif provider == "groq":
@@ -832,49 +887,181 @@ class PainRecordLLMService:
             "plan": plan[:6],
         }
 
-    async def generate_ksoap_summary(self, transcript: str = "", form_data: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
-        """
-        Sinh trang tổng hợp K-SOAP từ hội thoại + các trường bệnh án đã điền.
-        Trả về dict K-SOAP đã chuẩn hóa, hoặc None nếu không đủ dữ liệu / mọi provider đều lỗi.
-        """
-        from datetime import datetime
-
-        # Chỉ gửi các trường có giá trị thật, bỏ tiền tố inp_/chk_ và các khóa nội bộ
-        # Giao diện gửi mỗi trường dưới nhiều khóa (inp_x, chk_x, x) và tự chèn điểm mặc định (VAS 8/9/4, tổng điểm 0)
-        # khi ô còn trống → chỉ tin giá trị gốc từ ô nhập (khóa có tiền tố), bỏ khóa bí danh và điểm số bằng 0.
-        data = form_data or {}
-        alias_keys = {"vas_score", "vas_now", "vas_strongest_4weeks", "vas_average_4weeks"}
+    @staticmethod
+    def _flatten_form_fields(data: Dict[str, Any]) -> Dict[str, Any]:
+        """Làm phẳng form_data (hỗ trợ cả form 30 phẳng lẫn form 01-29 phân cấp lồng nhau) để sinh K-SOAP."""
+        alias_keys = {"vas_score", "vas_now", "vas_strongest_4weeks", "vas_average_4weeks", "ksoap_summary", "templateId", "_meta"}
         score_key = re.compile(r"^(vas_|p6_|beck_|dn4_score$|pain_scale)|_score$|_(min|max)$")
         from_ui = any(str(k).startswith("inp_") for k in data)
         ui_vas_defaults = {"vas_current": "8", "vas_max": "9", "vas_min": "4"}
         fields: Dict[str, Any] = {}
-        for key, val in data.items():
-            key = str(key)
-            raw_key = re.sub(r"^(inp_|chk_)", "", key)
-            if raw_key in alias_keys or raw_key == "ksoap_summary":
-                continue
-            if key == raw_key and (f"inp_{raw_key}" in data or f"chk_{raw_key}" in data):
-                continue  # đã có bản gốc mang tiền tố
-            # Form trên giao diện khởi tạo sẵn VAS = 8 / 9 / 4 khi chưa ai chấm điểm → không coi đó là điểm thật
-            if from_ui and str(val).strip() == ui_vas_defaults.get(raw_key):
-                continue
-            if val in (None, "", False, [], {}) or isinstance(val, (dict, list)):
-                continue
-            if isinstance(val, str) and not val.strip():
-                continue
-            if score_key.search(raw_key) and str(val).strip() in ("0", "0.0"):
-                continue
-            # Trang 4 có cả ô chữ và ô tích cùng tên → ưu tiên nội dung chữ
-            if isinstance(val, bool) and isinstance(fields.get(raw_key), str):
-                continue
-            fields[raw_key] = val
+
+        def _walk(node: Any, prefix: str) -> None:
+            if isinstance(node, dict):
+                for raw_k, val in node.items():
+                    key = str(raw_k)
+                    clean_k = re.sub(r"^(inp_|chk_)", "", key)
+                    full_k = f"{prefix}.{clean_k}" if prefix else clean_k
+                    if clean_k in alias_keys or key in alias_keys:
+                        continue
+                    if not prefix and key == clean_k and (f"inp_{clean_k}" in node or f"chk_{clean_k}" in node):
+                        continue
+                    if not prefix and from_ui and str(val).strip() == ui_vas_defaults.get(clean_k):
+                        continue
+                    if val in (None, "", False, [], {}):
+                        continue
+                    if isinstance(val, dict):
+                        _walk(val, full_k)
+                    elif isinstance(val, list):
+                        if all(not isinstance(x, (dict, list)) for x in val):
+                            joined = ", ".join(str(x).strip() for x in val if x not in (None, "", False) and str(x).strip())
+                            if joined:
+                                fields[full_k] = joined
+                        else:
+                            for idx, item in enumerate(val):
+                                _walk(item, f"{full_k}[{idx}]")
+                    else:
+                        if isinstance(val, str) and not val.strip():
+                            continue
+                        if score_key.search(clean_k) and str(val).strip() in ("0", "0.0"):
+                            continue
+                        if isinstance(val, bool) and isinstance(fields.get(full_k), str):
+                            continue
+                        fields[full_k] = val
+
+        _walk(data, "")
+        return fields
+
+    @staticmethod
+    def _build_offline_ksoap_summary(transcript: str, fields: Dict[str, Any], form_title: str = "") -> Optional[Dict[str, Any]]:
+        """Tạo bản tóm tắt K-SOAP chuẩn hóa theo luật nội bộ khi không có kết nối LLM trực tuyến."""
+        from datetime import datetime
+
+        def _pick(*substrs: str) -> str:
+            for sub in substrs:
+                sub_l = sub.lower()
+                for k, v in fields.items():
+                    if sub_l in k.lower() and isinstance(v, (str, int, float)) and str(v).strip():
+                        return str(v).strip()
+            return ""
+
+        reason = _pick("lyDoVaoVien", "reason", "chief_complaint", "trieuChung")
+        history_ill = _pick("quaTrinhBenhLy", "history_present", "onset")
+        past_hist = _pick("tienSuBanThan", "tienSuGiaDinh", "past_history", "benhKemTheo")
+        curr_meds = _pick("current_medications", "phuongPhapDieuTri", "thuocDangDung")
+        exam_general = _pick("toanThan", "khamToanThan", "general_exam")
+        vitals_parts = []
+        for label, key in [("Mạch", "mach"), ("Nhiệt độ", "nhietDo"), ("HA", "huyetAp"), ("Nhịp thở", "nhipTho"), ("Cân nặng", "canNang")]:
+            v = _pick(key)
+            if v:
+                vitals_parts.append(f"{label}: {v}")
+        obj_parts = []
+        if vitals_parts:
+            obj_parts.append("Sinh hiệu (" + ", ".join(vitals_parts) + ")")
+        if exam_general:
+            obj_parts.append(exam_general)
+        can_lam_sang = _pick("tomTatKetQuaXetNghiem", "tomTatKetQuaCanLamSang", "xetNghiemCanLam")
+        if can_lam_sang:
+            obj_parts.append(f"CLS: {can_lam_sang}")
+
+        diag_main = _pick("chanDoan.raVien.benhChinh", "benhChinh", "chanDoanBanDau", "khiVaoKhoaDieuTri.ten", "chanDoanKhiRaVien")
+        diag_sub = _pick("benhKemTheo", "phanBiet")
+        diag_text = diag_main + (f" (Kèm: {diag_sub})" if diag_sub else "")
+        plan_text = _pick("huongDieuTriTiep", "huongDieuTri", "phuongPhapDieuTri", "daXuLy")
+
+        present_kw: List[str] = []
+        for candidate in (reason, diag_main):
+            if candidate:
+                for chunk in re.split(r"[,;\n]+", candidate):
+                    c = chunk.strip()
+                    if 2 <= len(c) <= 45 and c not in present_kw:
+                        present_kw.append(c)
+        if not present_kw and transcript:
+            for m in re.findall(r"(?:đau\s+[^\.,;\n]{2,25}|sốt\s*[^\.,;\n]{0,18}|mất ngủ|lo âu|trầm cảm|khó thở|ho\s*[^\.,;\n]{0,15}|tê\s+[^\.,;\n]{2,20})", transcript, re.IGNORECASE):
+                val = m.strip()
+                if val and val not in present_kw:
+                    present_kw.append(val)
+
+        if not reason and transcript:
+            patient_lines = [
+                re.sub(r"^[^:]{1,30}:\s*", "", ln).strip()
+                for ln in transcript.splitlines()
+                if ln.strip()
+            ]
+            reason = " ".join(patient_lines[:2])[:220]
+
+        timeline = []
+        if history_ill:
+            timeline.append({"when": "Diễn biến", "event": history_ill})
+
+        steps = []
+        if plan_text:
+            for part in re.split(r"[;\n]+", plan_text):
+                p = part.strip()
+                if p:
+                    steps.append({"step": p, "condition": ""})
+        if not steps and diag_main:
+            steps.append({"step": f"Theo dõi và điều trị theo phác đồ {diag_main}", "condition": ""})
+
+        summary_obj = {
+            "keywords": {
+                "present": present_kw[:6],
+                "absent": [],
+                "past": ([past_hist[:45]] if past_hist else []),
+                "family": [],
+                "unknown": [],
+            },
+            "subjective": {
+                "chief_complaint": reason or (f"Khám theo mẫu {form_title}" if form_title else "Ghi nhận từ hồ sơ bệnh án"),
+                "timeline": timeline,
+                "past_history": past_hist,
+                "current_status": history_ill,
+                "current_medications": curr_meds,
+                "life_impact": "",
+            },
+            "objective": ". ".join(obj_parts) if obj_parts else "",
+            "assessment": {
+                "diagnosis": diag_text.strip(),
+                "reasoning": reason or history_ill,
+                "ruled_out": "",
+            },
+            "plan": steps[:6],
+            "generated_at": datetime.now().isoformat(timespec="seconds"),
+            "provider": "Offline Rule-Based K-SOAP",
+        }
+        has_any = (
+            any(summary_obj["keywords"].values())
+            or summary_obj["subjective"]["chief_complaint"]
+            or summary_obj["objective"]
+            or summary_obj["assessment"]["diagnosis"]
+            or summary_obj["plan"]
+        )
+        return summary_obj if has_any else None
+
+    async def generate_ksoap_summary(
+        self,
+        transcript: str = "",
+        form_data: Optional[Dict[str, Any]] = None,
+        form_id: str = "30_benh_an_dau",
+        form_title: str = "",
+    ) -> Optional[Dict[str, Any]]:
+        """
+        Sinh trang tổng hợp K-SOAP từ hội thoại + các trường bệnh án đã điền (hỗ trợ cả 30 mẫu phẳng & Bộ Y tế phân cấp).
+        Trả về dict K-SOAP đã chuẩn hóa, hoặc None nếu không có dữ liệu.
+        """
+        from datetime import datetime
+
+        data = form_data or {}
+        fields = self._flatten_form_fields(data)
 
         transcript = (transcript or "").strip()
-        if not transcript and len(fields) < 5:
+        if not transcript and len(fields) < 1:
             return None
 
+        form_label = form_title or form_id or "Bệnh án y khoa"
         user_prompt = (
-            f"NGÀY HÔM NAY: {datetime.now().strftime('%d/%m/%Y')}\n\n"
+            f"NGÀY HÔM NAY: {datetime.now().strftime('%d/%m/%Y')}\n"
+            f"LOẠI BỆNH ÁN: {form_label}\n\n"
             f"HỘI THOẠI:\n\"\"\"\n{transcript or '(không có bản ghi hội thoại)'}\n\"\"\"\n\n"
             f"CÁC TRƯỜNG BỆNH ÁN ĐÃ ĐIỀN (field_id: giá trị; true = ô được tích):\n"
             f"{json.dumps(fields, ensure_ascii=False, indent=1)}\n\n"
@@ -901,101 +1088,43 @@ class PainRecordLLMService:
                     raise RuntimeError("K-SOAP rỗng")
                 summary["generated_at"] = datetime.now().isoformat(timespec="seconds")
                 summary["provider"] = prov_name
-                print(f"[MediAI LLM] 📝 Đã sinh trang tổng hợp K-SOAP (provider: {prov_name}).", flush=True)
+                print(f"[MediAI LLM] 📝 Đã sinh trang tổng hợp K-SOAP ({form_id}, provider: {prov_name}).", flush=True)
                 return summary
             except Exception as exc:
                 logger.warning(f"[K-SOAP] {prov_name} thất bại ({exc}), thử provider tiếp theo...")
+
+        # Fallback offline khi chưa cấu hình API key hoặc toàn bộ provider ngoại tuyến
+        fallback = self._build_offline_ksoap_summary(transcript, fields, form_title=form_label)
+        if fallback:
+            print(f"[MediAI LLM] 📝 Sinh trang tổng hợp K-SOAP offline fallback ({form_id}).", flush=True)
+            return fallback
         return None
 
     def check_all_providers(self) -> Dict[str, Dict[str, Any]]:
-        """Check status of all LLM providers configured in the system."""
-        openrouter_key = (os.getenv("OPEN_ROUTER") or os.getenv("OPENROUTER_API_KEY", "")).strip()
-        thinklabs_key = os.getenv("THINKLABS_API_KEY", "").strip()
-        google_key = os.getenv("GOOGLE_API_KEY", "").strip()
-        groq_key = os.getenv("GROQ_API_KEY", "").strip()
-        openai_key = os.getenv("OPENAI_API_KEY", "").strip()
+        """Trạng thái các LLM provider (ưu tiên OpenRouter -> Gemini -> Thinklabs -> Groq -> OpenAI)."""
+        keys = self._get_env_keys()
         model_name = os.getenv("THINKLABS_MODEL_NAME", "gemma-4-26b-a4b-it-4bit-MLX-VLM").strip()
 
-        or_configured = bool(openrouter_key and len(openrouter_key) > 10)
-        or_preview = f"{openrouter_key[:6]}...{openrouter_key[-4:]}" if or_configured else "Chưa có key"
+        def prev(k: str) -> str:
+            return f"{k[:6]}...{k[-4:]}" if len(k) > 10 else "Chưa có key"
 
-        return {
-            "openrouter_gemini_2.5": {
-                "name": "OpenRouter (Gemini 2.5 Flash - Top 1)",
-                "configured": or_configured,
-                "key_preview": or_preview
-            },
-            "openrouter_deepseek": {
-                "name": "OpenRouter (DeepSeek Chat - Top 2)",
-                "configured": or_configured,
-                "key_preview": or_preview
-            },
-            "openrouter_gemini_3.8": {
-                "name": "OpenRouter (Gemini 3.8 Flash - Top 3)",
-                "configured": or_configured,
-                "key_preview": or_preview
-            },
-            "google": {
-                "name": "Google Gemini (gemini-2.5-flash)",
-                "configured": bool(google_key and len(google_key) > 10),
-                "key_preview": f"{google_key[:6]}...{google_key[-4:]}" if google_key else "Chưa có key"
-            },
-            "thinklabs": {
-                "name": f"Thinklabs Gemma ({model_name})",
-                "configured": bool(thinklabs_key and len(thinklabs_key) > 10),
-                "key_preview": f"{thinklabs_key[:6]}...{thinklabs_key[-4:]}" if thinklabs_key else "Chưa có key"
-            },
-            "groq": {
-                "name": "Groq (qwen/qwen3.6-27b)",
-                "configured": bool(groq_key and len(groq_key) > 10),
-                "key_preview": f"{groq_key[:6]}...{groq_key[-4:]}" if groq_key else "Chưa có key"
-            },
-            "openai": {
-                "name": "OpenAI (gpt-4o-mini)",
-                "configured": bool(openai_key and not openai_key.startswith("sk-...") and len(openai_key) > 10),
-                "key_preview": f"{openai_key[:6]}...{openai_key[-4:]}" if (openai_key and not openai_key.startswith("sk-...")) else "Chưa có key"
-            }
-        }
+        or_ok = self._is_valid_key(keys["openrouter"])
+        or_prev = prev(keys["openrouter"]) if or_ok else "Chưa có key"
+        result: Dict[str, Dict[str, Any]] = {}
+        for i, (tag, model) in enumerate(self._openrouter_model_chain(), start=1):
+            result[tag] = {"name": f"OpenRouter ({model}) - Ưu tiên 1.{i}", "configured": or_ok, "key_preview": or_prev}
+        result["google"] = {"name": f"Google Gemini ({self._gemini_model()}) - Ưu tiên 2", "configured": self._is_valid_key(keys["google"]), "key_preview": prev(keys["google"])}
+        result["thinklabs"] = {"name": f"Thinklabs Gemma ({model_name}) - Ưu tiên 3", "configured": self._is_valid_key(keys["thinklabs"]), "key_preview": prev(keys["thinklabs"])}
+        result["groq"] = {"name": "Groq (qwen/qwen3.6-27b) - Ưu tiên 4", "configured": self._is_valid_key(keys["groq"]), "key_preview": prev(keys["groq"])}
+        result["openai"] = {"name": "OpenAI (gpt-4o-mini) - Ưu tiên 5", "configured": self._is_valid_key(keys["openai"]), "key_preview": prev(keys["openai"])}
+        return result
 
     def get_available_provider(self, custom_provider: Optional[str] = None, custom_key: Optional[str] = None) -> tuple[str, str]:
-        """Determine which LLM provider to use based on available keys."""
-        openrouter_key = (os.getenv("OPEN_ROUTER") or os.getenv("OPENROUTER_API_KEY", "")).strip()
-        thinklabs_key = os.getenv("THINKLABS_API_KEY", "").strip()
-        google_key = os.getenv("GOOGLE_API_KEY", "").strip()
-        groq_key = os.getenv("GROQ_API_KEY", "").strip()
-        openai_key = os.getenv("OPENAI_API_KEY", "").strip()
-
-        if custom_provider and custom_key and len(custom_key.strip()) > 10:
-            return custom_provider, custom_key.strip()
-
-        # Custom provider lựa chọn riêng
-        if custom_provider in ("openrouter_gemini_2.5", "openrouter_deepseek", "openrouter_gemini_3.8", "openrouter"):
-            if openrouter_key and len(openrouter_key) > 10:
-                return (custom_provider if custom_provider != "openrouter" else "openrouter_gemini_2.5"), openrouter_key
-        elif custom_provider == "google" and google_key and len(google_key) > 10:
-            return "google", google_key
-        elif custom_provider == "thinklabs" and thinklabs_key and len(thinklabs_key) > 10:
-            return "thinklabs", thinklabs_key
-        elif custom_provider == "groq" and groq_key and len(groq_key) > 10:
-            return "groq", groq_key
-        elif custom_provider == "openai" and openai_key and len(openai_key) > 10 and not openai_key.startswith("sk-..."):
-            return "openai", openai_key
-
-        # Auto fallback priority:
-        # 1. OpenRouter Gemini 2.5 Flash -> 2. OpenRouter DeepSeek -> 3. OpenRouter Gemini 3.8 Flash
-        # 4. Google direct -> 5. Thinklabs -> 6. Groq -> 7. OpenAI
-        if openrouter_key and len(openrouter_key) > 10:
-            return "openrouter_gemini_2.5", openrouter_key
-        if google_key and len(google_key) > 10:
-            return "google", google_key
-        if thinklabs_key and len(thinklabs_key) > 10:
-            return "thinklabs", thinklabs_key
-        if groq_key and len(groq_key) > 10:
-            return "groq", groq_key
-        if openai_key and len(openai_key) > 10 and not openai_key.startswith("sk-..."):
-            return "openai", openai_key
-
-        return "none", ""
+        """Provider đầu tiên khả dụng theo chuỗi ưu tiên."""
+        chain = self.build_provider_chain(custom_provider, custom_key)
+        if not chain and custom_provider:
+            chain = self.build_provider_chain()
+        return chain[0] if chain else ("none", "")
 
     def _log_provider_status(self, custom_provider: Optional[str] = None) -> None:
         """Print which LLM providers are configured and which one will be used."""
@@ -1006,12 +1135,8 @@ class PainRecordLLMService:
         except Exception:
             pass
 
-        openrouter_key = (os.getenv("OPEN_ROUTER") or os.getenv("OPENROUTER_API_KEY", "")).strip()
-        thinklabs_key  = os.getenv("THINKLABS_API_KEY", "").strip()
-        google_key     = os.getenv("GOOGLE_API_KEY", "").strip()
-        groq_key       = os.getenv("GROQ_API_KEY", "").strip()
-        openai_key     = os.getenv("OPENAI_API_KEY", "").strip()
-        model_name     = os.getenv("THINKLABS_MODEL_NAME", "gemma-4-26b-a4b-it-4bit-MLX-VLM").strip()
+        _k = self._get_env_keys()
+        openrouter_key, thinklabs_key, google_key, groq_key, openai_key = _k["openrouter"], _k["thinklabs"], _k["google"], _k["groq"], _k["openai"]
 
         sep = "-" * 72
         print(f"\n{sep}")
@@ -1028,14 +1153,12 @@ class PainRecordLLMService:
             preview = f"{key[:6]}...{key[-4:]}"
             return f"  [OK]   {name:<32} | Key hop le [{preview}]"
 
-        print(_key_status(openrouter_key, "OpenRouter Gemini 2.5 (Top 1)"))
-        print(_key_status(openrouter_key, "OpenRouter DeepSeek (Top 2 Fallback)"))
-        print(_key_status(openrouter_key, "OpenRouter Gemini 3.8 (Top 3 Fallback)"))
-        print(_key_status(google_key, "Google Gemini 2.5 (Direct)"))
-        print(_key_status(thinklabs_key, "Thinklabs Gemma"))
-        print(_key_status(groq_key, "Groq (qwen3.6-27b)"))
+        print(_key_status(openrouter_key, "1. OpenRouter (Top 1)"))
+        print(_key_status(google_key, f"2. Google Gemini ({self._gemini_model()})"))
+        print(_key_status(thinklabs_key, "3. Thinklabs Gemma"))
+        print(_key_status(groq_key, "4. Groq (qwen3.6-27b)"))
         print(_key_status(
-            openai_key, "OpenAI (gpt-4o-mini)",
+            openai_key, "5. OpenAI (gpt-4o-mini)",
             extra_check=not (openai_key.startswith("sk-...") if openai_key else True)
         ))
 
@@ -1123,49 +1246,10 @@ class PainRecordLLMService:
         system_prompt = prompt_builder.build_system_prompt(canonical_form_id)
         start_t = time.time()
 
-        # Xác định danh sách các provider có thể thử theo thứ tự ưu tiên
-        openrouter_key = (os.getenv("OPEN_ROUTER") or os.getenv("OPENROUTER_API_KEY", "")).strip()
-        thinklabs_key  = os.getenv("THINKLABS_API_KEY", "").strip()
-        google_key     = os.getenv("GOOGLE_API_KEY", "").strip()
-        groq_key       = os.getenv("GROQ_API_KEY", "").strip()
-        openai_key     = os.getenv("OPENAI_API_KEY", "").strip()
-
-        candidate_providers = []
-        if custom_provider and custom_key and len(custom_key.strip()) > 10:
-            candidate_providers.append((custom_provider, custom_key.strip()))
-        elif custom_provider:
-            # Nếu người dùng chỉ định provider cụ thể nhưng không truyền key riêng
-            if custom_provider == "openrouter_gemini_2.5" and openrouter_key:
-                candidate_providers.append(("openrouter_gemini_2.5", openrouter_key))
-            elif custom_provider == "openrouter_deepseek" and openrouter_key:
-                candidate_providers.append(("openrouter_deepseek", openrouter_key))
-            elif custom_provider == "openrouter_gemini_3.8" and openrouter_key:
-                candidate_providers.append(("openrouter_gemini_3.8", openrouter_key))
-            elif custom_provider == "google" and google_key:
-                candidate_providers.append(("google", google_key))
-            elif custom_provider == "thinklabs" and thinklabs_key:
-                candidate_providers.append(("thinklabs", thinklabs_key))
-            elif custom_provider == "groq" and groq_key:
-                candidate_providers.append(("groq", groq_key))
-            elif custom_provider == "openai" and openai_key:
-                candidate_providers.append(("openai", openai_key))
-
-        if not candidate_providers:
-            # Chuỗi ưu tiên tự động (Auto Priority Chain):
-            # 1. OpenRouter Gemini 2.5 Flash -> 2. OpenRouter DeepSeek -> 3. OpenRouter Gemini 3.8 Flash
-            # -> 4. Google Gemini trực tiếp -> 5. Thinklabs -> 6. Groq -> 7. OpenAI
-            if openrouter_key and len(openrouter_key) > 10:
-                candidate_providers.append(("openrouter_gemini_2.5", openrouter_key))
-                candidate_providers.append(("openrouter_deepseek", openrouter_key))
-                candidate_providers.append(("openrouter_gemini_3.8", openrouter_key))
-            if google_key and len(google_key) > 10:
-                candidate_providers.append(("google", google_key))
-            if thinklabs_key and len(thinklabs_key) > 10:
-                candidate_providers.append(("thinklabs", thinklabs_key))
-            if groq_key and len(groq_key) > 10:
-                candidate_providers.append(("groq", groq_key))
-            if openai_key and len(openai_key) > 10 and not openai_key.startswith("sk-..."):
-                candidate_providers.append(("openai", openai_key))
+        # Chuỗi ưu tiên: OpenRouter -> Gemini -> Thinklabs -> Groq -> OpenAI
+        candidate_providers = self.build_provider_chain(custom_provider, custom_key)
+        if not candidate_providers and custom_provider:
+            candidate_providers = self.build_provider_chain()
 
         from datetime import datetime
         today_str = datetime.now().strftime("%d/%m/%Y")
@@ -1203,16 +1287,8 @@ YÊU CẦU:
         for prov_name, prov_key in candidate_providers:
             prov_start = time.time()
             try:
-                if prov_name == "openrouter_gemini_2.5":
-                    result = await self._call_openrouter(prov_key, "google/gemini-2.5-flash", prompt_content, system_prompt=system_prompt)
-                elif prov_name == "openrouter_deepseek":
-                    result = await self._call_openrouter(prov_key, "deepseek/deepseek-chat", prompt_content, system_prompt=system_prompt)
-                elif prov_name == "openrouter_gemini_3.8":
-                    result = await self._call_openrouter(prov_key, "google/gemini-3.8-flash", prompt_content, system_prompt=system_prompt)
-                elif prov_name.startswith("openrouter:") or prov_name == "openrouter":
-                    # Hỗ trợ custom model nếu truyền dạng openrouter:<model_id>
-                    custom_model = prov_name.split("openrouter:", 1)[1] if "openrouter:" in prov_name else "google/gemini-2.5-flash"
-                    result = await self._call_openrouter(prov_key, custom_model, prompt_content, system_prompt=system_prompt)
+                if prov_name.startswith("openrouter"):
+                    result = await self._call_openrouter(prov_key, self._resolve_openrouter_model(prov_name), prompt_content, system_prompt=system_prompt)
                 elif prov_name == "google":
                     result = await self._call_gemini(prov_key, prompt_content, system_prompt=system_prompt)
                 elif prov_name == "thinklabs":
@@ -1661,7 +1737,8 @@ YÊU CẦU:
     async def _call_gemini(self, api_key: str, prompt_content: str, system_prompt: Optional[str] = None) -> Dict[str, Any]:
         """Call Google Gemini REST API (Gemini 2.5 Flash / 1.5 Flash)."""
         sys_prompt = system_prompt or SYSTEM_PROMPT
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+        model_name = self._gemini_model()
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
         headers = {"Content-Type": "application/json"}
         payload = {
             "contents": [
@@ -1686,7 +1763,7 @@ YÊU CẦU:
             raw_text = result["candidates"][0]["content"]["parts"][0]["text"]
             parsed = self._clean_and_parse_json(raw_text)
             parsed["success"] = True
-            parsed["provider"] = "Google Gemini (gemini-2.5-flash)"
+            parsed["provider"] = f"Google Gemini ({model_name})"
             return parsed
 
     async def _call_groq(self, api_key: str, prompt_content: str, system_prompt: Optional[str] = None) -> Dict[str, Any]:
@@ -1896,40 +1973,10 @@ YÊU CẦU:
             return {"status": "success", "speakers": {}, "labeled_turns": []}
 
 
-        # Xác định chuỗi fallback cho phân vai
-        openrouter_key = (os.getenv("OPEN_ROUTER") or os.getenv("OPENROUTER_API_KEY", "")).strip()
-        thinklabs_key  = os.getenv("THINKLABS_API_KEY", "").strip()
-        google_key     = os.getenv("GOOGLE_API_KEY", "").strip()
-        groq_key       = os.getenv("GROQ_API_KEY", "").strip()
-
-        candidate_providers = []
-        if custom_provider and custom_key and len(custom_key.strip()) > 10:
-            candidate_providers.append((custom_provider, custom_key.strip()))
-        elif custom_provider:
-            if custom_provider == "openrouter_gemini_2.5" and openrouter_key:
-                candidate_providers.append(("openrouter_gemini_2.5", openrouter_key))
-            elif custom_provider == "openrouter_deepseek" and openrouter_key:
-                candidate_providers.append(("openrouter_deepseek", openrouter_key))
-            elif custom_provider == "openrouter_gemini_3.8" and openrouter_key:
-                candidate_providers.append(("openrouter_gemini_3.8", openrouter_key))
-            elif custom_provider == "google" and google_key:
-                candidate_providers.append(("google", google_key))
-            elif custom_provider == "thinklabs" and thinklabs_key:
-                candidate_providers.append(("thinklabs", thinklabs_key))
-            elif custom_provider == "groq" and groq_key:
-                candidate_providers.append(("groq", groq_key))
-
-        if not candidate_providers:
-            if openrouter_key and len(openrouter_key) > 10:
-                candidate_providers.append(("openrouter_gemini_2.5", openrouter_key))
-                candidate_providers.append(("openrouter_deepseek", openrouter_key))
-                candidate_providers.append(("openrouter_gemini_3.8", openrouter_key))
-            if google_key and len(google_key) > 10:
-                candidate_providers.append(("google", google_key))
-            if thinklabs_key and len(thinklabs_key) > 10:
-                candidate_providers.append(("thinklabs", thinklabs_key))
-            if groq_key and len(groq_key) > 10:
-                candidate_providers.append(("groq", groq_key))
+        # Chuỗi fallback phân vai: OpenRouter -> Gemini -> Thinklabs -> Groq -> OpenAI
+        candidate_providers = self.build_provider_chain(custom_provider, custom_key)
+        if not candidate_providers and custom_provider:
+            candidate_providers = self.build_provider_chain()
 
         # Chuẩn bị danh sách lượt thoại rút gọn cho LLM
         lines = []
@@ -2028,13 +2075,8 @@ TRẢ VỀ DUY NHẤT MỘT ĐỐI TƯỢNG JSON VỚI CẤU TRÚC SAU (không c
         system_role_prompt = "Bạn là chuyên gia AI Y tế phân tích cấu trúc hội thoại lâm sàng Bác sĩ - Bệnh nhân - Người nhà."
         
         async with httpx.AsyncClient(timeout=40.0) as client:
-            if provider.startswith("openrouter") or provider in ("openrouter_gemini_2.5", "openrouter_deepseek", "openrouter_gemini_3.8"):
-                if provider == "openrouter_deepseek":
-                    model_id = "deepseek/deepseek-chat"
-                elif provider == "openrouter_gemini_3.8":
-                    model_id = "google/gemini-3.8-flash"
-                else:
-                    model_id = "google/gemini-2.5-flash"
+            if provider.startswith("openrouter"):
+                model_id = self._resolve_openrouter_model(provider)
 
                 url = "https://openrouter.ai/api/v1/chat/completions"
                 headers = {
@@ -2058,7 +2100,7 @@ TRẢ VỀ DUY NHẤT MỘT ĐỐI TƯỢNG JSON VỚI CẤU TRÚC SAU (không c
                     return json.loads(re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text.strip(), flags=re.IGNORECASE))
 
             elif provider == "google":
-                url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{self._gemini_model()}:generateContent?key={api_key}"
                 payload = {
                     "contents": [{"parts": [{"text": system_role_prompt + "\n\n" + prompt_content}]}],
                     "generationConfig": {"response_mime_type": "application/json", "temperature": 0.1}
@@ -2081,6 +2123,21 @@ TRẢ VỀ DUY NHẤT MỘT ĐỐI TƯỢNG JSON VỚI CẤU TRÚC SAU (không c
                     "max_tokens": 1000
                 }
                 res = await client.post(f"{base_url}/chat/completions", headers={"Authorization": f"Bearer {api_key}"}, json=payload)
+                if res.status_code == 200:
+                    raw_text = res.json()["choices"][0]["message"]["content"]
+                    return json.loads(re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text.strip(), flags=re.IGNORECASE))
+
+            elif provider == "openai":
+                payload = {
+                    "model": "gpt-4o-mini",
+                    "messages": [
+                        {"role": "system", "content": system_role_prompt},
+                        {"role": "user", "content": prompt_content}
+                    ],
+                    "temperature": 0.1,
+                    "response_format": {"type": "json_object"}
+                }
+                res = await client.post("https://api.openai.com/v1/chat/completions", headers={"Authorization": f"Bearer {api_key}"}, json=payload)
                 if res.status_code == 200:
                     raw_text = res.json()["choices"][0]["message"]["content"]
                     return json.loads(re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text.strip(), flags=re.IGNORECASE))
