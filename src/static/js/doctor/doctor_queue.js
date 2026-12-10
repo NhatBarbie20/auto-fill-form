@@ -88,7 +88,7 @@ function renderQueueTable(items, kpi) {
         </td>
         <td class="px-5 py-3 font-mono font-semibold text-on-surface">${item.patient_id}</td>
         <td class="px-5 py-3 text-on-surface-variant">${escapeHtml(item.reason || 'Khám lâm sàng')}</td>
-        <td class="px-5 py-3 font-bold text-primary font-mono">${item.fee || '150.000 ₫'}</td>
+        <td class="px-5 py-3 font-bold text-primary font-mono">${item.fee || '-'}</td>
         <td class="px-5 py-3">${statusBadge}</td>
         <td class="px-5 py-3 text-right">
           <div class="flex items-center justify-end gap-2">
@@ -96,7 +96,7 @@ function renderQueueTable(items, kpi) {
               <span class="material-symbols-outlined text-base">visibility</span>
             </button>
             ${!isCompleted ? `
-              <button onclick="onStartExamFromQueue(${item.id}, '${item.patient_id}', '${escapeHtml(patName)}', '${patAge} • ${patGender}', '${escapeHtml(patAllergy)}', '${bp}', '${hr}', '${escapeHtml(item.reason || '')}', '', '${spo2}', '${temp}', '${item.fee || '150.000 ₫'}')" class="bg-primary text-on-primary hover:bg-primary-container px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 shadow-xs">
+              <button onclick="onStartExamFromQueue(${item.id}, '${item.patient_id}', '${escapeHtml(patName)}', '${patAge} • ${patGender}', '${escapeHtml(patAllergy)}', '${bp}', '${hr}', '${escapeHtml(item.reason || '')}', '', '${spo2}', '${temp}', '${item.fee || ''}')" class="bg-primary text-on-primary hover:bg-primary-container px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 shadow-xs">
                 <span class="material-symbols-outlined text-xs">stethoscope</span>
                 Vào Khám
               </button>
@@ -262,7 +262,7 @@ async function submitExistingPatientEncounter(startImmediately = false) {
 
   const p = patientDatabase[selectedExistingPatientCode];
   const reason = document.getElementById('inp_enc_reason').value.trim() || p.reason || 'Khám tổng quát';
-  const fee = document.getElementById('inp_enc_fee').value || p.fee || '150.000 ₫';
+  const fee = document.getElementById('inp_enc_fee').value || p.fee || '';
 
   // Lưu vào SQLite qua API
   try {
@@ -314,7 +314,7 @@ async function quickAddPatientToQueue(code) {
       body: JSON.stringify({
         patient_id: p.code,
         reason: p.reason || 'Khám lâm sàng',
-        fee: p.fee || '150.000 ₫',
+        fee: p.fee || '',
         type: 'general'
       })
     });
@@ -389,7 +389,7 @@ async function submitComprehensiveIntake(mode = 'queue') {
   const relGender = document.getElementById('inp_rel_gender').value;
   const relAddress = document.getElementById('inp_rel_address').value;
 
-  const fee = document.getElementById('inp_exam_fee').value || '150.000 ₫';
+  const fee = document.getElementById('inp_exam_fee').value || '';
   const reason = document.getElementById('inp_exam_reason').value.trim() || 'Khám sức khỏe tổng quát';
   const symptoms = document.getElementById('inp_exam_symptoms').value.trim() || '';
   const allergy = document.getElementById('inp_exam_allergy').value.trim() || 'Không có';

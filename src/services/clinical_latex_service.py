@@ -249,16 +249,16 @@ def _document(body: str, code: str, numbered: bool = True) -> str:
 \definecolor{footrule}{HTML}{DDDDDD}
 \definecolor{tbltint}{HTML}{FAFAFA}
 \definecolor{tblgray}{HTML}{F3F4F6}
-\definecolor{kwpresentfg}{HTML}{B91C1C}
-\definecolor{kwpresentbg}{HTML}{FDECEC}
-\definecolor{kwabsentfg}{HTML}{545F6B}
-\definecolor{kwabsentbg}{HTML}{F0F2F4}
-\definecolor{kwpastfg}{HTML}{1C4FAD}
-\definecolor{kwpastbg}{HTML}{E8F1FF}
-\definecolor{kwfamilyfg}{HTML}{6E339E}
-\definecolor{kwfamilybg}{HTML}{F5EBFC}
-\definecolor{kwunknownfg}{HTML}{9E6105}
-\definecolor{kwunknownbg}{HTML}{FFF5DB}
+\definecolor{kwpresentfg}{HTML}{1E293B}
+\definecolor{kwpresentbg}{HTML}{F1F5F9}
+\definecolor{kwabsentfg}{HTML}{475569}
+\definecolor{kwabsentbg}{HTML}{F8FAFC}
+\definecolor{kwpastfg}{HTML}{334155}
+\definecolor{kwpastbg}{HTML}{F8FAFC}
+\definecolor{kwfamilyfg}{HTML}{334155}
+\definecolor{kwfamilybg}{HTML}{F8FAFC}
+\definecolor{kwunknownfg}{HTML}{475569}
+\definecolor{kwunknownbg}{HTML}{F8FAFC}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{1.8pt}
 \setlength{\emergencystretch}{2em}
@@ -445,16 +445,16 @@ def _patient_line(data: dict) -> str:
 
 def _ksoap_pill(text: str, fg: str, bg: str) -> str:
     return (
-        rf"\tikz[baseline=(p.base)]\node(p)[draw={fg},fill={bg},rounded corners=2pt,"
-        rf"inner xsep=3.5pt,inner ysep=1.2pt,line width=0.45pt]{{\fontsize{{8.5}}{{10}}\selectfont\color{{{fg}}}{_tex_escape(text)}}};"
+        rf"\tikz[baseline=(p.base)]\node(p)[draw=footrule,fill={bg},rounded corners=2pt,"
+        rf"inner xsep=3.5pt,inner ysep=1.2pt,line width=0.4pt]{{\fontsize{{8}}{{9.5}}\selectfont\color{{{fg}}}{_tex_escape(text)}}};"
     )
 
 
 def _ksoap_band(label: str) -> str:
     return (
-        r"\par\vspace{3pt}\noindent"
-        rf"\fcolorbox{{ksoapbandbd}}{{ksoapbandbg}}{{\fontsize{{8}}{{9.5}}\selectfont\bfseries\color{{inkblue}} {_tex_escape(label)}}}"
-        r"{\color{ksoapbandbd}\leaders\hrule height 0.6pt\hfill\kern0pt}\par\vspace{2pt}"
+        r"\par\vspace{3pt}\noindent\hspace{12pt}"
+        rf"{{\fontsize{{8}}{{9.5}}\selectfont\bfseries\color{{ksoapmuted}} {_tex_escape(label.upper())}}}\hspace{{4pt}}"
+        r"{\color{footrule}\leaders\hrule height 0.5pt\hfill\kern0pt}\par\vspace{2pt}"
     )
 
 
@@ -463,8 +463,9 @@ def _ksoap_row(label: str, text: Any) -> str:
     if not s:
         return ""
     return (
-        r"\noindent\begin{tabularx}{\linewidth}{@{}p{29mm}@{\hspace{4pt}}X@{}}"
-        rf"\textbf{{\color{{inkblue}}{_tex_escape(label)}}} & {_tex_escape(s, allow_newlines=True)} \\"
+        r"\noindent\hspace{12pt}\begin{tabularx}{\dimexpr\linewidth-12pt}{@{}p{27mm}@{\hspace{4pt}}X@{}}"
+        rf"{{\fontsize{{9}}{{11.5}}\selectfont\bfseries\color{{ksoapmuted}}{_tex_escape(label)}}} & "
+        rf"{{\fontsize{{9}}{{11.5}}\selectfont {_tex_escape(s, allow_newlines=True)}}} \\"
         r"\end{tabularx}\par"
     )
 
@@ -474,50 +475,79 @@ def build_ksoap_body(summary: dict, data: dict, *, hospital: str = "", subtitle:
     if hospital and "vinmec" not in hospital.lower():
         body.append(rf"\textbf{{{_tex_escape(hospital)}}}\par")
     body.append(
-        r"\noindent\colorbox{inkblue}{\parbox{\dimexpr\linewidth-2\fboxsep}"
-        r"{\vspace{2pt}\fontsize{11.5}{13.5}\selectfont\bfseries\color{white}\ TÓM TẮT\vspace{2pt}}}\par\vspace{4pt}"
+        r"\noindent{\fontsize{12}{14}\selectfont\bfseries TÓM TẮT}\par\vspace{2pt}"
+        r"\noindent{\color{black}\rule{\linewidth}{0.8pt}}\par\vspace{4pt}"
     )
-    who_line = _patient_line(data)
-    if who_line:
-        body.append(rf"{{\small\color{{ksoapmuted}} {who_line}}}\par\vspace{{3pt}}")
-    elif subtitle:
-        body.append(rf"{{\small\color{{ksoapmuted}} {_tex_escape(subtitle)}}}\par\vspace{{3pt}}")
 
     if not summary:
         return "\n".join([*body, r"\par\bigskip{\centering\color{ksoapmuted} Chưa có tóm tắt.\par}"])
 
+    pinfo = _safe_dict(summary.get("patient_info"))
     keywords = _safe_dict(summary.get("keywords"))
     subjective = _safe_dict(summary.get("subjective"))
     assessment = _safe_dict(summary.get("assessment"))
 
-    body.append(r"\par\vspace{4pt}{\fontsize{10.5}{12.5}\selectfont\bfseries\color{inkblue} I. Triệu chứng \& bệnh}\par\vspace{2pt}")
+    header_d = _safe_dict(data.get("header"))
+    hc_d = _safe_dict(data.get("hanhChinh"))
+
+    def _fv(key: str) -> str:
+        for cand in (key, f"inp_{key}"):
+            v = data.get(cand)
+            if v not in (None, "", False) and not isinstance(v, (dict, list)) and str(v).strip():
+                return str(v).strip()
+        return ""
+
+    pat_gender = str(pinfo.get("gender") or "").strip() or _fv("gender")
+    if not pat_gender:
+        gioi = hc_d.get("gioi")
+        pat_gender = "Nam" if gioi in (1, "1") else ("Nữ" if gioi in (2, "2") else str(gioi or "").strip())
+
+    # I. Thông tin người bệnh
+    body.append(r"\par\vspace{4pt}{\fontsize{10.5}{12.5}\selectfont\bfseries I. Thông tin người bệnh}\par\vspace{2pt}")
+    info_rows = [
+        _ksoap_row("Họ và tên:", str(pinfo.get("full_name") or "").strip() or _fv("patient_name") or hc_d.get("hoVaTen")),
+        _ksoap_row("Ngày sinh:", str(pinfo.get("dob") or "").strip() or _fv("dob") or hc_d.get("sinhNgay")),
+        _ksoap_row("Tuổi:", str(pinfo.get("age") or "").strip() or _fv("age") or hc_d.get("tuoi")),
+        _ksoap_row("Giới tính:", pat_gender),
+        _ksoap_row("Số điện thoại:", str(pinfo.get("phone") or "").strip() or _fv("mobile_phone") or _fv("phone") or hc_d.get("dienThoai")),
+        _ksoap_row("Địa chỉ:", str(pinfo.get("address") or "").strip() or _fv("address") or hc_d.get("diaChi")),
+        _ksoap_row("Nghề nghiệp:", str(pinfo.get("occupation") or "").strip() or _fv("occupation") or _fv("job") or hc_d.get("ngheNghiep")),
+        _ksoap_row("Mã bệnh nhân:", str(pinfo.get("pid") or "").strip() or _fv("pid") or header_d.get("maNguoiBenh") or header_d.get("maYT")),
+    ]
+    body.extend(info_rows if any(info_rows) else [r"\hspace{12pt}{\fontsize{9}{11.5}\selectfont\color{ksoapmuted} Chưa ghi nhận thông tin hành chính.}\par"])
+
+    # II. Triệu chứng & bệnh
+    body.append(r"\par\vspace{4pt}{\fontsize{10.5}{12.5}\selectfont\bfseries II. Triệu chứng \& bệnh}\par\vspace{2pt}")
     kw_rows: list[str] = []
     for key, label, _, _ in KSOAP_KEYWORD_GROUPS:
         items = [str(item).strip() for item in (keywords.get(key) or []) if str(item).strip()]
         if not items:
             continue
-        fg, bg = KSOAP_PILL_STYLES.get(key, ("inkblue", "ksoapbandbg"))
+        fg, bg = KSOAP_PILL_STYLES.get(key, ("kwpresentfg", "kwpresentbg"))
         pills = " ".join(_ksoap_pill(item, fg, bg) for item in items)
         kw_rows.append(
-            r"\noindent\begin{tabularx}{\linewidth}{@{}p{22mm}@{\hspace{4pt}}X@{}}"
-            rf"{{\fontsize{{8}}{{10}}\selectfont\bfseries\color{{{fg}}}{_tex_escape(label)}}} & {pills} \\"
+            r"\noindent\hspace{12pt}\begin{tabularx}{\dimexpr\linewidth-12pt}{@{}p{20mm}@{\hspace{4pt}}X@{}}"
+            rf"{{\fontsize{{8.5}}{{10.5}}\selectfont\bfseries\color{{ksoapmuted}}{_tex_escape(label)}:}} & {pills} \\"
             r"\end{tabularx}\par\vspace{1pt}"
         )
-    body.extend(kw_rows or [r"{\color{ksoapmuted} Chưa trích được từ khóa.}\par"])
+    body.extend(kw_rows or [r"\hspace{12pt}{\fontsize{9}{11.5}\selectfont\color{ksoapmuted} Chưa trích được từ khóa.}\par"])
 
-    body.append(r"\par\vspace{5pt}{\fontsize{10.5}{12.5}\selectfont\bfseries\color{inkblue} II. Lời kể của người bệnh}\par\vspace{2pt}")
+    # III. Lời kể của người bệnh
+    body.append(r"\par\vspace{5pt}{\fontsize{10.5}{12.5}\selectfont\bfseries III. Lời kể của người bệnh}\par\vspace{2pt}")
     body.append(_ksoap_row("Lý do khám:", subjective.get("chief_complaint")))
 
     timeline = [r for r in (subjective.get("timeline") or []) if isinstance(r, dict) and r.get("event")]
     if timeline or subjective.get("past_history"):
         body.append(_ksoap_band("Quá khứ"))
         if timeline:
-            tl_rows = [r"\hspace{4pt}\begin{tabularx}{\dimexpr\linewidth-6pt}{|@{\hspace{-3.1pt}}l@{\hspace{4pt}}p{25mm}@{\hspace{4pt}}X@{}}"]
+            tl_rows = [r"\hspace{16pt}\begin{tabularx}{\dimexpr\linewidth-18pt}{|@{\hspace{-2.8pt}}l@{\hspace{4pt}}p{24mm}@{\hspace{4pt}}X@{}}"]
             for row in timeline:
                 when = _tex_escape(str(row.get("when") or "—"))
                 evt = _tex_escape(str(row.get("event") or ""))
                 tl_rows.append(
-                    rf"{{\color{{inkblue}}$\bullet$}} & \textbf{{\color{{inkblue}}{when}}} & {evt} \\"
+                    rf"{{\fontsize{{8}}{{10}}\selectfont\color{{ksoapmuted}}$\bullet$}} & "
+                    rf"{{\fontsize{{9}}{{11.5}}\selectfont\bfseries\color{{ksoapmuted}}{when}}} & "
+                    rf"{{\fontsize{{9}}{{11.5}}\selectfont {evt}}} \\"
                 )
             tl_rows.append(r"\end{tabularx}\par\vspace{2pt}")
             body.append("\n".join(tl_rows))
@@ -529,33 +559,40 @@ def build_ksoap_body(summary: dict, data: dict, *, hospital: str = "", subtitle:
         body.append(_ksoap_row("Thuốc đang dùng:", subjective.get("current_medications")))
         body.append(_ksoap_row("Ảnh hưởng sống:", subjective.get("life_impact")))
 
-    body.append(r"\par\vspace{5pt}{\fontsize{10.5}{12.5}\selectfont\bfseries\color{inkblue} III. Thăm khám \& cận lâm sàng}\par\vspace{2pt}")
+    # IV. Thăm khám & cận lâm sàng
+    body.append(r"\par\vspace{5pt}{\fontsize{10.5}{12.5}\selectfont\bfseries IV. Thăm khám \& cận lâm sàng}\par\vspace{2pt}")
     objective = str(summary.get("objective") or "").strip()
     if objective:
-        body.append(_tex_escape(objective, allow_newlines=True) + r"\par")
+        body.append(
+            r"\noindent\hspace{12pt}\parbox{\dimexpr\linewidth-12pt}"
+            rf"{{\fontsize{{9}}{{11.5}}\selectfont {_tex_escape(objective, allow_newlines=True)}}}\par"
+        )
     else:
-        body.append(r"{\color{ksoapmuted} Chưa ghi nhận dữ kiện thăm khám khách quan trong buổi khám.}\par")
+        body.append(r"\hspace{12pt}{\fontsize{9}{11.5}\selectfont\color{ksoapmuted} Chưa ghi nhận dữ kiện thăm khám khách quan trong buổi khám.}\par")
 
-    body.append(r"\par\vspace{5pt}{\fontsize{10.5}{12.5}\selectfont\bfseries\color{inkblue} IV. Nhận định của bác sĩ}\par\vspace{2pt}")
+    # V. Nhận định của bác sĩ
+    body.append(r"\par\vspace{5pt}{\fontsize{10.5}{12.5}\selectfont\bfseries V. Nhận định của bác sĩ}\par\vspace{2pt}")
     a_rows = [
         _ksoap_row(label, assessment.get(key))
         for key, label in (("diagnosis", "Chẩn đoán:"), ("reasoning", "Căn cứ:"), ("ruled_out", "Đã loại trừ:"))
     ]
-    body.extend(a_rows if any(a_rows) else [r"{\color{ksoapmuted} Chưa ghi nhận nhận định của bác sĩ.}\par"])
+    body.extend(a_rows if any(a_rows) else [r"\hspace{12pt}{\fontsize{9}{11.5}\selectfont\color{ksoapmuted} Chưa ghi nhận nhận định của bác sĩ.}\par"])
 
-    body.append(r"\par\vspace{5pt}{\fontsize{10.5}{12.5}\selectfont\bfseries\color{inkblue} V. Kế hoạch}\par\vspace{2pt}")
+    # VI. Kế hoạch
+    body.append(r"\par\vspace{5pt}{\fontsize{10.5}{12.5}\selectfont\bfseries VI. Kế hoạch}\par\vspace{2pt}")
     steps = [step for step in (summary.get("plan") or []) if isinstance(step, dict) and step.get("step")]
     if steps:
         for index, step in enumerate(steps, 1):
             cond = str(step.get("condition") or "").strip()
-            cond_tex = rf"\par{{\small\color{{ksoapcond}} Điều kiện: {_tex_escape(cond)}}}" if cond else ""
+            cond_tex = rf"\par{{\fontsize{{8.5}}{{10.5}}\selectfont\itshape\color{{ksoapmuted}} Điều kiện: {_tex_escape(cond)}}}" if cond else ""
             body.append(
-                r"\noindent\begin{tabularx}{\linewidth}{@{}p{5mm}@{\hspace{2pt}}X@{}}"
-                rf"\textbf{{\color{{inkblue}}{index}.}} & {_tex_escape(step['step'])}{cond_tex} \\"
+                r"\noindent\hspace{12pt}\begin{tabularx}{\dimexpr\linewidth-12pt}{@{}p{5mm}@{\hspace{2pt}}X@{}}"
+                rf"{{\fontsize{{9}}{{11.5}}\selectfont\bfseries {index}.}} & "
+                rf"{{\fontsize{{9}}{{11.5}}\selectfont {_tex_escape(step['step'])}{cond_tex}}} \\"
                 r"\end{tabularx}\par\vspace{1pt}"
             )
     else:
-        body.append(r"{\color{ksoapmuted} Chưa ghi nhận kế hoạch điều trị.}\par")
+        body.append(r"\hspace{12pt}{\fontsize{9}{11.5}\selectfont\color{ksoapmuted} Chưa ghi nhận kế hoạch điều trị.}\par")
 
     note = "Trang tổng hợp do AI sinh từ hội thoại và bệnh án, chưa thay thế nhận định của bác sĩ — cần rà soát trước khi sử dụng."
     if summary.get("generated_at"):

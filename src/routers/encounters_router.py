@@ -147,7 +147,7 @@ class FinalizeEncounterRequest(BaseModel):
     form_data: Optional[Union[Dict[str, Any], str]] = Field(default_factory=dict)
     vitals: Optional[Union[Dict[str, Any], str]] = None
     medications: Optional[str] = None
-    fee: Optional[str] = "150.000 ₫"
+    fee: Optional[str] = ""
     audio_path: Optional[str] = None
     audio_duration: Optional[str] = None
     form_id: Optional[str] = None
@@ -259,7 +259,7 @@ async def finalize_exam(encounter_id: str, req: FinalizeEncounterRequest, backgr
             form_data=req.form_data,
             vitals=req.vitals,
             medications=req.medications,
-            fee=req.fee or "150.000 ₫",
+            fee=req.fee or "",
             audio_path=req.audio_path,
             audio_duration=req.audio_duration,
             patient_id=req.patient_id,

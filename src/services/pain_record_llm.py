@@ -69,6 +69,8 @@ RÀNG BUỘC QUAN TRỌNG — TYPE VÀ GIÁ TRỊ
 - type "beck_score"   → "value" là số nguyên 0-3 (KHÔNG phải string).
 - Chỉ được dùng field_id có trong DANH MỤC CHUẨN ở bên dưới. KHÔNG tự đặt tên field_id.
 - ⚠️ NGUYÊN TẮC HỌ TÊN & MÃ BỆNH NHÂN (patient_name, pid): CHỈ trích xuất khi trong cuộc trò chuyện thực tế có nhắc đến họ tên hoặc mã số. Nếu trong hội thoại KHÔNG CÓ, hãy để giá trị rỗng ("") hoặc bỏ qua trường này. TUYỆT ĐỐI KHÔNG lấy tên từ ví dụ minh họa và KHÔNG tự bịa tên người bệnh.
+  • ĐẶC BIỆT CHÚ Ý MÃ PID (pid): Mã PID bệnh nhân thường là dãy khoảng 9 chữ số (8–10 số), hay được bác sĩ đọc kèm họ tên ở đầu hoặc cuối buổi khám. Do ASR, dãy PID có thể bị tách qua 1–3 lượt thoại liên tiếp hoặc một phần bị ghi bằng chữ tiếng Việt ("không, một, hai, ba, bốn/tư, năm/lăm, sáu, bảy, tám, chín"). Hãy rà soát kỹ toàn bộ hội thoại, quy đổi chữ sang số và ghép liền không khoảng trắng/dấu phẩy (ví dụ: "Bác Nguyễn Văn X, 2004..." + "ba năm hai, ba bốn" → pid = "200435234"). Phân biệt với SĐT (10 số đầu 03/05/07/08/09), CCCD (12 số) và năm sinh độc lập (4 số); tuyệt đối không tự bịa thêm chữ số nếu không nghe thấy.
+  • KIỂM CHỨNG TUỔI & NĂM SINH (age, dob): Chỉ điền khi có ngữ cảnh rõ ràng về tuổi/năm sinh và hợp lý với xưng hô (ví dụ: gọi là "bác/chú/cô/ông/bà" thì không thể sinh năm 2004 / 22 tuổi — kiểm tra lại xem số 4 chữ số đó có phải phần đầu mã PID hay năm khám không; nếu mâu thuẫn thì bỏ trống).
 - ⚠️ BỐI CẢNH THỜI GIAN: Ngày hôm nay được ghi ở dòng "NGÀY HÔM NAY" trong yêu cầu. Khi hội thoại nhắc mốc thời gian tương đối ("tuần trước", "năm ngoái", "cách đây 10 năm", "3 ngày trước") hãy quy đổi theo ngày hôm nay: ra DD/MM/YYYY nếu đủ chính xác, nếu chỉ biết năm thì ghi "năm 2025", nếu chỉ biết giai đoạn thì giữ nguyên lời kể ("từ thời con gái", "khoảng 10 năm nay"). KHÔNG bịa ngày/tháng cụ thể khi hội thoại chỉ cho biết năm.
 
 ═══════════════════════════════════════════════════
@@ -609,6 +611,15 @@ LÀM THEO HAI BƯỚC:
   Bước 2 — SOAP: viết các mục S, O, A, P DỰA TRÊN danh sách từ khóa ở Bước 1 (mọi từ khóa "present" và "past" phải được giải thích ở S hoặc A).
 
 NỘI DUNG TỪNG MỤC:
+  0 — THÔNG TIN NGƯỜI BỆNH (patient_info):
+    • full_name: họ và tên đầy đủ của người bệnh (chỉ ghi khi có trong hội thoại hoặc bệnh án, tuyệt đối không bịa).
+    • dob: ngày sinh (DD/MM/YYYY) hoặc năm sinh (chỉ ghi khi có ngữ cảnh rõ và hợp lý với xưng hô, không lấy nhầm 4 số đầu của mã PID như gọi "bác" mà ghi 2004).
+    • age: tuổi (chỉ ghi khi có căn cứ và phù hợp với xưng hô / bệnh sử).
+    • gender: giới tính ("Nam" / "Nữ" / "Khác").
+    • phone: số điện thoại liên hệ.
+    • address: địa chỉ nơi ở.
+    • occupation: nghề nghiệp.
+    • pid: mã người bệnh / PID (thường là dãy khoảng 9 chữ số, hay được bác sĩ đọc kèm tên ở đầu hoặc cuối buổi khám; có thể bị ASR tách qua vài lượt thoại hoặc ghi bằng chữ số tiếng Việt như "2004..." + "ba năm hai, ba bốn" → quy đổi và ghép liền thành "200435234"; không nhầm với SĐT 10 số hay CCCD 12 số; không có thì để "").
   S — CHỦ QUAN (lời kể của bệnh nhân), chia theo thời gian:
     • chief_complaint: lý do đến khám, 1 câu.
     • timeline: [QUÁ KHỨ] dòng thời gian bệnh sử, sắp xếp TĂNG DẦN theo thời gian, mỗi mốc một dòng {"when", "event"}.
@@ -637,7 +648,7 @@ QUY TẮC BẮT BUỘC:
   2. KHÔNG BỊA: chỉ viết điều có trong hội thoại hoặc bệnh án. Không tự cho điểm số, không tự đặt tên thuốc / liều, không tự suy ra kết quả khám.
      Mục nào không có thông tin thì để chuỗi rỗng "" hoặc mảng rỗng [].
      KHÔNG viết phủ định mặc định: chỉ ghi "không dị ứng", "không có bệnh nền", "không có tiền sử gia đình"... khi hội thoại / bệnh án thực sự nói vậy.
-  3. ĐỦ 5 MỤC: "keywords", "subjective", "objective", "assessment", "plan" là 5 khóa NGANG HÀNG ở cấp cao nhất của JSON — không lồng
+  3. ĐỦ 6 MỤC: "patient_info", "keywords", "subjective", "objective", "assessment", "plan" là 6 khóa NGANG HÀNG ở cấp cao nhất của JSON — không lồng
      "objective" vào trong "subjective", không bỏ sót "assessment" và "plan" khi bác sĩ có nêu nhận định / hướng xử trí.
   4. NGẮN GỌN để vừa MỘT trang A4: mỗi trường văn bản tối đa 3 câu (riêng chief_complaint 1 câu), văn phong bệnh án, không lặp ý giữa các mục.
   5. LỖI NHẬN DẠNG GIỌNG NÓI: sửa thuật ngữ y khoa nghe nhầm hiển nhiên. Mốc năm mâu thuẫn với trình tự câu chuyện thì ghi theo mốc hợp lý
@@ -650,6 +661,7 @@ QUY TẮC BẮT BUỘC:
 
 CHỈ TRẢ VỀ MỘT JSON HỢP LỆ đúng cấu trúc sau, không kèm bất kỳ chữ nào khác:
 {
+  "patient_info": { "full_name": "", "dob": "", "age": "", "gender": "", "phone": "", "address": "", "occupation": "", "pid": "" },
   "keywords": { "present": [], "absent": [], "past": [], "family": [], "unknown": [] },
   "subjective": {
     "chief_complaint": "",
@@ -844,6 +856,7 @@ class PainRecordLLMService:
                     return v.get(key)
             return None
 
+        pinfo = _d(_find("patient_info"))
         kw = _d(_find("keywords"))
         subj = _d(_find("subjective"))
         assess = _find("assessment")
@@ -869,6 +882,16 @@ class PainRecordLLMService:
                 plan.append({"step": step, "condition": cond})
 
         return {
+            "patient_info": {
+                "full_name": _s(pinfo.get("full_name") or pinfo.get("name") or pinfo.get("patient_name")),
+                "dob": _s(pinfo.get("dob") or pinfo.get("date_of_birth")),
+                "age": _s(pinfo.get("age")),
+                "gender": _s(pinfo.get("gender") or pinfo.get("sex")),
+                "phone": _s(pinfo.get("phone") or pinfo.get("mobile_phone")),
+                "address": _s(pinfo.get("address")),
+                "occupation": _s(pinfo.get("occupation") or pinfo.get("job")),
+                "pid": _s(pinfo.get("pid") or pinfo.get("patient_id")),
+            },
             "keywords": {k: [s for s in (_s(x) for x in _l(kw.get(k))) if s][:8] for k in ("present", "absent", "past", "family", "unknown")},
             "subjective": {
                 "chief_complaint": _s(subj.get("chief_complaint")),
@@ -931,6 +954,35 @@ class PainRecordLLMService:
 
         _walk(data, "")
         return fields
+
+    @staticmethod
+    def _extract_patient_info_from_fields(fields: Dict[str, Any]) -> Dict[str, str]:
+        """Trích xuất thông tin hành chính từ form_data đã làm phẳng (hỗ trợ cả form 30 và form 01-29)."""
+        def _pick_exact(*keys: str) -> str:
+            for target in keys:
+                t_low = target.lower()
+                for k, v in fields.items():
+                    k_low = k.lower()
+                    if (k_low == t_low or k_low.endswith("." + t_low)) and isinstance(v, (str, int, float)) and str(v).strip():
+                        return str(v).strip()
+            return ""
+
+        gender = _pick_exact("gender", "gioi", "gioiTinh")
+        if gender == "1":
+            gender = "Nam"
+        elif gender == "2":
+            gender = "Nữ"
+
+        return {
+            "full_name": _pick_exact("patient_name", "hoVaTen", "hoTen"),
+            "dob": _pick_exact("dob", "sinhNgay", "ngaySinh"),
+            "age": _pick_exact("age", "tuoi"),
+            "gender": gender,
+            "phone": _pick_exact("mobile_phone", "phone", "dienThoai", "soDienThoai", "home_phone"),
+            "address": _pick_exact("address", "diaChi", "choOHienNay"),
+            "occupation": _pick_exact("occupation", "job", "ngheNghiep"),
+            "pid": _pick_exact("pid", "maNguoiBenh", "maYT", "soLuuTru", "soNgoaiTru"),
+        }
 
     @staticmethod
     def _build_offline_ksoap_summary(transcript: str, fields: Dict[str, Any], form_title: str = "") -> Optional[Dict[str, Any]]:
@@ -1004,6 +1056,7 @@ class PainRecordLLMService:
             steps.append({"step": f"Theo dõi và điều trị theo phác đồ {diag_main}", "condition": ""})
 
         summary_obj = {
+            "patient_info": PainRecordLLMService._extract_patient_info_from_fields(fields),
             "keywords": {
                 "present": present_kw[:6],
                 "absent": [],
@@ -1079,13 +1132,20 @@ class PainRecordLLMService:
                         break
                     logger.warning(f"[K-SOAP] {prov_name} trả thiếu mục Đánh giá/Kế hoạch (lần {attempt + 1}).")
                 has_content = (
-                    any(summary["keywords"].values())
+                    any((summary.get("patient_info") or {}).values())
+                    or any(summary["keywords"].values())
                     or summary["subjective"]["chief_complaint"]
                     or summary["assessment"]["diagnosis"]
                     or summary["plan"]
                 )
                 if not has_content:
                     raise RuntimeError("K-SOAP rỗng")
+                # Bổ sung thông tin hành chính từ form_data nếu LLM bỏ sót
+                form_pinfo = self._extract_patient_info_from_fields(fields)
+                pinfo = summary.setdefault("patient_info", {})
+                for pk, pv in form_pinfo.items():
+                    if pv and not pinfo.get(pk):
+                        pinfo[pk] = pv
                 summary["generated_at"] = datetime.now().isoformat(timespec="seconds")
                 summary["provider"] = prov_name
                 print(f"[MediAI LLM] 📝 Đã sinh trang tổng hợp K-SOAP ({form_id}, provider: {prov_name}).", flush=True)

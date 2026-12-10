@@ -988,7 +988,7 @@ function openFinalizeModal() {
   const hc = formData.hanhChinh || {};
   const currentName = (formData['inp_patient_name'] || formData['patient_name'] || hc.hoVaTen || activeCurrentPatientName || '').trim();
 
-  if (patFeeEl) patFeeEl.textContent = '150.000 ₫';
+  if (patFeeEl) patFeeEl.textContent = '-';
   if (signTimeEl) signTimeEl.textContent = new Date().toLocaleString('vi-VN');
 
   // Kiểm tra nếu là ca khám nhanh / chưa có mã bệnh nhân cố định

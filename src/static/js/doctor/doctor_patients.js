@@ -116,7 +116,7 @@ async function openPatientFullProfile(code) {
   document.getElementById('prof_rel_gender').value = p.relGender || p.rel_gender || 'Nữ';
   document.getElementById('prof_rel_address').value = p.relAddress || p.rel_address || '';
 
-  document.getElementById('prof_exam_fee').value = p.fee || '150.000 ₫';
+  document.getElementById('prof_exam_fee').value = p.fee || '';
   document.getElementById('prof_exam_reason').value = p.reason || 'Khám sức khỏe tổng quát';
   document.getElementById('prof_exam_symptoms').value = p.symptoms || '';
   document.getElementById('prof_exam_allergy').value = p.allergy || p.allergies || 'Không có';

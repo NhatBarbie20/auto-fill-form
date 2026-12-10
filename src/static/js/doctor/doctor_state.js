@@ -113,7 +113,7 @@ const DataManager = {
           relDob: p.rel_dob,
           relGender: p.rel_gender || 'Nữ',
           relAddress: p.rel_address,
-          fee: '150.000 ₫',
+          fee: '',
           reason: 'Khám sức khỏe tổng quát',
           symptoms: '',
           allergy: p.allergies || 'Không có',
@@ -182,7 +182,7 @@ const DataManager = {
           spo2: e.vitals_parsed?.spo2 || '98%',
           temp: e.vitals_parsed?.temp || '36.8 °C',
           meds: e.medications || 'Theo chỉ định bác sĩ',
-          fee: e.fee || '150.000 ₫',
+          fee: e.fee || '',
           audioDuration: e.audio_duration || '00:00',
           audioPath: e.audio_path,
           status: e.status === 'signed' ? 'Đã ký số' : 'Bản nháp'

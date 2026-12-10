@@ -50,11 +50,11 @@ def get_asset_base64(name: str) -> str:
 
 KSOAP_KEY = "ksoap_summary"
 KSOAP_KEYWORD_GROUPS = [
-    ("present", "ĐANG CÓ", "#b91c1c", "#fdecec"),
-    ("absent", "PHỦ NHẬN", "#545f6b", "#f0f2f4"),
-    ("past", "ĐÃ TỪNG", "#1c4fad", "#e8f1ff"),
-    ("family", "GIA ĐÌNH", "#6e339e", "#f5ebfc"),
-    ("unknown", "CHƯA RÕ", "#9e6105", "#fff5db"),
+    ("present", "Đang có", "#1e293b", "#f1f5f9"),
+    ("absent", "Phủ nhận", "#475569", "#f8fafc"),
+    ("past", "Đã từng", "#334155", "#f8fafc"),
+    ("family", "Gia đình", "#334155", "#f8fafc"),
+    ("unknown", "Chưa rõ", "#475569", "#f8fafc"),
 ]
 
 
@@ -69,7 +69,8 @@ def extract_ksoap_summary(data: Optional[Dict[str, Any]]) -> Optional[Dict[str, 
     if not isinstance(summary, dict):
         return None
     has_content = (
-        any((summary.get("keywords") or {}).values())
+        any((summary.get("patient_info") or {}).values())
+        or any((summary.get("keywords") or {}).values())
         or any(v for v in (summary.get("subjective") or {}).values())
         or summary.get("objective")
         or any((summary.get("assessment") or {}).values())
@@ -79,11 +80,12 @@ def extract_ksoap_summary(data: Optional[Dict[str, Any]]) -> Optional[Dict[str, 
 
 
 def render_ksoap_sheet(summary: Dict[str, Any], data: Dict[str, Any], page_no: int, total_pages: int) -> str:
-    """Render trang A4 TỔNG HỢP K-SOAP (Keyword + SOAP, có trục thời gian quá khứ → hiện tại → tương lai)."""
+    """Render trang A4 TỔNG HỢP K-SOAP tối giản (I. Thông tin người bệnh -> VI. Kế hoạch)."""
 
     def esc(v: Any) -> str:
         return html_lib.escape(str(v if v is not None else "").strip())
 
+    pinfo = summary.get("patient_info") if isinstance(summary.get("patient_info"), dict) else {}
     kw = summary.get("keywords") or {}
     subj = summary.get("subjective") or {}
     assess = summary.get("assessment") or {}
@@ -91,8 +93,8 @@ def render_ksoap_sheet(summary: Dict[str, Any], data: Dict[str, Any], page_no: i
     steps = [s for s in (summary.get("plan") or []) if isinstance(s, dict) and s.get("step")]
 
     # Thu nhỏ cỡ chữ theo lượng nội dung để luôn vừa một trang A4
-    n_chars = len(json.dumps({k: summary.get(k) for k in ("keywords", "subjective", "objective", "assessment", "plan")}, ensure_ascii=False))
-    font_px = 12.5 if n_chars < 2200 else 11.5 if n_chars < 3000 else 10.5 if n_chars < 3900 else 9.6
+    n_chars = len(json.dumps({k: summary.get(k) for k in ("patient_info", "keywords", "subjective", "objective", "assessment", "plan")}, ensure_ascii=False))
+    font_px = 12.2 if n_chars < 2200 else 11.2 if n_chars < 3000 else 10.4 if n_chars < 3900 else 9.5
 
     header_d = data.get("header") if isinstance(data.get("header"), dict) else {}
     hc_d = data.get("hanhChinh") if isinstance(data.get("hanhChinh"), dict) else {}
@@ -104,11 +106,14 @@ def render_ksoap_sheet(summary: Dict[str, Any], data: Dict[str, Any], page_no: i
                 return str(v).strip()
         return ""
 
-    pat_name = fv("patient_name") or str(hc_d.get("hoVaTen") or "").strip()
-    pat_pid = fv("pid") or str(header_d.get("maNguoiBenh") or header_d.get("maYT") or header_d.get("soLuuTru") or header_d.get("soNgoaiTru") or "").strip()
-    pat_age = fv("age") or str(hc_d.get("tuoi") or "").strip()
-    pat_dob = fv("dob") or str(hc_d.get("sinhNgay") or "").strip()
-    pat_gender = fv("gender")
+    pat_name = str(pinfo.get("full_name") or "").strip() or fv("patient_name") or str(hc_d.get("hoVaTen") or "").strip()
+    pat_pid = str(pinfo.get("pid") or "").strip() or fv("pid") or str(header_d.get("maNguoiBenh") or header_d.get("maYT") or header_d.get("soLuuTru") or header_d.get("soNgoaiTru") or "").strip()
+    pat_age = str(pinfo.get("age") or "").strip() or fv("age") or str(hc_d.get("tuoi") or "").strip()
+    pat_dob = str(pinfo.get("dob") or "").strip() or fv("dob") or str(hc_d.get("sinhNgay") or "").strip()
+    pat_phone = str(pinfo.get("phone") or "").strip() or fv("mobile_phone") or fv("phone") or str(hc_d.get("dienThoai") or "").strip()
+    pat_addr = str(pinfo.get("address") or "").strip() or fv("address") or str(hc_d.get("diaChi") or "").strip()
+    pat_job = str(pinfo.get("occupation") or "").strip() or fv("occupation") or fv("job") or str(hc_d.get("ngheNghiep") or "").strip()
+    pat_gender = str(pinfo.get("gender") or "").strip() or fv("gender")
     if not pat_gender:
         gioi = hc_d.get("gioi")
         if gioi in (1, "1"):
@@ -118,20 +123,11 @@ def render_ksoap_sheet(summary: Dict[str, Any], data: Dict[str, Any], page_no: i
         elif isinstance(gioi, str) and gioi.strip():
             pat_gender = gioi.strip()
 
-    who = []
-    if pat_name:
-        who.append(f"Người bệnh: <b>{esc(pat_name)}</b>")
-    if pat_pid:
-        who.append(f"PID: {esc(pat_pid)}")
-    if pat_age:
-        who.append(f"{esc(pat_age)} tuổi")
-    elif pat_dob:
-        who.append(f"Sinh: {esc(pat_dob)}")
-    if pat_gender:
-        who.append(esc(pat_gender))
-
     def bar(title: str) -> str:
         return f'<div class="ks-bar"><span class="ks-title">{title}</span></div>'
+
+    def sec_body(inner: str) -> str:
+        return f'<div class="ks-body">{inner}</div>'
 
     def row(label: str, text: Any) -> str:
         if not str(text or "").strip():
@@ -142,39 +138,36 @@ def render_ksoap_sheet(summary: Dict[str, Any], data: Dict[str, Any], page_no: i
         return f'<div class="ks-band"><span>{label}</span></div>'
 
     css = """
-            .ksoap-sheet .ks { font-family: "Times New Roman", Times, "Liberation Serif", serif; font-size: __FONT__px; line-height: 1.4; color: #1f2328; }
-            .ksoap-sheet .ks-h1 { background: #1e3a8a; color: #fff; font-weight: 700; font-size: 1.12em; padding: 7px 12px; letter-spacing: .2px; }
-            .ksoap-sheet .ks-who { color: #5b6570; margin: 7px 2px 2px; font-size: .95em; }
-            .ksoap-sheet .ks-bar { display: block; color: #1e3a8a; margin: 11px 0 4px; }
-            .ksoap-sheet .ks-letter { background: #fff; color: #1e3a8a; font-weight: 800; width: 1.75em; text-align: center; margin: 2px; line-height: 1.55; font-size: 1.08em; }
+            .ksoap-sheet .ks { font-family: "Times New Roman", Times, "Liberation Serif", serif; font-size: __FONT__px; line-height: 1.42; color: #0f172a; }
+            .ksoap-sheet .ks-h1 { border-bottom: 1.5px solid #0f172a; color: #0f172a; font-weight: 700; font-size: 1.18em; padding: 4px 2px 6px; letter-spacing: .3px; }
+            .ksoap-sheet .ks-bar { display: block; color: #0f172a; margin: 11px 0 3px; }
             .ksoap-sheet .ks-title { display: block; font-weight: 700; font-size: 1.06em; padding: 0 2px; }
-            .ksoap-sheet .ks-tag { font-size: .78em; font-weight: 700; color: #d2e0ff; padding-right: 9px; letter-spacing: .4px; white-space: nowrap; }
+            .ksoap-sheet .ks-body { padding-left: 14px; font-size: .90em; color: #1e293b; }
             .ksoap-sheet .ks-kwrow { display: flex; align-items: flex-start; margin: 3px 0; }
-            .ksoap-sheet .ks-kwlabel { width: 6.2em; flex: none; font-weight: 700; font-size: .84em; padding-top: 3px; }
+            .ksoap-sheet .ks-kwlabel { width: 6.2em; flex: none; font-weight: 600; font-size: .92em; padding-top: 2px; color: #475569; }
             .ksoap-sheet .ks-chips { display: flex; flex-wrap: wrap; gap: 3px 5px; }
-            .ksoap-sheet .ks-chip { border: 1px solid; border-radius: 4px; padding: 1px 6px; font-size: .92em; white-space: nowrap; }
+            .ksoap-sheet .ks-chip { border: 1px solid #cbd5e1; border-radius: 4px; padding: 1px 6px; font-size: .92em; white-space: nowrap; }
             .ksoap-sheet .ks-row { display: flex; margin: 2px 0 3px; }
-            .ksoap-sheet .ks-label { width: 8.6em; flex: none; font-weight: 700; color: #1e3a8a; padding-left: 3px; }
-            .ksoap-sheet .ks-val { flex: 1; }
-            .ksoap-sheet .ks-band { display: flex; align-items: center; margin: 5px 0 4px; }
-            .ksoap-sheet .ks-band span { background: #edf2fa; border: 1px solid #ccd8ec; color: #1e3a8a; font-weight: 700; font-size: .8em; padding: 1px 7px; white-space: nowrap; }
-            .ksoap-sheet .ks-band::after { content: ""; flex: 1; border-top: 1px solid #d9e0ec; }
-            .ksoap-sheet .ks-tl { border-left: 1.5px solid #b3c2e0; margin: 2px 0 4px 8px; }
+            .ksoap-sheet .ks-label { width: 8.4em; flex: none; font-weight: 600; color: #475569; }
+            .ksoap-sheet .ks-val { flex: 1; color: #0f172a; }
+            .ksoap-sheet .ks-band { display: flex; align-items: center; gap: 6px; margin: 5px 0 3px; }
+            .ksoap-sheet .ks-band span { color: #475569; font-weight: 700; font-size: .85em; text-transform: uppercase; letter-spacing: .3px; white-space: nowrap; }
+            .ksoap-sheet .ks-band::after { content: ""; flex: 1; border-top: 1px solid #e2e8f0; }
+            .ksoap-sheet .ks-tl { border-left: 1.5px solid #cbd5e1; margin: 2px 0 4px 6px; }
             .ksoap-sheet .ks-tlrow { display: flex; position: relative; margin: 0 0 3px; padding-left: 9px; }
-            .ksoap-sheet .ks-tlrow::before { content: ""; position: absolute; left: -4.5px; top: .42em; width: 7px; height: 7px; border-radius: 50%; background: #1e3a8a; }
-            .ksoap-sheet .ks-when { width: 7.6em; flex: none; font-weight: 700; color: #1e3a8a; padding-right: 6px; }
-            .ksoap-sheet .ks-muted { color: #6b7480; padding-left: 3px; }
-            .ksoap-sheet .ks-steps { margin: 2px 0 0 0; padding-left: 1.7em; }
+            .ksoap-sheet .ks-tlrow::before { content: ""; position: absolute; left: -3.5px; top: .45em; width: 5px; height: 5px; border-radius: 50%; background: #475569; }
+            .ksoap-sheet .ks-when { width: 7.4em; flex: none; font-weight: 600; color: #334155; padding-right: 6px; }
+            .ksoap-sheet .ks-muted { color: #64748b; }
+            .ksoap-sheet .ks-steps { margin: 2px 0 0 0; padding-left: 1.5em; }
             .ksoap-sheet .ks-steps li { margin-bottom: 3px; }
-            .ksoap-sheet .ks-steps li::marker { font-weight: 700; color: #1e3a8a; }
-            .ksoap-sheet .ks-cond { color: #9e6105; font-size: .93em; }
-            .ksoap-sheet .ks-note { color: #6b7480; font-size: .78em; margin-top: 9px; border-top: 1px dashed #c9d1dc; padding-top: 4px; }
+            .ksoap-sheet .ks-steps li::marker { font-weight: 600; color: #334155; }
+            .ksoap-sheet .ks-cond { color: #64748b; font-size: .93em; font-style: italic; }
+            .ksoap-sheet .ks-note { color: #64748b; font-size: .78em; margin-top: 9px; border-top: 1px dashed #cbd5e1; padding-top: 4px; }
     """.replace("__FONT__", str(font_px))
 
     out = [
         f'<div class="a4-sheet ksoap-sheet" id="sheet_page_{page_no}">\n<div>\n<style>{css}</style>\n<div class="ks">',
         '<div class="ks-h1">TÓM TẮT</div>',
-        f'<div class="ks-who">{" &nbsp;•&nbsp; ".join(who)}</div>',
     ]
 
     def footer_html() -> str:
@@ -185,7 +178,6 @@ def render_ksoap_sheet(summary: Dict[str, Any], data: Dict[str, Any], page_no: i
         )
 
     if not extract_ksoap_summary({"ksoap_summary": summary}):
-        # Chưa có bản tổng hợp → in trang chờ, giữ nguyên vị trí Trang 2
         out.append(
             '<div class="ks-muted" style="margin-top:26px;text-align:center;line-height:1.7;">'
             'Chưa có tóm tắt.</div>\n</div>\n</div>\n'
@@ -193,57 +185,72 @@ def render_ksoap_sheet(summary: Dict[str, Any], data: Dict[str, Any], page_no: i
         )
         return "\n".join(out)
 
-    # K — Từ khóa
-    out.append(bar("I. Triệu chứng &amp; bệnh"))
+    # I. Thông tin người bệnh
+    out.append(bar("I. Thông tin người bệnh"))
+    info_html = "".join([
+        row("Họ và tên:", pat_name),
+        row("Ngày sinh:", pat_dob),
+        row("Tuổi:", pat_age),
+        row("Giới tính:", pat_gender),
+        row("Số điện thoại:", pat_phone),
+        row("Địa chỉ:", pat_addr),
+        row("Nghề nghiệp:", pat_job),
+        row("Mã bệnh nhân:", pat_pid),
+    ])
+    out.append(sec_body(info_html or '<div class="ks-muted">Chưa ghi nhận thông tin hành chính.</div>'))
+
+    # II. Triệu chứng & bệnh
+    out.append(bar("II. Triệu chứng &amp; bệnh"))
     kw_rows = []
     for key, label, fg, bg in KSOAP_KEYWORD_GROUPS:
         items = [str(x).strip() for x in (kw.get(key) or []) if str(x).strip()]
         if items:
-            chips = "".join(f'<span class="ks-chip" style="color:{fg};border-color:{fg};background:{bg};">{esc(x)}</span>' for x in items)
-            kw_rows.append(f'<div class="ks-kwrow"><div class="ks-kwlabel" style="color:{fg};">{label}</div><div class="ks-chips">{chips}</div></div>')
-    out.append("".join(kw_rows) or '<div class="ks-muted">Chưa trích được từ khóa.</div>')
+            chips = "".join(f'<span class="ks-chip" style="color:{fg};background:{bg};">{esc(x)}</span>' for x in items)
+            kw_rows.append(f'<div class="ks-kwrow"><div class="ks-kwlabel">{label}:</div><div class="ks-chips">{chips}</div></div>')
+    out.append(sec_body("".join(kw_rows) or '<div class="ks-muted">Chưa trích được từ khóa.</div>'))
 
-    # S — Chủ quan
-    out.append(bar("II. Lời kể của người bệnh"))
-    out.append(row("Lý do khám:", subj.get("chief_complaint")))
+    # III. Lời kể của người bệnh
+    out.append(bar("III. Lời kể của người bệnh"))
+    subj_parts = [row("Lý do khám:", subj.get("chief_complaint"))]
     if timeline or subj.get("past_history"):
-        out.append(band("Quá khứ"))
+        subj_parts.append(band("Quá khứ"))
         if timeline:
             rows_html = "".join(
                 f'<div class="ks-tlrow"><div class="ks-when">{esc(r.get("when") or "—")}</div><div class="ks-val">{esc(r.get("event"))}</div></div>'
                 for r in timeline
             )
-            out.append(f'<div class="ks-tl">{rows_html}</div>')
-        out.append(row("Tiền sử khác:", subj.get("past_history")))
+            subj_parts.append(f'<div class="ks-tl">{rows_html}</div>')
+        subj_parts.append(row("Tiền sử khác:", subj.get("past_history")))
     if subj.get("current_status") or subj.get("current_medications") or subj.get("life_impact"):
-        out.append(band("Hiện tại"))
-        out.append(row("Tình trạng đau:", subj.get("current_status")))
-        out.append(row("Thuốc đang dùng:", subj.get("current_medications")))
-        out.append(row("Ảnh hưởng sống:", subj.get("life_impact")))
+        subj_parts.append(band("Hiện tại"))
+        subj_parts.append(row("Tình trạng đau:", subj.get("current_status")))
+        subj_parts.append(row("Thuốc đang dùng:", subj.get("current_medications")))
+        subj_parts.append(row("Ảnh hưởng sống:", subj.get("life_impact")))
+    out.append(sec_body("".join(subj_parts) or '<div class="ks-muted">Chưa ghi nhận lời kể của người bệnh.</div>'))
 
-    # O — Khách quan
-    out.append(bar("III. Thăm khám &amp; cận lâm sàng"))
+    # IV. Thăm khám & cận lâm sàng
+    out.append(bar("IV. Thăm khám &amp; cận lâm sàng"))
     if str(summary.get("objective") or "").strip():
-        out.append(f'<div class="ks-val" style="padding-left:3px;">{esc(summary.get("objective"))}</div>')
+        out.append(sec_body(f'<div class="ks-val">{esc(summary.get("objective"))}</div>'))
     else:
-        out.append('<div class="ks-muted">Chưa ghi nhận dữ kiện thăm khám khách quan trong buổi khám.</div>')
+        out.append(sec_body('<div class="ks-muted">Chưa ghi nhận dữ kiện thăm khám khách quan trong buổi khám.</div>'))
 
-    # A — Đánh giá
-    out.append(bar("IV. Nhận định của bác sĩ"))
+    # V. Nhận định của bác sĩ
+    out.append(bar("V. Nhận định của bác sĩ"))
     a_html = row("Chẩn đoán:", assess.get("diagnosis")) + row("Căn cứ:", assess.get("reasoning")) + row("Đã loại trừ:", assess.get("ruled_out"))
-    out.append(a_html or '<div class="ks-muted">Chưa ghi nhận nhận định của bác sĩ.</div>')
+    out.append(sec_body(a_html or '<div class="ks-muted">Chưa ghi nhận nhận định của bác sĩ.</div>'))
 
-    # P — Kế hoạch
-    out.append(bar("V. Kế hoạch"))
+    # VI. Kế hoạch
+    out.append(bar("VI. Kế hoạch"))
     if steps:
         items = []
         for s in steps:
             cond = str(s.get("condition") or "").strip()
             cond_html = f'<div class="ks-cond">Điều kiện: {esc(cond)}</div>' if cond else ""
             items.append(f"<li>{esc(s.get('step'))}{cond_html}</li>")
-        out.append(f'<ol class="ks-steps">{"".join(items)}</ol>')
+        out.append(sec_body(f'<ol class="ks-steps">{"".join(items)}</ol>'))
     else:
-        out.append('<div class="ks-muted">Chưa ghi nhận kế hoạch điều trị.</div>')
+        out.append(sec_body('<div class="ks-muted">Chưa ghi nhận kế hoạch điều trị.</div>'))
 
     generated = esc(str(summary.get("generated_at", "")).replace("T", " "))
     gen_note = f" Sinh lúc: {generated}." if generated else ""

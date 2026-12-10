@@ -16,7 +16,7 @@ router = APIRouter(prefix="/api/v1/queue", tags=["Queue Management (Hàng Đợi
 class AddToQueueRequest(BaseModel):
     patient_id: str
     reason: Optional[str] = "Khám sức khỏe tổng quát"
-    fee: Optional[str] = "150.000 ₫"
+    fee: Optional[str] = ""
     type: Optional[str] = "general"
 
 
@@ -50,7 +50,7 @@ async def add_patient_to_queue(req: AddToQueueRequest):
     res = add_to_queue(
         patient_id=req.patient_id,
         reason=req.reason or "Khám sức khỏe",
-        fee=req.fee or "150.000 ₫",
+        fee=req.fee or "",
         q_type=req.type or "general"
     )
     return {"status": "success", "item": res}

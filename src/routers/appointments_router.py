@@ -19,7 +19,7 @@ class AppointmentCreateRequest(BaseModel):
     appt_date: str = Field(..., description="Ngày hẹn (YYYY-MM-DD)")
     appt_time: str = Field(..., description="Giờ hẹn (HH:MM)")
     reason: Optional[str] = "Khám định kỳ"
-    fee: Optional[str] = "150.000 ₫"
+    fee: Optional[str] = ""
     status: Optional[str] = "confirmed"
     notes: Optional[str] = ""
 

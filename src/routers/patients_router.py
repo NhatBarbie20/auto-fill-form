@@ -61,7 +61,7 @@ class ExamRecordRequest(BaseModel):
     form_data: Optional[Dict[str, Any]] = None
     vitals: Optional[Dict[str, Any]] = None
     medications: Optional[str] = None
-    fee: Optional[str] = "150.000 ₫"
+    fee: Optional[str] = ""
 
 
 @router.get("/", summary="Danh sách bệnh nhân EMR")
@@ -129,7 +129,7 @@ async def save_patient_examination(patient_id: str, req: ExamRecordRequest):
         form_data=req.form_data or {},
         vitals=req.vitals,
         medications=req.medications,
-        fee=req.fee or "150.000 ₫"
+        fee=req.fee or ""
     )
 
     return {

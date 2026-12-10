@@ -543,7 +543,7 @@ class MobileDoctorApp {
     const relAddress = document.getElementById('mNewPatRelAddress')?.value.trim() || '';
 
     // Khám & Phí
-    const fee = document.getElementById('mNewPatFee')?.value || '150.000 ₫';
+    const fee = document.getElementById('mNewPatFee')?.value || '';
     const reason = document.getElementById('mNewPatReason')?.value.trim() || 'Khám bệnh';
     const symptoms = document.getElementById('mNewPatSymptoms')?.value.trim() || '';
     const allergy = document.getElementById('mNewPatAllergy')?.value.trim() || 'Không có';
@@ -2248,22 +2248,73 @@ class MobileDoctorApp {
 
   addSpeakerTurn(turn) {
     const feed = document.getElementById('mTranscriptFeed');
-    if (!feed) return;
+    if (!feed || !turn) return;
+
+    const cleanText = String(turn.text || '').trim();
+    if (!cleanText) return;
+
     const emptyHint = document.getElementById('mEmptyTranscriptHint');
     if (emptyHint) emptyHint.remove();
 
     const startVal = typeof turn.start === 'number' ? turn.start.toFixed(1) : (turn.start || '0.0');
     const endVal = typeof turn.end === 'number' ? turn.end.toFixed(1) : (turn.end || '0.0');
+    const rawSpeaker = turn.role_display || turn.speaker_id || turn.role || '';
+    const speakerLabel = rawSpeaker ? String(rawSpeaker).trim() : 'Lượt thoại';
+    const speakerKey = rawSpeaker ? speakerLabel.toLowerCase() : '';
+
+    // Gộp vào bong bóng liền trước nếu có cùng người nói liên tiếp
+    const lastBubble = feed.lastElementChild;
+    if (
+      speakerKey &&
+      lastBubble &&
+      lastBubble.classList.contains('m-bubble-turn') &&
+      lastBubble.dataset.speakerKey === speakerKey
+    ) {
+      const timeEl = lastBubble.querySelector('.m-turn-time');
+      if (timeEl) {
+        const firstStart = lastBubble.dataset.startVal || startVal;
+        timeEl.textContent = `[${firstStart}s - ${endVal}s]`;
+      }
+      const textEl = lastBubble.querySelector('.m-turn-text');
+      if (textEl) {
+        const span = document.createElement('span');
+        span.textContent = cleanText;
+        textEl.appendChild(document.createTextNode(' '));
+        textEl.appendChild(span);
+      }
+      feed.scrollTop = feed.scrollHeight;
+      return;
+    }
+
     const timeStr = `${startVal}s - ${endVal}s`;
+
+    // Chọn tông màu dịu (Xanh cho Bác sĩ, Vàng dịu cho Bệnh nhân), bỏ viền màu
+    const lowerSpk = speakerKey;
+    let accentColor = '#1e40af'; // Xanh dịu (Bác sĩ / Speaker 1)
+    let bgColor = '#eff6ff';
+    if (lowerSpk.includes('bệnh nhân') || lowerSpk === 'customer' || lowerSpk === 'patient' || lowerSpk.includes('speaker 2') || lowerSpk.includes('speaker b')) {
+      accentColor = '#92400e'; // Vàng nâu dịu
+      bgColor = '#fffbeb';
+    } else if (lowerSpk.includes('người nhà') || lowerSpk === 'family' || lowerSpk.includes('speaker 3') || lowerSpk.includes('speaker c')) {
+      accentColor = '#115e59'; // Xanh rêu dịu
+      bgColor = '#f0fdfa';
+    } else if (lowerSpk.includes('speaker 4') || lowerSpk.includes('speaker d')) {
+      accentColor = '#3730a3';
+      bgColor = '#eef2ff';
+    }
 
     const bubble = document.createElement('div');
     bubble.className = 'm-bubble m-bubble-turn';
+    bubble.dataset.speakerKey = speakerKey;
+    bubble.dataset.startVal = startVal;
+    bubble.style.background = bgColor;
+    bubble.style.border = 'none';
     bubble.innerHTML = `
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
-        <span style="font-size: 10px; font-weight: 600; color: var(--primary);">Lượt thoại</span>
-        <span style="font-size: 9px; color: var(--text-muted); font-family: monospace;">[${timeStr}]</span>
+        <span style="font-size: 10px; font-weight: 700; color: ${accentColor};">${this.escapeHtml(speakerLabel)}</span>
+        <span class="m-turn-time" style="font-size: 9px; color: var(--text-muted); font-family: monospace;">[${timeStr}]</span>
       </div>
-      <div style="font-size: 12px; color: var(--text); line-height: 1.45;">${this.escapeHtml(turn.text || '')}</div>
+      <div class="m-turn-text" style="font-size: 12px; color: #0f172a; line-height: 1.45;">${this.escapeHtml(cleanText)}</div>
     `;
     feed.appendChild(bubble);
     feed.scrollTop = feed.scrollHeight;
@@ -2547,7 +2598,7 @@ class MobileDoctorApp {
           form_data: formData,
           vitals: vitals,
           medications: meds,
-          fee: '150.000 ₫',
+          fee: '',
           audio_path: this.recordedAudioPath || null,
           audio_duration: this.recordedAudioDuration || null
         })

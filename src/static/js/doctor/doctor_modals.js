@@ -324,7 +324,7 @@ async function confirmFinalizeExam() {
         form_data: formData,
         vitals: vitals,
         medications: meds,
-        fee: '150.000 ₫',
+        fee: '',
         audio_path: uploadedAudio,
         audio_duration: uploadedDuration
       })

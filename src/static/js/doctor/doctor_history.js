@@ -156,7 +156,7 @@ async function openPatientExamHistory(code) {
                 ${h.status === 'signed' ? 'Đã ký số' : 'Bản nháp'}
               </span>
             </div>
-            <span class="text-xs font-bold text-primary font-mono">${h.fee || '150.000 ₫'}</span>
+            <span class="text-xs font-bold text-primary font-mono">${h.fee || '-'}</span>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">

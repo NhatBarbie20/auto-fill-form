@@ -29,72 +29,76 @@ function formatAudioTime(seconds) {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-// ── Multi-Speaker Styling Palettes & Label Helpers ──────────────────────────
+// ── Multi-Speaker Styling Palettes & Label Helpers (Tông dịu mắt, không viền màu) ─
 const SPEAKER_COLOR_PALETTES = [
-  // Speaker 0 (Bác sĩ / Người nói 1): Tông Xanh lam
+  // 0: Bác sĩ / Speaker 1 — Tông Xanh dịu
   {
-    textClass: 'text-blue-700 font-bold',
-    dotClass: 'bg-blue-600',
-    bubbleBg: 'bg-blue-50/90 border-blue-200 text-blue-950',
-    badgeBg: 'bg-blue-100 text-blue-800'
+    textClass: 'text-blue-800 font-bold',
+    dotClass: 'bg-blue-700',
+    bubbleBg: 'bg-blue-50/70 text-slate-900',
+    badgeBg: 'bg-blue-50 text-blue-800'
   },
-  // Speaker 1 (Bệnh nhân / Người nói 2): Tông Vàng hổ phách
+  // 1: Bệnh nhân / Speaker 2 — Tông Vàng dịu
   {
-    textClass: 'text-amber-700 font-bold',
-    dotClass: 'bg-amber-500',
-    bubbleBg: 'bg-amber-50/90 border-amber-200 text-amber-950',
-    badgeBg: 'bg-amber-100 text-amber-800'
+    textClass: 'text-amber-800 font-bold',
+    dotClass: 'bg-amber-700',
+    bubbleBg: 'bg-amber-50/70 text-stone-900',
+    badgeBg: 'bg-amber-50 text-amber-800'
   },
-  // Speaker 2 (Người nhà / Người nói 3): Tông Xanh ngọc lục bảo
+  // 2: Người nhà / Speaker 3 — Tông Xanh rêu dịu
   {
-    textClass: 'text-emerald-700 font-bold',
-    dotClass: 'bg-emerald-600',
-    bubbleBg: 'bg-emerald-50/90 border-emerald-200 text-emerald-950',
-    badgeBg: 'bg-emerald-100 text-emerald-800'
+    textClass: 'text-teal-800 font-bold',
+    dotClass: 'bg-teal-700',
+    bubbleBg: 'bg-teal-50/50 text-slate-900',
+    badgeBg: 'bg-teal-50 text-teal-800'
   },
-  // Speaker 3 (Người nói 4): Tông Tím thạch anh
+  // 3: Người nói 4 — Tông Xám tím dịu
   {
-    textClass: 'text-purple-700 font-bold',
-    dotClass: 'bg-purple-600',
-    bubbleBg: 'bg-purple-50/90 border-purple-200 text-purple-950',
-    badgeBg: 'bg-purple-100 text-purple-800'
+    textClass: 'text-indigo-900 font-bold',
+    dotClass: 'bg-indigo-700',
+    bubbleBg: 'bg-indigo-50/40 text-slate-900',
+    badgeBg: 'bg-indigo-50 text-indigo-800'
   },
-  // Speaker 4+: Tông Hồng thạch
+  // 4+: Người nói 5+ — Tông Xám trung tính
   {
-    textClass: 'text-rose-700 font-bold',
-    dotClass: 'bg-rose-500',
-    bubbleBg: 'bg-rose-50/90 border-rose-200 text-rose-950',
-    badgeBg: 'bg-rose-100 text-rose-800'
+    textClass: 'text-gray-700 font-bold',
+    dotClass: 'bg-gray-600',
+    bubbleBg: 'bg-gray-100/80 text-gray-900',
+    badgeBg: 'bg-gray-100 text-gray-800'
   }
 ];
 
 function getTurnSpeakerDisplay(turn, speakerIndexMap = {}) {
-  if (!turn) return { label: 'Speaker 0', ...SPEAKER_COLOR_PALETTES[0] };
+  if (!turn) return { label: 'Speaker 1', ...SPEAKER_COLOR_PALETTES[0] };
 
-  const rawName = turn.role_display || turn.speaker_id || turn.role || 'Speaker 0';
+  const rawName = turn.role_display || turn.speaker_id || turn.role || 'Speaker 1';
   const str = String(rawName).trim();
   const lower = str.toLowerCase();
 
-  // Nhận diện vai trò truyền thống nếu có
-  if (lower === 'consultant' || lower === 'bác sĩ' || lower === 'doctor') {
+  // Nhận diện vai trò tường minh (Bác sĩ / Bệnh nhân / Người nhà)
+  if (lower === 'consultant' || lower === 'bác sĩ' || lower === 'doctor' || lower.includes('bác sĩ')) {
     return { label: 'Bác sĩ', ...SPEAKER_COLOR_PALETTES[0] };
   }
-  if (lower === 'customer' || lower === 'bệnh nhân' || lower === 'patient') {
+  if (lower === 'customer' || lower === 'bệnh nhân' || lower === 'patient' || lower.includes('bệnh nhân')) {
     return { label: 'Bệnh nhân', ...SPEAKER_COLOR_PALETTES[1] };
   }
+  if (lower === 'family' || lower === 'relative' || lower === 'người nhà' || lower.includes('người nhà')) {
+    return { label: 'Người nhà', ...SPEAKER_COLOR_PALETTES[2] };
+  }
 
-  // Tách chỉ số người nói từ chuỗi (ví dụ: Speaker 0 -> 0, Speaker 1 -> 1, speaker_2 -> 2)
+  // Tách chỉ số người nói từ chuỗi (Speaker 1 -> 0, Speaker 2 -> 1, Speaker 0 -> 0)
   const match = str.match(/\d+/);
   let idx = 0;
   if (match) {
-    idx = parseInt(match[0], 10);
-  } else if (lower.includes('a')) {
+    const num = parseInt(match[0], 10);
+    idx = num > 0 ? num - 1 : 0;
+  } else if (lower.includes('speaker a')) {
     idx = 0;
-  } else if (lower.includes('b')) {
+  } else if (lower.includes('speaker b')) {
     idx = 1;
-  } else if (lower.includes('c')) {
+  } else if (lower.includes('speaker c')) {
     idx = 2;
-  } else if (lower.includes('d')) {
+  } else if (lower.includes('speaker d')) {
     idx = 3;
   } else {
     if (!(str in speakerIndexMap)) {
@@ -108,6 +112,41 @@ function getTurnSpeakerDisplay(turn, speakerIndexMap = {}) {
     label: str,
     ...palette
   };
+}
+
+/**
+ * Gom nhóm các lượt thoại (turns) liên tiếp của cùng một người nói thành một khối duy nhất
+ * để hiển thị gộp trong một bong bóng chat (không làm thay đổi mảng turns gốc).
+ */
+function groupConsecutiveTurns(turns, speakerIndexMap = {}) {
+  if (!Array.isArray(turns) || turns.length === 0) return [];
+
+  const groups = [];
+  for (const turn of turns) {
+    if (!turn) continue;
+    const text = String(turn.text || '').trim();
+    if (!text) continue;
+
+    const theme = getTurnSpeakerDisplay(turn, speakerIndexMap);
+    const speakerKey = theme.label.trim().toLowerCase();
+    const lastGroup = groups[groups.length - 1];
+
+    if (lastGroup && lastGroup.speakerKey === speakerKey) {
+      lastGroup.turns.push({ ...turn, text });
+      if (turn.end !== undefined && turn.end !== null) {
+        lastGroup.end = turn.end;
+      }
+    } else {
+      groups.push({
+        speakerKey,
+        theme,
+        start: turn.start,
+        end: turn.end,
+        turns: [{ ...turn, text }]
+      });
+    }
+  }
+  return groups;
 }
 
 // ── Setup & Bind Interactive Audio Waveform Player ──────────────────────────
@@ -347,29 +386,81 @@ function appendLiveTurnBubble(turn) {
   const transcriptArea = document.getElementById('transcriptArea');
   if (!transcriptArea) return;
 
+  const cleanText = String(turn?.text || '').trim();
+  if (!cleanText) return;
+
   // Ẩn dòng thông báo khởi tạo nếu có
   const hint = document.getElementById('initialTranscriptHint');
   if (hint) hint.style.display = 'none';
 
   const timeStr = `${formatAudioTime(turn.start)} - ${formatAudioTime(turn.end)}`;
+  console.log(`[DoctorLiveWS] 🎙️ Render câu thoại [${timeStr}]: "${cleanText}"`);
 
-  console.log(`[DoctorLiveWS] 🎙️ Render câu thoại [${timeStr}]: "${turn.text}"`);
+  // Chỉ gộp bong bóng live khi turn có định danh người nói rõ ràng và trùng với bong bóng liền trước
+  const hasSpeaker = Boolean(turn.role_display || turn.speaker_id || turn.role);
+  const theme = hasSpeaker ? getTurnSpeakerDisplay(turn) : null;
+  const speakerKey = theme ? theme.label.trim().toLowerCase() : '';
+
+  const indicator = document.getElementById('liveProcessingIndicator');
+  const lastBubble = (indicator && indicator.parentNode === transcriptArea)
+    ? indicator.previousElementSibling
+    : transcriptArea.lastElementChild;
+
+  if (
+    hasSpeaker &&
+    lastBubble &&
+    lastBubble.dataset &&
+    lastBubble.dataset.liveTurnBubble === '1' &&
+    lastBubble.dataset.speakerKey === speakerKey
+  ) {
+    // Cập nhật mốc thời gian kết thúc
+    const timeEl = lastBubble.querySelector('.live-turn-time');
+    if (timeEl) {
+      const startSec = parseFloat(lastBubble.dataset.startSec);
+      const startLabel = isNaN(startSec) ? formatAudioTime(turn.start) : formatAudioTime(startSec);
+      timeEl.textContent = `${startLabel} - ${formatAudioTime(turn.end)}`;
+    }
+    // Nối thêm nội dung lượt thoại vào cùng bong bóng
+    const textBox = lastBubble.querySelector('.live-turn-text');
+    if (textBox) {
+      const span = document.createElement('span');
+      span.id = `turn_${turn.id || Date.now()}`;
+      span.textContent = cleanText;
+      textBox.appendChild(document.createTextNode(' '));
+      textBox.appendChild(span);
+    }
+    transcriptArea.scrollTop = transcriptArea.scrollHeight;
+    return;
+  }
 
   const item = document.createElement('div');
   item.className = 'flex flex-col gap-1 text-xs py-1 animate-in fade-in duration-200';
   item.id = `turn_${turn.id || Date.now()}`;
+  item.dataset.liveTurnBubble = '1';
+  item.dataset.speakerKey = speakerKey;
+  if (turn.start !== undefined && turn.start !== null) {
+    item.dataset.startSec = String(turn.start);
+  }
+
+  const speakerHeaderHtml = theme
+    ? `<span class="font-bold ${theme.textClass} mr-1">${escapeHtml(theme.label)}</span>`
+    : '';
+  const bubbleColorClass = theme
+    ? `${theme.bubbleBg}`
+    : 'bg-surface-container-lowest text-on-surface border-outline-variant/60';
+
   item.innerHTML = `
     <div class="flex items-center gap-1.5 text-[10px] text-primary/80 font-mono font-medium select-none">
+      ${speakerHeaderHtml}
       <span class="material-symbols-outlined text-xs">schedule</span>
-      <span>${timeStr}</span>
+      <span class="live-turn-time">${timeStr}</span>
     </div>
-    <div class="text-xs bg-surface-container-lowest text-on-surface px-3 py-2 rounded-lg border border-outline-variant/60 leading-relaxed shadow-2xs">
-      ${escapeHtml(turn.text || '')}
+    <div class="live-turn-text text-xs ${bubbleColorClass} px-3 py-2 rounded-lg border leading-relaxed shadow-2xs">
+      <span id="bubble_${turn.id || Date.now()}">${escapeHtml(cleanText)}</span>
     </div>
   `;
 
   // Chèn trước chỉ báo đang xử lý
-  const indicator = document.getElementById('liveProcessingIndicator');
   if (indicator && indicator.parentNode === transcriptArea) {
     transcriptArea.insertBefore(item, indicator);
   } else {
@@ -845,26 +936,35 @@ async function processStandardPipeline(file) {
     // Giữ lại lời thoại để gửi kèm khi ký số (dùng sinh trang tổng hợp K-SOAP trong PDF)
     window.currentUploadedTranscriptTurns = labeledTurns;
 
-    // Render hoàn chỉnh các bong bóng chat trong Studio theo Bác sĩ / Bệnh nhân
+    // Render hoàn chỉnh các bong bóng chat trong Studio (gộp các lượt thoại liên tiếp cùng người nói)
     if (transcriptArea) {
       transcriptArea.innerHTML = '';
       const speakerMap = {};
-      labeledTurns.forEach(turn => {
-        const theme = getTurnSpeakerDisplay(turn, speakerMap);
+      const groupedTurns = groupConsecutiveTurns(labeledTurns, speakerMap);
+
+      groupedTurns.forEach(group => {
+        const theme = group.theme;
+        const firstTurnId = group.turns[0]?.id || '';
+        const startVal = group.start !== undefined && group.start !== null ? group.start : 0;
+        const endVal = group.end !== undefined && group.end !== null ? group.end : startVal;
+
+        const mergedTextHtml = group.turns
+          .map(t => `<span id="bubble_${escapeHtml(String(t.id || ''))}">${escapeHtml(t.text)}</span>`)
+          .join(' ');
 
         const bubble = document.createElement('div');
         bubble.className = 'flex gap-2.5 text-xs animate-in fade-in duration-300';
-        bubble.id = `bubble_${turn.id || ''}`;
+        bubble.dataset.turnIds = group.turns.map(t => t.id || '').filter(Boolean).join(',');
+        if (firstTurnId && group.turns.length === 1) {
+          bubble.id = `bubble_wrap_${firstTurnId}`;
+        }
         bubble.innerHTML = `
-          <div class="text-xs font-bold ${theme.textClass} w-28 shrink-0 flex flex-col gap-0.5">
-            <div class="flex items-center gap-1.5">
-              <span class="w-2.5 h-2.5 rounded-full ${theme.dotClass} shadow-xs"></span>
-              <span>${escapeHtml(theme.label)}:</span>
-            </div>
-            <span class="text-[10px] text-gray-400 ml-4 font-mono">[${turn.start}s - ${turn.end}s]</span>
+          <div class="text-xs font-bold ${theme.textClass} w-24 shrink-0 flex flex-col gap-0.5 pt-0.5">
+            <span>${escapeHtml(theme.label)}:</span>
+            <span class="text-[10px] text-gray-400 font-mono font-normal">[${startVal}s - ${endVal}s]</span>
           </div>
-          <div class="text-xs ${theme.bubbleBg} px-3.5 py-2.5 rounded-xl border leading-relaxed flex-1 shadow-xs">
-            "${escapeHtml(turn.text || '')}"
+          <div class="text-xs ${theme.bubbleBg} px-3.5 py-2.5 rounded-xl leading-relaxed flex-1">
+            "${mergedTextHtml}"
           </div>
         `;
         transcriptArea.appendChild(bubble);

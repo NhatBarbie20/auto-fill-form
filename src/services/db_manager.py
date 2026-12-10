@@ -82,7 +82,7 @@ def init_db():
                 icd10 TEXT,
                 vitals TEXT,
                 medications TEXT,
-                fee TEXT DEFAULT '150.000 ₫',
+                fee TEXT DEFAULT '',
                 audio_path TEXT,
                 audio_duration TEXT DEFAULT '00:00',
                 transcript_turns TEXT DEFAULT '[]',
@@ -104,7 +104,7 @@ def init_db():
                 patient_id TEXT NOT NULL,
                 encounter_id TEXT,
                 reason TEXT,
-                fee TEXT DEFAULT '150.000 ₫',
+                fee TEXT DEFAULT '',
                 type TEXT DEFAULT 'general',
                 status TEXT DEFAULT 'waiting',
                 created_at TEXT NOT NULL,
@@ -124,7 +124,7 @@ def init_db():
                 appt_date TEXT NOT NULL,
                 appt_time TEXT NOT NULL,
                 reason TEXT,
-                fee TEXT DEFAULT '150.000 ₫',
+                fee TEXT DEFAULT '',
                 status TEXT DEFAULT 'confirmed',
                 notes TEXT,
                 created_at TEXT NOT NULL,
@@ -302,7 +302,7 @@ def _seed_initial_data(conn: sqlite3.Connection):
             "J20 - Viêm phế quản cấp tính", "J20",
             json.dumps({"bp": "125/80 mmHg", "hr": "84 bpm", "spo2": "98%", "temp": "37.1 °C"}),
             "Augmentin 1g (14 viên) • Acemuc 200mg (20 gói) • Paracetamol 500mg (10 viên)",
-            "150.000 ₫", "outputs/recordings/EMR-2026-068.wav", "03:45",
+            "", "outputs/recordings/EMR-2026-068.wav", "03:45",
             json.dumps([
                 {"id": "turn_1", "start": 0.0, "end": 4.2, "speaker_id": "Speaker 1", "text": "Chào anh, hôm nay anh cảm thấy trong người thế nào?"},
                 {"id": "turn_2", "start": 4.5, "end": 9.8, "speaker_id": "Speaker 2", "text": "Chào bác sĩ, tôi bị ho nhiều đờm rát cổ họng ba hôm nay rồi."}
@@ -318,7 +318,7 @@ def _seed_initial_data(conn: sqlite3.Connection):
             "Z00.0 - Khám kiểm tra sức khỏe tổng quát", "Z00.0",
             json.dumps({"bp": "120/80 mmHg", "hr": "78 bpm", "spo2": "99%", "temp": "36.6 °C"}),
             "Multivitamin tổng hợp (30 viên)",
-            "150.000 ₫", None, "02:30",
+            "", None, "02:30",
             json.dumps([]),
             fd_p2,
             "signed", "2026-01-10 14:30:00", "2026-01-10 15:00:00", "2026-01-10 15:00:00"
@@ -331,7 +331,7 @@ def _seed_initial_data(conn: sqlite3.Connection):
             "G44.2 - Đau đầu do căng thẳng (Tension headache)", "G44.2",
             json.dumps({"bp": "110/70 mmHg", "hr": "74 bpm", "spo2": "99%", "temp": "36.5 °C"}),
             "Magnesium B6 (20 viên) • Ginkgo Biloba 120mg (30 viên)",
-            "150.000 ₫", None, "04:10",
+            "", None, "04:10",
             json.dumps([]),
             fd_p3,
             "signed", "2026-06-02 10:00:00", "2026-06-02 10:30:00", "2026-06-02 10:30:00"
@@ -344,7 +344,7 @@ def _seed_initial_data(conn: sqlite3.Connection):
             "E11 - Đái tháo đường Type 2 không phụ thuộc Insulin", "E11",
             json.dumps({"bp": "130/82 mmHg", "hr": "80 bpm", "spo2": "98%", "temp": "36.7 °C"}),
             "Metformin 850mg (60 viên) • Gliclazide MR 60mg (30 viên)",
-            "200.000 ₫", None, "05:00",
+            "", None, "05:00",
             json.dumps([]),
             fd_p4,
             "signed", "2026-08-19 10:15:00", "2026-08-19 10:45:00", "2026-08-19 10:45:00"
@@ -361,9 +361,9 @@ def _seed_initial_data(conn: sqlite3.Connection):
 
     # 3. Seed Queue Items
     seed_queue = [
-        (1, "BN-2026-089", None, "Tức ngực, ho dai dẳng", "150.000 ₫", "acute", "waiting", now_iso, now_iso),
-        (2, "BN-2026-090", None, "Đau đầu, chóng mặt từng cơn", "150.000 ₫", "acute", "waiting", now_iso, now_iso),
-        (3, "BN-2026-091", None, "Khám định kỳ tiểu đường Type 2", "200.000 ₫", "chronic", "waiting", now_iso, now_iso)
+        (1, "BN-2026-089", None, "Tức ngực, ho dai dẳng", "", "acute", "waiting", now_iso, now_iso),
+        (2, "BN-2026-090", None, "Đau đầu, chóng mặt từng cơn", "", "acute", "waiting", now_iso, now_iso),
+        (3, "BN-2026-091", None, "Khám định kỳ tiểu đường Type 2", "", "chronic", "waiting", now_iso, now_iso)
     ]
     cursor.executemany("""
         INSERT INTO queue_items (queue_order, patient_id, encounter_id, reason, fee, type, status, created_at, updated_at)
@@ -372,9 +372,9 @@ def _seed_initial_data(conn: sqlite3.Connection):
 
     # 4. Seed Appointments
     seed_appointments = [
-        ("APPT-2026-001", "BN-2026-089", "BS. Nguyễn Minh Tuấn", "respiratory", "2026-08-22", "09:00", "Tái khám theo dõi hô hấp", "150.000 ₫", "confirmed", "Tái khám sau đợt uống thuốc", now_iso, now_iso),
-        ("APPT-2026-002", "BN-2026-090", "BS. Trần Thu Hà", "neuro", "2026-08-22", "10:30", "Kiểm tra triệu chứng đau đầu", "150.000 ₫", "confirmed", "Đo lại điện não nếu cần", now_iso, now_iso),
-        ("APPT-2026-003", "BN-2026-091", "BS. Lê Quang Hùng", "endocrine", "2026-08-23", "08:30", "Xét nghiệm máu & HbA1c định kỳ", "200.000 ₫", "pending", "Bệnh nhân cần nhịn ăn sáng", now_iso, now_iso)
+        ("APPT-2026-001", "BN-2026-089", "BS. Nguyễn Minh Tuấn", "respiratory", "2026-08-22", "09:00", "Tái khám theo dõi hô hấp", "", "confirmed", "Tái khám sau đợt uống thuốc", now_iso, now_iso),
+        ("APPT-2026-002", "BN-2026-090", "BS. Trần Thu Hà", "neuro", "2026-08-22", "10:30", "Kiểm tra triệu chứng đau đầu", "", "confirmed", "Đo lại điện não nếu cần", now_iso, now_iso),
+        ("APPT-2026-003", "BN-2026-091", "BS. Lê Quang Hùng", "endocrine", "2026-08-23", "08:30", "Xét nghiệm máu & HbA1c định kỳ", "", "pending", "Bệnh nhân cần nhịn ăn sáng", now_iso, now_iso)
     ]
     cursor.executemany("""
         INSERT INTO appointments (id, patient_id, doctor_name, specialty, appt_date, appt_time, reason, fee, status, notes, created_at, updated_at)
@@ -592,7 +592,7 @@ def get_queue_items(today_only: bool = True) -> List[Dict[str, Any]]:
         return result
 
 
-def add_to_queue(patient_id: str, reason: str = "Khám sức khỏe", fee: str = "150.000 ₫", q_type: str = "general") -> Dict[str, Any]:
+def add_to_queue(patient_id: str, reason: str = "Khám sức khỏe", fee: str = "", q_type: str = "general") -> Dict[str, Any]:
     with get_db_connection() as conn:
         now_iso = datetime.now().isoformat()
         row = conn.execute("SELECT COALESCE(MAX(queue_order), 0) + 1 FROM queue_items;").fetchone()
@@ -859,7 +859,7 @@ def finalize_encounter(
     form_data: Dict[str, Any],
     vitals: Optional[Dict[str, Any]] = None,
     medications: Optional[str] = None,
-    fee: str = "150.000 ₫",
+    fee: str = "",
     audio_path: Optional[str] = None,
     audio_duration: Optional[str] = None,
     patient_id: Optional[str] = None,
@@ -1006,7 +1006,7 @@ def finalize_encounter(
                     queue_order, patient_id, encounter_id, reason, fee, type, status, created_at, updated_at
                 ) VALUES (?, ?, ?, ?, ?, 'walk_in', 'completed', ?, ?);
             """, (
-                next_order, target_pid, encounter_id, diagnosis or "Khám ngay (Vãng lai)", fee or "150.000 ₫", now_iso, now_iso
+                next_order, target_pid, encounter_id, diagnosis or "Khám ngay (Vãng lai)", fee or "", now_iso, now_iso
             ))
 
         conn.execute("""
@@ -1148,7 +1148,7 @@ def create_appointment(data: Dict[str, Any]) -> Dict[str, Any]:
             appt_id, data["patient_id"], data.get("doctor_name", "BS. Nguyễn Minh Tuấn"),
             data.get("specialty", "respiratory"), data.get("appt_date", "2026-08-22"),
             data.get("appt_time", "09:00"), data.get("reason", "Khám định kỳ"),
-            data.get("fee", "150.000 ₫"), data.get("status", "confirmed"),
+            data.get("fee", ""), data.get("status", "confirmed"),
             data.get("notes", ""), now_iso, now_iso
         ))
         conn.commit()
