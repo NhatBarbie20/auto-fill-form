@@ -87,6 +87,7 @@ def test_api_forms_and_server_side_pdf() -> None:
     r_list = client.get("/api/v1/forms/")
     assert r_list.status_code == 200
     assert r_list.json()["total"] == 30
+    assert r_list.json()["templates"][0]["id"] == "30_benh_an_dau", "Pain Clinic must be first"
 
     r_eng = client.get("/api/v1/forms/pdf-engines")
     assert r_eng.status_code == 200
@@ -171,11 +172,16 @@ def test_ksoap_and_export_modes() -> None:
         sum_txt = d_sum[0].get_text().replace("\xa0", " ")
         assert "TÓM TẮT" in sum_txt, f"Missing TÓM TẮT in summary_only: {sum_txt[:200]}"
         assert len(d_both) == len(d_only) + 1, f"{fid}: form_and_summary ({len(d_both)}) != form_only ({len(d_only)}) + 1"
-        both_p2_txt = d_both[1].get_text().replace("\xa0", " ")
-        assert "TÓM TẮT" in both_p2_txt, f"Missing TÓM TẮT on page 2: {both_p2_txt[:200]}"
+        both_p1_txt = d_both[0].get_text().replace("\xa0", " ")
+        assert "TÓM TẮT" in both_p1_txt, f"Missing TÓM TẮT on page 1: {both_p1_txt[:200]}"
+        assert "vinmec" not in both_p1_txt.lower(), f"Found unexpected Vinmec branding on {fid} Page 1"
         d_only.close()
         d_both.close()
         d_sum.close()
+
+    r_tex = client.post("/api/v1/forms/30_benh_an_dau/export-latex", json={"form_data": form_registry_service.get_sample_data("30_benh_an_dau")})
+    assert r_tex.status_code == 200, f"30_benh_an_dau export-latex failed: {r_tex.text}"
+    assert r"\clinicaltitle" in r_tex.text and "vinmec" not in r_tex.text.lower()
 
     print("  [PASS] Universal K-SOAP generation, HTML sheet injection, and all 3 PDF export modes verified")
 

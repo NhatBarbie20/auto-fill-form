@@ -65,6 +65,49 @@
 
   <!-- Modular Doctor Portal CSS Stylesheet -->
   <link rel="stylesheet" href="/static/css/doctor_dashboard.css?v=6.0"/>
+  <style>
+    /* Container-Queried Single-Row Form TopBar */
+    .form-topbar-row {
+      container: form-topbar / inline-size;
+    }
+    @container form-topbar (inline-size < 640px) {
+      .form-topbar-row .topbar-reset-label {
+        display: none;
+      }
+      .form-topbar-row .topbar-compact-btn {
+        padding-inline: 0.45rem;
+      }
+    }
+    @container form-topbar (inline-size < 500px) {
+      .form-topbar-row .topbar-mode-label {
+        display: none;
+      }
+    }
+
+    /* Viewport-Aware Popovers (CSS Anchor Positioning + Progressive Enhancement) */
+    #btnQuickExport {
+      anchor-name: --quick-export-trigger;
+    }
+    #btnMissingFields {
+      anchor-name: --missing-fields-trigger;
+    }
+    @supports (position-area: block-end) {
+      #quickExportMenu[popover] {
+        position-anchor: --quick-export-trigger;
+        inset: auto;
+        margin: 6px 0 0 0;
+        position-area: block-end span-inline-start;
+        position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
+      }
+      #missingFieldsMenu[popover] {
+        position-anchor: --missing-fields-trigger;
+        inset: auto;
+        margin: 6px 0 0 0;
+        position-area: block-end span-inline-end;
+        position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
+      }
+    }
+  </style>
 </head>
 
 <body class="bg-surface text-on-surface font-body-md overflow-hidden h-screen flex">
@@ -112,17 +155,17 @@
   </script>
 
   <!-- ================= MODULAR JAVASCRIPT CONTROLLERS ================= -->
-  <script src="/static/js/doctor/doctor_state.js?v=12.0"></script>
-  <script src="/static/js/doctor/doctor_modals.js?v=12.0"></script>
-  <script src="/static/js/doctor/doctor_audio.js?v=12.0"></script>
-  <script src="/static/js/doctor/doctor_exam.js?v=12.0"></script>
-  <script src="/static/js/doctor/doctor_queue.js?v=12.0"></script>
-  <script src="/static/js/doctor/doctor_patients.js?v=12.0"></script>
-  <script src="/static/js/doctor/doctor_schedule.js?v=12.0"></script>
-  <script src="/static/js/doctor/doctor_history.js?v=12.0"></script>
-  <script src="/static/js/doctor/doctor_main.js?v=12.0"></script>
-  <script src="/static/js/pain_record_renderer.js?v=12.0"></script>
-  <script src="/static/js/generic_form_renderer.js?v=12.0"></script>
-  <script src="/static/js/doctor/doctor_ksoap.js?v=12.0"></script>
+  <script src="/static/js/doctor/doctor_state.js?v=14.0"></script>
+  <script src="/static/js/doctor/doctor_modals.js?v=14.0"></script>
+  <script src="/static/js/doctor/doctor_audio.js?v=14.0"></script>
+  <script src="/static/js/doctor/doctor_exam.js?v=14.0"></script>
+  <script src="/static/js/doctor/doctor_queue.js?v=14.0"></script>
+  <script src="/static/js/doctor/doctor_patients.js?v=14.0"></script>
+  <script src="/static/js/doctor/doctor_schedule.js?v=14.0"></script>
+  <script src="/static/js/doctor/doctor_history.js?v=14.0"></script>
+  <script src="/static/js/doctor/doctor_main.js?v=14.0"></script>
+  <script src="/static/js/pain_record_renderer.js?v=14.0"></script>
+  <script src="/static/js/generic_form_renderer.js?v=14.0"></script>
+  <script src="/static/js/doctor/doctor_ksoap.js?v=14.0"></script>
 </body>
 </html>

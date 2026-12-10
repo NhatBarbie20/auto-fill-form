@@ -61,15 +61,15 @@ class DocxExportService:
             section.left_margin = Inches(0.8)
             section.right_margin = Inches(0.8)
 
-        # 1. HEADER BỆNH VIỆN
+        # 1. HEADER HỒ SƠ Y KHOA
         p_header = doc.add_paragraph()
-        r_clinic = p_header.add_run("BỆNH VIỆN ĐA KHOA QUỐC TẾ VINMEC\n")
+        r_clinic = p_header.add_run("HỒ SƠ BỆNH ÁN ĐIỆN TỬ\n")
         r_clinic.bold = True
         r_clinic.font.name = 'Arial'
         r_clinic.font.size = Pt(11)
         r_clinic.font.color.rgb = RGBColor(30, 58, 138)
 
-        r_sub = p_header.add_run("TRUNG TÂM QUẢN LÝ VÀ ĐIỀU TRỊ ĐAU CHUYÊN SÂU\nĐịa chỉ: 458 Minh Khai, Hai Bà Trưng, Hà Nội | Hotline: 1900 232389\n")
+        r_sub = p_header.add_run("BỆNH ÁN ĐAU CHUYÊN SÂU\n")
         r_sub.font.name = 'Arial'
         r_sub.font.size = Pt(8.5)
         r_sub.font.color.rgb = RGBColor(100, 116, 139)

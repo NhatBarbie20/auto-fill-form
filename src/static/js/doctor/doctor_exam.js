@@ -45,8 +45,16 @@ async function loadAvailableFormsSelector() {
       groups[cat].push(t);
     });
 
+    const PRIORITY_CATEGORY = 'Chuyên Khoa Điều Trị Đau (Pain Clinic)';
+    const orderedCats = Object.keys(groups).sort((a, b) => {
+      if (a === PRIORITY_CATEGORY) return -1;
+      if (b === PRIORITY_CATEGORY) return 1;
+      return 0;
+    });
+
     sel.innerHTML = '';
-    Object.entries(groups).forEach(([cat, items]) => {
+    orderedCats.forEach(cat => {
+      const items = groups[cat];
       const og = document.createElement('optgroup');
       og.label = cat;
       items.forEach(t => {
@@ -510,8 +518,9 @@ window.onFormChange = function() {
   if (typeof markSessionDirty === 'function') {
     markSessionDirty();
   }
-  if (window.painRecordApp && typeof window.painRecordApp.renderCriticalFieldsSuggestions === 'function') {
-    window.painRecordApp.renderCriticalFieldsSuggestions();
+  const ctrl = getActiveFormController();
+  if (ctrl && typeof ctrl.renderCriticalFieldsSuggestions === 'function') {
+    ctrl.renderCriticalFieldsSuggestions();
   }
 };
 
@@ -568,26 +577,195 @@ async function renderLiveA4Preview() {
   }
 }
 
-// ================= QUICK EXPORT DROPDOWN HANDLERS =================
+// ================= VIEWPORT-AWARE POPOVER HELPERS (EXPORT & MISSING FIELDS) =================
+
+function _positionPopoverFallback(menu, btn, alignRight = true) {
+  if (!menu || !btn) return;
+  const r = btn.getBoundingClientRect();
+  const menuW = Math.min(256, window.innerWidth - 16);
+  const preferredLeft = alignRight ? (r.right - menuW) : r.left;
+  const left = Math.min(Math.max(8, preferredLeft), window.innerWidth - menuW - 8);
+  const fitsBelow = r.bottom + 6 + (menu.offsetHeight || 220) <= window.innerHeight - 8;
+  menu.style.position = 'fixed';
+  menu.style.margin = '0';
+  menu.style.left = `${left}px`;
+  if (fitsBelow) {
+    menu.style.top = `${r.bottom + 6}px`;
+    menu.style.bottom = 'auto';
+  } else {
+    menu.style.top = 'auto';
+    menu.style.bottom = `${Math.max(8, window.innerHeight - r.top + 6)}px`;
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const menu = document.getElementById('quickExportMenu');
+  const btn = document.getElementById('btnQuickExport');
+  if (!menu || !btn) return;
+  const hasAnchorCss = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('position-area: block-end');
+  if (!hasAnchorCss) {
+    menu.addEventListener('toggle', (e) => {
+      if (e.newState === 'open') _positionPopoverFallback(menu, btn, true);
+    });
+  }
+});
 
 function toggleQuickExportDropdown(event) {
   if (event) event.stopPropagation();
   const menu = document.getElementById('quickExportMenu');
-  if (menu) {
-    menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+  const btn = document.getElementById('btnQuickExport');
+  if (!menu) return;
+  if (typeof menu.togglePopover === 'function') {
+    menu.togglePopover();
+    return;
   }
+  const isOpen = menu.style.display === 'block';
+  menu.style.display = isOpen ? 'none' : 'block';
+  if (!isOpen) _positionPopoverFallback(menu, btn, true);
 }
 
 function hideQuickExportDropdown() {
   const menu = document.getElementById('quickExportMenu');
-  if (menu) menu.style.display = 'none';
+  if (!menu) return;
+  if (typeof menu.hidePopover === 'function') {
+    try { menu.hidePopover(); } catch (_) {}
+  } else {
+    menu.style.display = 'none';
+  }
 }
 
-// Close dropdown when clicking outside
+function _escapeDropdownHtml(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function hideMissingFieldsDropdown() {
+  const menu = document.getElementById('missingFieldsMenu');
+  if (!menu) return;
+  if (typeof menu.hidePopover === 'function') {
+    try { menu.hidePopover(); } catch (_) {}
+  } else {
+    menu.style.display = 'none';
+  }
+}
+
+function toggleMissingFieldsDropdown(event) {
+  if (event) event.stopPropagation();
+  const menu = document.getElementById('missingFieldsMenu');
+  const btn = document.getElementById('btnMissingFields');
+  if (!menu) return;
+  if (typeof menu.togglePopover === 'function') {
+    menu.togglePopover();
+    return;
+  }
+  const isOpen = menu.style.display === 'block';
+  menu.style.display = isOpen ? 'none' : 'block';
+  if (!isOpen) _positionPopoverFallback(menu, btn, false);
+}
+
+function selectMissingFieldItem(controllerGlobalName, fieldId, page) {
+  hideMissingFieldsDropdown();
+  const ctrl = controllerGlobalName ? window[controllerGlobalName] : getActiveFormController();
+  if (ctrl && typeof ctrl.focusCriticalField === 'function') {
+    ctrl.focusCriticalField(fieldId, page);
+    return;
+  }
+  const el = document.getElementById(fieldId);
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (typeof el.focus === 'function') el.focus();
+  }
+}
+window.selectMissingFieldItem = selectMissingFieldItem;
+
+function renderMissingFieldsDropdown(missingItems, controllerGlobalName) {
+  const bar = document.getElementById('missingFieldsSuggestionBar');
+  if (!bar) return;
+
+  const items = Array.isArray(missingItems) ? missingItems : [];
+  if (items.length === 0) {
+    bar.innerHTML = `
+      <span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap" title="Đã đủ thông tin cốt lõi">
+        <span class="material-symbols-outlined text-xs">check_circle</span>
+        <span>Đủ</span>
+      </span>
+    `;
+    return;
+  }
+
+  const ctrlName = controllerGlobalName || (window.activeFormId === '30_benh_an_dau' ? 'painRecordApp' : 'genericFormApp');
+  const supportsPopover = typeof HTMLElement !== 'undefined' && Object.hasOwn(HTMLElement.prototype, 'popover');
+  const itemRows = items.map(m => {
+    const pageBadge = m.page ? `<span class="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5 shrink-0">P.${_escapeDropdownHtml(m.page)} ↗</span>` : '';
+    return `
+      <button type="button"
+        class="missing-field-option w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-amber-50/80 flex items-center justify-between gap-2 transition-colors cursor-pointer"
+        data-ctrl="${_escapeDropdownHtml(ctrlName)}"
+        data-field-id="${_escapeDropdownHtml(m.id || m.targetId || m.field_id || '')}"
+        data-page="${_escapeDropdownHtml(m.page || '')}">
+        <span class="truncate font-medium">${_escapeDropdownHtml(m.label || '')}</span>
+        ${pageBadge}
+      </button>
+    `;
+  }).join('');
+
+  bar.innerHTML = `
+    <div class="relative inline-block text-left" id="missingFieldsDropdownContainer">
+      <button id="btnMissingFields" type="button" popovertarget="missingFieldsMenu"
+        class="topbar-compact-btn px-2 py-1 rounded-lg bg-amber-50 border border-amber-300 text-amber-800 hover:bg-amber-100 text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+        title="Danh sách trường cốt lõi còn thiếu (${items.length})">
+        <span class="material-symbols-outlined text-[13px] text-amber-600">warning</span>
+        <span>Thiếu (${items.length})</span>
+        <span class="material-symbols-outlined text-[14px]">expand_more</span>
+      </button>
+      <div id="missingFieldsMenu" popover="auto"
+        class="w-64 max-w-[calc(100vw-16px)] max-h-72 overflow-y-auto bg-surface-container-lowest border border-outline-variant rounded-xl shadow-xl py-1.5 text-left">
+        <div class="px-3 py-1 border-b border-outline-variant/60 text-[10px] font-bold uppercase tracking-wider text-amber-800">
+          Trường cốt lõi còn thiếu (${items.length})
+        </div>
+        ${itemRows}
+      </div>
+    </div>
+  `;
+
+  const btn = document.getElementById('btnMissingFields');
+  const menu = document.getElementById('missingFieldsMenu');
+  if (btn && !supportsPopover) {
+    btn.addEventListener('click', toggleMissingFieldsDropdown);
+  }
+  if (menu) {
+    const hasAnchorCss = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('position-area: block-end');
+    if (!hasAnchorCss && btn) {
+      menu.addEventListener('toggle', (e) => {
+        if (e.newState === 'open') _positionPopoverFallback(menu, btn, false);
+      });
+    }
+    menu.addEventListener('click', (e) => {
+      const optionBtn = e.target.closest('.missing-field-option');
+      if (!optionBtn) return;
+      const cName = optionBtn.dataset.ctrl;
+      const fId = optionBtn.dataset.fieldId;
+      const pageNum = optionBtn.dataset.page ? parseInt(optionBtn.dataset.page, 10) : undefined;
+      selectMissingFieldItem(cName, fId, pageNum);
+    });
+  }
+}
+window.renderMissingFieldsDropdown = renderMissingFieldsDropdown;
+
+// Legacy fallback outside click (when browser lacks native popover="auto" light-dismiss)
 document.addEventListener('click', function(event) {
-  const container = document.getElementById('exportDropdownContainer');
-  if (container && !container.contains(event.target)) {
+  if (Object.hasOwn(HTMLElement.prototype, 'popover')) return;
+  const exportContainer = document.getElementById('exportDropdownContainer');
+  if (exportContainer && !exportContainer.contains(event.target)) {
     hideQuickExportDropdown();
+  }
+  const missingContainer = document.getElementById('missingFieldsDropdownContainer');
+  if (missingContainer && !missingContainer.contains(event.target)) {
+    hideMissingFieldsDropdown();
   }
 });
 

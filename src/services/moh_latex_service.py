@@ -679,8 +679,12 @@ def compile_latex_to_pdf_bytes(
             shutil.copyfile(asset, work_dir / asset.name)
         tex_file.write_text(tex_source, encoding="utf-8")
         proc = subprocess.run(cmd, cwd=str(work_dir), stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60, check=False)
+        out_text = proc.stdout.decode("utf-8", errors="ignore")
+        if not proc.returncode and ("Rerun" in out_text or "longtable" in tex_source):
+            proc = subprocess.run(cmd, cwd=str(work_dir), stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60, check=False)
+            out_text = proc.stdout.decode("utf-8", errors="ignore")
         if proc.returncode or not pdf_file.exists():
-            out_log = proc.stdout.decode("utf-8", errors="ignore")[-1200:]
+            out_log = out_text[-1200:]
             err_log = proc.stderr.decode("utf-8", errors="ignore")[-800:]
             raise RuntimeError(f"Lỗi biên dịch LaTeX ({Path(compiler).name}): {out_log} {err_log}")
         return pdf_file.read_bytes()

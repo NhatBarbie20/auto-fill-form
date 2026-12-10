@@ -129,7 +129,7 @@ async def export_pain_record_json(req: ExportRequest):
     
     export_payload = {
         "schema_version": "MedicalPainRecordSchema/v1",
-        "facility": "BỆNH VIỆN ĐA KHOA QUỐC TẾ VINMEC",
+        "facility": "",
         "clinic": "TRUNG TÂM QUẢN LÝ VÀ ĐIỀU TRỊ ĐAU CHUYÊN SÂU",
         "patient_id": req.patient_id,
         "exported_at": datetime.now().isoformat(),

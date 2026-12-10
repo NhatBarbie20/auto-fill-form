@@ -272,7 +272,7 @@
               </div>
 
               <!-- TOC Page Buttons List -->
-              <div id="pageNavList" class="flex-1 overflow-y-auto p-1.5 space-y-1 select-none"></div>
+              <div id="pageNavList" class="flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] p-1.5 space-y-1 select-none"></div>
 
               <!-- Footer Info within TOC -->
               <div class="p-1.5 border-t border-outline-variant bg-surface-container-low text-[9px] text-outline text-center shrink-0">
@@ -286,7 +286,7 @@
             </div>
 
             <!-- Main Continuous Form Canvas -->
-            <div class="flex-1 flex flex-col overflow-hidden bg-surface relative">
+            <div class="flex-1 min-w-0 flex flex-col overflow-hidden bg-surface relative">
               
               <!-- AI Floating Status Pill (Chữ Nổi Báo Tiến Trình Điền Bệnh Án) -->
               <div id="aiFormFloatingPill" class="ai-floating-pill" style="display: none;">
@@ -294,65 +294,65 @@
                 <span class="pill-text">Đang điền thông tin...</span>
               </div>
 
-              <!-- Form TopBar with Mode Toggle & Quick Actions -->
-              <div class="bg-surface-container-lowest px-3 sm:px-4 py-2 border-b border-outline-variant flex flex-wrap justify-between items-center gap-2 shrink-0 shadow-2xs z-10">
-                <div class="flex items-center gap-2 flex-wrap">
+              <!-- Form TopBar with Mode Toggle & Quick Actions (Strictly 1 Single Row Across Scales) -->
+              <div class="form-topbar-row bg-surface-container-lowest px-2.5 sm:px-3.5 py-2 border-b border-outline-variant flex flex-nowrap justify-between items-center gap-1.5 shrink-0 min-w-0 shadow-2xs z-10">
+                <div class="flex items-center gap-1.5 min-w-0 flex-1">
                   <!-- Open TOC Button if collapsed -->
-                  <button id="btnOpenTOC" onclick="(getActiveFormController() || painRecordApp).toggleTOC()" style="display: none;" class="px-2.5 py-1 rounded-lg bg-surface-container hover:bg-surface-container-high text-primary text-xs font-bold flex items-center gap-1 transition-colors shadow-2xs">
+                  <button id="btnOpenTOC" onclick="(getActiveFormController() || painRecordApp).toggleTOC()" style="display: none;" class="topbar-compact-btn px-2 py-1 rounded-lg bg-surface-container hover:bg-surface-container-high text-primary text-xs font-bold flex items-center gap-1 transition-colors shadow-2xs shrink-0 whitespace-nowrap" title="Hiện mục lục">
                     <span class="material-symbols-outlined text-sm">menu_open</span>
-                    <span>Hiện mục lục</span>
+                    <span class="topbar-reset-label">Hiện mục lục</span>
                   </button>
 
                   <!-- Multi-Form Selector (30+ Mẫu Bệnh Án) -->
-                  <div class="flex items-center gap-1.5">
-                    <span class="material-symbols-outlined text-primary text-sm" title="Chọn mẫu bệnh án">assignment</span>
-                    <select id="examFormSelector" onchange="switchActiveForm(this.value)" class="bg-surface-container-lowest border border-outline-variant rounded-lg text-[11px] font-bold text-on-surface py-1 pl-2 pr-7 max-w-[230px] focus:ring-1 focus:ring-primary focus:border-primary cursor-pointer" title="Chọn mẫu bệnh án (Prompt sẽ tự build theo mẫu)">
+                  <div class="form-topbar-select-wrap flex items-center gap-1 min-w-0 flex-1 max-w-[230px]">
+                    <span class="material-symbols-outlined text-primary text-sm shrink-0" title="Chọn mẫu bệnh án">assignment</span>
+                    <select id="examFormSelector" onchange="switchActiveForm(this.value)" class="bg-surface-container-lowest border border-outline-variant rounded-lg text-[11px] font-bold text-on-surface py-1 pl-2 pr-6 min-w-0 w-full truncate focus:ring-1 focus:ring-primary focus:border-primary cursor-pointer" title="Chọn mẫu bệnh án (Prompt sẽ tự build theo mẫu)">
                       <option value="30_benh_an_dau">30. Bệnh án Đau Toàn Diện (19 trang)</option>
                     </select>
                   </div>
                   
                   <!-- Mode Switcher (Nhập Liệu ↔ Bản In A4) -->
-                  <div class="flex items-center bg-surface-container p-0.5 rounded-lg border border-outline-variant select-none">
-                    <button id="btnPaneModeForm" onclick="switchExamRightPaneMode('form')" class="px-3 py-1 rounded-md text-xs font-bold transition-all bg-primary text-on-primary shadow-xs flex items-center gap-1.5 cursor-pointer" title="Chế độ nhập liệu, AI điền tự động">
+                  <div class="flex items-center bg-surface-container p-0.5 rounded-lg border border-outline-variant select-none shrink-0 whitespace-nowrap">
+                    <button id="btnPaneModeForm" onclick="switchExamRightPaneMode('form')" class="topbar-compact-btn px-2.5 py-1 rounded-md text-xs font-bold transition-all bg-primary text-on-primary shadow-xs flex items-center gap-1 cursor-pointer whitespace-nowrap" title="Chế độ nhập liệu, AI điền tự động">
                       <span class="material-symbols-outlined text-xs">edit_note</span>
-                      <span>Nhập liệu</span>
+                      <span class="topbar-mode-label">Nhập liệu</span>
                     </button>
-                    <button id="btnPaneModeA4" onclick="switchExamRightPaneMode('a4')" class="px-3 py-1 rounded-md text-xs font-semibold text-on-surface-variant hover:text-primary transition-all flex items-center gap-1.5 cursor-pointer" title="Xem trước bản in A4">
+                    <button id="btnPaneModeA4" onclick="switchExamRightPaneMode('a4')" class="topbar-compact-btn px-2.5 py-1 rounded-md text-xs font-semibold text-on-surface-variant hover:text-primary transition-all flex items-center gap-1 cursor-pointer whitespace-nowrap" title="Xem trước bản in A4">
                       <span class="material-symbols-outlined text-xs">description</span>
-                      <span>Bản in A4</span>
+                      <span class="topbar-mode-label">Bản in A4</span>
                     </button>
                   </div>
 
-                  <!-- Thanh Gợi Ý Các Trường Thông Tin Quan Trọng Còn Thiếu -->
-                  <div id="missingFieldsSuggestionBar" class="flex items-center gap-1.5 flex-wrap pl-2 border-l border-outline-variant/60"></div>
+                  <!-- Thanh Gợi Ý Các Trường Thông Tin Quan Trọng Còn Thiếu (Compact Dropdown) -->
+                  <div id="missingFieldsSuggestionBar" class="flex items-center shrink-0 pl-1.5 border-l border-outline-variant/60"></div>
                 </div>
 
                 <!-- Form Action Toolbar (Top) -->
-                <div class="flex items-center gap-2">
-                  <!-- Quick Export Dropdown -->
+                <div class="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+                  <!-- Quick Export Popover Group (Top-Layer, Viewport-Aware) -->
                   <div class="relative inline-block text-left" id="exportDropdownContainer">
-                    <button id="btnQuickExport" onclick="toggleQuickExportDropdown(event)" class="px-3 py-1 rounded-lg border border-primary text-primary hover:bg-primary-fixed bg-surface text-xs font-bold transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer active:scale-95" title="Tải xuống tài liệu theo định dạng">
+                    <button id="btnQuickExport" type="button" popovertarget="quickExportMenu" onclick="if (!Object.hasOwn(HTMLElement.prototype, 'popover')) toggleQuickExportDropdown(event)" class="topbar-compact-btn px-2.5 py-1 rounded-lg border border-primary text-primary hover:bg-primary-fixed bg-surface text-xs font-bold transition-colors flex items-center gap-1 shadow-2xs cursor-pointer active:scale-95 whitespace-nowrap" title="Tải xuống tài liệu theo định dạng">
                       <span class="material-symbols-outlined text-sm" data-icon="download">download</span>
                       <span>Tải xuống</span>
                       <span class="material-symbols-outlined text-xs">expand_more</span>
                     </button>
-                    <!-- Dropdown Menu -->
-                    <div id="quickExportMenu" style="display: none;" class="absolute right-0 mt-1.5 w-64 bg-surface-container-lowest border border-outline-variant rounded-xl shadow-xl z-50 py-1.5 animate-in fade-in zoom-in-95 duration-150">
-                      <button onclick="exportPdfWithSummary(); hideQuickExportDropdown();" class="w-full px-3 py-2 text-left text-xs text-on-surface hover:bg-primary/5 flex items-center gap-2.5 transition-colors cursor-pointer">
+                    <!-- Popover Action Panel -->
+                    <div id="quickExportMenu" popover="auto" class="w-64 max-w-[calc(100vw-16px)] bg-surface-container-lowest border border-outline-variant rounded-xl shadow-xl py-1.5">
+                      <button type="button" onclick="exportPdfWithSummary(); hideQuickExportDropdown();" class="w-full px-3 py-2 text-left text-xs text-on-surface hover:bg-primary/5 flex items-center gap-2.5 transition-colors cursor-pointer">
                         <span class="material-symbols-outlined text-primary text-base">clinical_notes</span>
                         <div class="flex-1 min-w-0">
                           <div class="font-bold text-on-surface">Xuất PDF + Tóm tắt K-SOAP</div>
                           <div class="text-[10px] text-outline">Bệnh án A4 kèm trang K-SOAP</div>
                         </div>
                       </button>
-                      <button onclick="exportPdfFormOnly(); hideQuickExportDropdown();" class="w-full px-3 py-2 text-left text-xs text-on-surface hover:bg-surface-container flex items-center gap-2.5 transition-colors cursor-pointer">
+                      <button type="button" onclick="exportPdfFormOnly(); hideQuickExportDropdown();" class="w-full px-3 py-2 text-left text-xs text-on-surface hover:bg-surface-container flex items-center gap-2.5 transition-colors cursor-pointer">
                         <span class="material-symbols-outlined text-primary text-base">picture_as_pdf</span>
                         <div class="flex-1 min-w-0">
                           <div class="font-bold text-on-surface">Xuất chỉ PDF Bệnh án</div>
                           <div class="text-[10px] text-outline">Chỉ biểu mẫu A4, không kèm tóm tắt</div>
                         </div>
                       </button>
-                      <button onclick="exportPdfSummaryOnly(); hideQuickExportDropdown();" class="w-full px-3 py-2 text-left text-xs text-on-surface hover:bg-surface-container flex items-center gap-2.5 transition-colors cursor-pointer">
+                      <button type="button" onclick="exportPdfSummaryOnly(); hideQuickExportDropdown();" class="w-full px-3 py-2 text-left text-xs text-on-surface hover:bg-surface-container flex items-center gap-2.5 transition-colors cursor-pointer">
                         <span class="material-symbols-outlined text-primary text-base">summarize</span>
                         <div class="flex-1 min-w-0">
                           <div class="font-bold text-on-surface">Xuất chỉ Tóm tắt K-SOAP</div>
@@ -360,14 +360,14 @@
                         </div>
                       </button>
                       <div class="my-1 border-t border-outline-variant/60"></div>
-                      <button onclick="downloadWordDoc(); hideQuickExportDropdown();" class="w-full px-3 py-2 text-left text-xs text-on-surface hover:bg-surface-container flex items-center gap-2.5 transition-colors cursor-pointer">
+                      <button type="button" onclick="downloadWordDoc(); hideQuickExportDropdown();" class="w-full px-3 py-2 text-left text-xs text-on-surface hover:bg-surface-container flex items-center gap-2.5 transition-colors cursor-pointer">
                         <span class="material-symbols-outlined text-primary text-base">description</span>
                         <div class="flex-1 min-w-0">
                           <div class="font-bold text-on-surface">Tải Word (.docx)</div>
                           <div class="text-[10px] text-outline">Bản mẫu tài liệu Word</div>
                         </div>
                       </button>
-                      <button onclick="downloadJSONDoc(); hideQuickExportDropdown();" class="w-full px-3 py-2 text-left text-xs text-on-surface hover:bg-surface-container flex items-center gap-2.5 transition-colors cursor-pointer">
+                      <button type="button" onclick="downloadJSONDoc(); hideQuickExportDropdown();" class="w-full px-3 py-2 text-left text-xs text-on-surface hover:bg-surface-container flex items-center gap-2.5 transition-colors cursor-pointer">
                         <span class="material-symbols-outlined text-primary text-base">data_object</span>
                         <div class="flex-1 min-w-0">
                           <div class="font-bold text-on-surface">Tải JSON (EMR)</div>
@@ -377,23 +377,23 @@
                     </div>
                   </div>
 
-                  <button onclick="(getActiveFormController() || painRecordApp).resetForm()" class="px-2.5 py-1 rounded-lg border border-error text-error text-xs font-bold hover:bg-error-container transition-colors flex items-center gap-1" title="Xóa trắng biểu mẫu">
+                  <button onclick="(getActiveFormController() || painRecordApp).resetForm()" class="topbar-compact-btn px-2.5 py-1 rounded-lg border border-error text-error text-xs font-bold hover:bg-error-container transition-colors flex items-center gap-1 shrink-0 whitespace-nowrap" title="Xóa trắng biểu mẫu">
                     <span class="material-symbols-outlined text-sm">delete_sweep</span>
-                    <span>Xóa trắng</span>
+                    <span class="topbar-reset-label">Xóa trắng</span>
                   </button>
                 </div>
               </div>
 
               <!-- VIEW 1: Continuous Scrollable Form Content Area (Interactive Inputs) -->
-              <div id="formContentArea" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-6 select-text scroll-smooth"></div>
+              <div id="formContentArea" class="flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] p-4 sm:p-5 space-y-6 select-text scroll-smooth"></div>
 
-              <!-- VIEW 2: High-Fidelity Vinmec A4 Preview Container (Real-Time Live Sheet) -->
+              <!-- VIEW 2: High-Fidelity A4 Preview Container (Real-Time Live Sheet) -->
               <div id="formA4PreviewContainer" style="display: none;" class="flex-1 overflow-hidden relative bg-surface-container-low/40 flex flex-col">
                 <div id="previewA4LoadingIndicator" class="absolute inset-0 bg-surface-container-lowest/80 backdrop-blur-xs flex flex-col items-center justify-center gap-2 z-20" style="display: none;">
                   <span class="material-symbols-outlined animate-spin text-2xl text-primary">sync</span>
                   <span class="text-xs text-primary font-bold">Đang đồng bộ dữ liệu vào bản in A4...</span>
                 </div>
-                <iframe id="previewA4Iframe" class="w-full h-full border-0 bg-transparent" title="Bản in A4 Vinmec"></iframe>
+                <iframe id="previewA4Iframe" class="block w-full h-full border-0 bg-transparent" title="Bản in A4"></iframe>
               </div>
 
               <!-- Form Bottom Action Bar (Hủy & Hoàn Tất) -->

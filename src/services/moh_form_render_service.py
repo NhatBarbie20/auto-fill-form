@@ -25,7 +25,7 @@ try:
 except ImportError:
     PYMUPDF_AVAILABLE = False
 
-from src.services.clinical_latex_service import build_ksoap_latex
+from src.services.clinical_latex_service import build_ksoap_latex, build_pain_record_latex
 from src.services.form_preview_service import extract_ksoap_summary, render_ksoap_sheet
 from src.services.form_registry_service import form_registry_service
 from src.services.moh_latex_service import (
@@ -33,6 +33,7 @@ from src.services.moh_latex_service import (
     compile_latex_to_pdf_bytes,
     find_latex_compiler,
 )
+from src.services.pdf_export_service import PdfExportService
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 PDF_OUTPUT_DIR = BASE_DIR / "outputs" / "pdf"
@@ -125,20 +126,36 @@ A4_PRINT_CSS = """
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
+html {
+  overflow-x: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
 body {
   margin: 0;
-  padding: 16px;
-  font-family: "Times New Roman", Times, serif;
+  padding: 14px;
+  font-family: "Times New Roman", Times, "Liberation Serif", serif;
   font-size: 11.5pt;
   line-height: 1.38;
   color: #000;
   background: #e9eef6;
+  overflow-x: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+.moh-zoom-stage {
+  margin: 0 auto;
+  position: relative;
+}
+.moh-preview-wrap {
+  width: 210mm;
+  transform-origin: top left;
 }
 .a4-page {
   width: 210mm;
   min-height: 280mm;
   padding: 12mm 14mm 12mm 16mm;
-  margin: 0 auto 14px auto;
+  margin: 0 0 14px 0;
   background: #fff;
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.12);
   page-break-after: always;
@@ -199,19 +216,21 @@ table.med-table td {
   border-bottom: 1.5px solid #1e3a8a;
   padding-bottom: 6px;
   margin-bottom: 10px;
-  font-family: Arial, sans-serif;
-  font-size: 9.5pt;
+  font-family: "Times New Roman", Times, "Liberation Serif", serif;
+  font-size: 10pt;
   color: #1e3a8a;
 }
 @media print {
-  body { background: #fff; padding: 0; }
+  html, body { background: #fff; padding: 0; overflow: visible; }
+  .moh-zoom-stage { width: 100% !important; height: auto !important; }
+  .moh-preview-wrap { width: 100% !important; transform: none !important; }
   .a4-page { width: 100%; min-height: auto; margin: 0; padding: 0; box-shadow: none; }
 }
 """
 
 
 def _inject_ksoap_into_html(html_str: str, schema: Dict[str, Any], data: Dict[str, Any]) -> str:
-    """Chèn trang A4 Tóm tắt K-SOAP làm Trang 2 ngay sau trang đầu tiên trong HTML Preview."""
+    """Chèn trang A4 Tóm tắt K-SOAP làm Trang 1 (đầu tiên) trong HTML Preview."""
     summary = extract_ksoap_summary(data)
     if not summary:
         return html_str
@@ -220,25 +239,56 @@ def _inject_ksoap_into_html(html_str: str, schema: Dict[str, Any], data: Dict[st
     form_title = header.get("tenBenhAn") or schema.get("title_vi", "BỆNH ÁN")
     form_code = header.get("maSo") or schema.get("official_code", "")
 
-    # Tính tổng số trang ước lượng từ số `.a4-page` trong tài liệu + 1 trang K-SOAP
     existing_pages = html_str.count('class="a4-page"') or 1
     total_pages = existing_pages + 1
-    ksoap_sheet = render_ksoap_sheet(summary, data, page_no=2, total_pages=total_pages)
-    # render_ksoap_sheet trả `<div class="a4-sheet ksoap-sheet" ...>...` — đồng bộ class `.a4-page`
+    ksoap_sheet = render_ksoap_sheet(summary, data, page_no=1, total_pages=total_pages)
     ksoap_block = (
-        '<div class="a4-page ksoap-sheet ksoap-preview-wrapper" id="sheet_page_2">\n'
-        f'<div class="sheet-header-bar"><strong>{_esc(form_title)}</strong><span>{_esc(form_code)} &nbsp;|&nbsp; Trang 2 / {total_pages}</span></div>\n'
+        '<div class="a4-page ksoap-sheet ksoap-preview-wrapper" id="sheet_page_1">\n'
+        f'<div class="sheet-header-bar"><strong>{_esc(form_title)}</strong><span>{_esc(form_code)} &nbsp;|&nbsp; Trang 1 / {total_pages}</span></div>\n'
         + ksoap_sheet.split("\n", 1)[1]
     )
 
-    # Tìm hết trang đầu tiên (<div class="a4-page"> ... </div> trước trang 2 hoặc trước </body>)
-    second_page_idx = html_str.find('<div class="a4-page"', html_str.find('<div class="a4-page"') + 10)
-    if second_page_idx != -1:
-        return html_str[:second_page_idx] + ksoap_block + "\n" + html_str[second_page_idx:]
-    body_end = html_str.rfind("</body>")
-    if body_end != -1:
-        return html_str[:body_end] + ksoap_block + "\n" + html_str[body_end:]
-    return html_str + ksoap_block
+    first_page_idx = html_str.find('<div class="a4-page"')
+    if first_page_idx != -1:
+        return html_str[:first_page_idx] + ksoap_block + "\n" + html_str[first_page_idx:]
+    body_start = html_str.find("<body>")
+    if body_start != -1:
+        pos = body_start + len("<body>")
+        return html_str[:pos] + "\n" + ksoap_block + "\n" + html_str[pos:]
+    return ksoap_block + "\n" + html_str
+
+
+def _wrap_moh_responsive_preview(html_str: str) -> str:
+    """Bọc các trang A4 Bộ Y tế trong khung scale vừa chiều ngang iframe, không sinh scrollbar ảo."""
+    fit_script = """
+<script>
+(function () {
+  function fitMohA4() {
+    var stage = document.querySelector('.moh-zoom-stage');
+    var wrap = document.querySelector('.moh-preview-wrap');
+    if (!stage || !wrap) return;
+    wrap.style.transform = 'none';
+    var sheetW = wrap.offsetWidth || 794;
+    var availW = Math.max(document.documentElement.clientWidth - 28, 280);
+    var ratio = Math.min(availW / sheetW, 1);
+    wrap.style.transform = 'scale(' + ratio + ')';
+    stage.style.width = Math.round(sheetW * ratio) + 'px';
+    stage.style.height = Math.round(wrap.scrollHeight * ratio) + 'px';
+  }
+  document.addEventListener('DOMContentLoaded', fitMohA4);
+  window.addEventListener('load', fitMohA4);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(fitMohA4).observe(document.documentElement);
+  } else {
+    window.addEventListener('resize', fitMohA4);
+  }
+})();
+</script>
+"""
+    if "<body>" in html_str and "</body>" in html_str and 'id="mohZoomStage"' not in html_str:
+        html_str = html_str.replace("<body>", '<body><div class="moh-zoom-stage" id="mohZoomStage"><div class="moh-preview-wrap">', 1)
+        html_str = html_str.replace("</body>", f"</div></div>{fit_script}</body>", 1)
+    return html_str
 
 
 def _render_outpatient_html(schema: Dict[str, Any], data: Dict[str, Any]) -> str:
@@ -1893,7 +1943,7 @@ class MohFormRenderService:
 
         if include_ksoap:
             html_out = _inject_ksoap_into_html(html_out, schema, payload)
-        return html_out
+        return _wrap_moh_responsive_preview(html_out)
 
     @staticmethod
     def _render_summary_pdf(schema: dict, data: dict, summary: dict, *, numbered: bool) -> bytes:
@@ -1937,7 +1987,7 @@ class MohFormRenderService:
             self._draw_vector_form(drawer, schema, payload)
             if summary_pdf:
                 with fitz.open("pdf", summary_pdf) as summary_doc:
-                    doc.insert_pdf(summary_doc, start_at=1)
+                    doc.insert_pdf(summary_doc, start_at=0)
             self._draw_vector_footers(doc, fonts, title, ma_so)
             return doc.tobytes(deflate=True, garbage=3)
 
@@ -1981,7 +2031,13 @@ class MohFormRenderService:
             pass
 
     def build_latex(self, form_id: str, data: Optional[Dict[str, Any]] = None) -> str:
-        schema = form_registry_service.resolve_form_schema(form_id)
+        canonical = form_registry_service.resolve_form_id(form_id)
+        if canonical == "30_benh_an_dau":
+            schema = PdfExportService().get_schema()
+            payload = data or {}
+            source, _ = build_pain_record_latex(schema, payload, summary=extract_ksoap_summary(payload))
+            return source
+        schema = form_registry_service.resolve_form_schema(canonical)
         tpl_cfg = {
             "id": schema["form_id"],
             "code": schema["code"],
@@ -2030,7 +2086,7 @@ class MohFormRenderService:
                 schema = form_registry_service.resolve_form_schema(canonical)
                 summary_pdf = self._render_summary_pdf(schema, data or {}, summary, numbered=False)
                 with fitz.open("pdf", pdf_bytes) as form_doc, fitz.open("pdf", summary_pdf) as summary_doc:
-                    form_doc.insert_pdf(summary_doc, start_at=1)
+                    form_doc.insert_pdf(summary_doc, start_at=0)
                     pdf_bytes = form_doc.tobytes(deflate=True, garbage=3)
 
         if pdf_bytes is None:

@@ -142,7 +142,7 @@ def render_ksoap_sheet(summary: Dict[str, Any], data: Dict[str, Any], page_no: i
         return f'<div class="ks-band"><span>{label}</span></div>'
 
     css = """
-            .ksoap-sheet .ks { font-family: Arial, "Helvetica Neue", Helvetica, sans-serif; font-size: __FONT__px; line-height: 1.38; color: #1f2328; }
+            .ksoap-sheet .ks { font-family: "Times New Roman", Times, "Liberation Serif", serif; font-size: __FONT__px; line-height: 1.4; color: #1f2328; }
             .ksoap-sheet .ks-h1 { background: #1e3a8a; color: #fff; font-weight: 700; font-size: 1.12em; padding: 7px 12px; letter-spacing: .2px; }
             .ksoap-sheet .ks-who { color: #5b6570; margin: 7px 2px 2px; font-size: .95em; }
             .ksoap-sheet .ks-bar { display: block; color: #1e3a8a; margin: 11px 0 4px; }
@@ -260,16 +260,15 @@ def render_ksoap_sheet(summary: Dict[str, Any], data: Dict[str, Any], page_no: i
 def render_schema_to_html(schema: Dict[str, Any], filled_data: Optional[Dict[str, Any]] = None, selected_page: Optional[int] = None) -> str:
     data = filled_data or {}
 
-    # Trang tổng hợp K-SOAP luôn chiếm vị trí Trang 2 (chưa có nội dung thì in trang chờ)
-    # → 18 trang biểu mẫu phía sau lùi một số, tổng cộng 20 trang
+    # Trang tổng hợp K-SOAP luôn chiếm vị trí Trang 1 (chưa có nội dung thì in trang chờ)
+    # → 19 trang biểu mẫu phía sau lùi một số (2..20), tổng cộng 20 trang
     ksoap = extract_ksoap_summary(data)
     total_pages = 20
 
     def disp(form_page: int) -> int:
-        return form_page + 1 if form_page >= 2 else form_page
+        return form_page + 1
 
-    # Load toàn bộ ảnh vào bộ nhớ cache
-    img_logo = get_asset_base64("logo_vinmec")
+    # Load ảnh sơ đồ y khoa vào bộ nhớ cache
     img_pc1 = get_asset_base64("pain_course_1")
     img_pc2 = get_asset_base64("pain_course_2")
     img_pc3 = get_asset_base64("pain_course_3")
@@ -312,13 +311,16 @@ def render_schema_to_html(schema: Dict[str, Any], filled_data: Optional[Dict[str
     }
 
     def val(k: str, default: str = "") -> str:
-        candidates = [k, f"inp_{k}", f"chk_{k}"]
+        candidates = [k, f"inp_{k}"]
         if k in ALIASES:
-            candidates.extend(ALIASES[k])
+            candidates.extend(c for c in ALIASES[k] if not c.startswith("chk_"))
         for cand in candidates:
             v = data.get(cand)
-            if v is not None and str(v).strip() != "":
-                return str(v)
+            if isinstance(v, bool) or v is None:
+                continue
+            s = str(v).strip()
+            if s and s.lower() not in ("false", "true"):
+                return s
         return default
 
     def chk(k: str) -> str:
@@ -356,7 +358,7 @@ def render_schema_to_html(schema: Dict[str, Any], filled_data: Optional[Dict[str
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Benh_An_Dau_Vinmec</title>
+    <title>Benh_An_Dau</title>
     <style>
         @page {{
             size: A4 portrait;
@@ -369,13 +371,18 @@ def render_schema_to_html(schema: Dict[str, Any], filled_data: Optional[Dict[str
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
         }}
+        html, body {{
+            overflow-x: auto;
+            scrollbar-gutter: stable;
+            overscroll-behavior: contain;
+        }}
         body {{
             font-family: "Times New Roman", Times, "Liberation Serif", serif;
             font-size: 13px;
             color: #000;
             line-height: 1.45;
             background-color: #1e293b;
-            padding: 40px 0;
+            padding: 40px 12px;
             min-height: 100vh;
         }}
 
@@ -385,8 +392,10 @@ def render_schema_to_html(schema: Dict[str, Any], filled_data: Optional[Dict[str
             display: flex;
             justify-content: center;
             align-items: flex-start;
-            transition: transform 0.2s ease-in-out;
-            transform-origin: top center;
+        }}
+        .zoom-stage {{
+            margin: 0 auto;
+            position: relative;
         }}
 
         .preview-wrapper {{
@@ -395,7 +404,7 @@ def render_schema_to_html(schema: Dict[str, Any], filled_data: Optional[Dict[str
             display: flex;
             flex-direction: column;
             gap: 30px;
-            margin: 0 auto;
+            transform-origin: top left;
         }}
 
         /* TỪNG TRANG A4 */
@@ -781,8 +790,13 @@ def render_schema_to_html(schema: Dict[str, Any], filled_data: Optional[Dict[str
                 margin: 0 !important;
                 padding: 0 !important;
             }}
+            .zoom-stage {{
+                width: 100% !important;
+                height: auto !important;
+            }}
             .preview-wrapper {{
                 width: 100% !important;
+                transform: none !important;
                 gap: 0 !important;
                 margin: 0 !important;
                 padding: 0 !important;
@@ -824,17 +838,17 @@ def render_schema_to_html(schema: Dict[str, Any], filled_data: Optional[Dict[str
     selected_display = disp(selected_page) if selected_page else None
     for i in range(1, total_pages + 1):
         sel = "selected" if selected_display == i else ""
-        label = f"Trang {i} / {total_pages}" + (" — Tóm tắt" if i == 2 else "")
+        label = f"Trang {i} / {total_pages}" + (" — Tóm tắt" if i == 1 else "")
         html += f'<option value="{i}" {sel}>{label}</option>'
 
     html += """        </select>
 
         <select id="zoomSelector" onchange="applyZoom(this.value)" title="Thu phóng (Zoom)">
+            <option value="fit" selected>Vừa khung</option>
             <option value="1">100%</option>
             <option value="0.85">85%</option>
             <option value="0.75">75%</option>
             <option value="1.15">115%</option>
-            <option value="fit">Vừa khung</option>
         </select>
 
         <button class="mode-toggle-btn" onclick="toggleInkMode(this)" title="Chuyển đổi màu mực in">
@@ -843,6 +857,7 @@ def render_schema_to_html(schema: Dict[str, Any], filled_data: Optional[Dict[str
     </div>
 
     <div class="workspace-viewport" id="viewport">
+        <div class="zoom-stage" id="zoomStage">
         <div class="preview-wrapper" id="previewContainer">
     """
 
@@ -880,6 +895,10 @@ def render_schema_to_html(schema: Dict[str, Any], filled_data: Optional[Dict[str
         svg_parts.append('</svg>')
         return "".join(svg_parts)
 
+    # Chèn trang tổng hợp K-SOAP lên ĐẦU TIÊN (Trang 1) ở chế độ xem toàn bộ
+    if not selected_page:
+        html += render_ksoap_sheet(ksoap or {}, data, 1, total_pages)
+
     # --- RENDER 19 TRANG CHUẨN XÁC VỚI RESPONSIVE VALUES ---
     target_pages = [selected_page] if selected_page and selected_page in range(1, 20) else list(range(1, 20))
 
@@ -888,15 +907,6 @@ def render_schema_to_html(schema: Dict[str, Any], filled_data: Optional[Dict[str
         html += f"""<div class="a4-sheet" id="sheet_page_{dp}">
         <div>
         """
-
-        # Header Logo (Trang 1 có logo Vinmec)
-        if p == 1:
-            logo_markup = f'<img src="{img_logo}" alt="Vinmec Logo">' if img_logo else VINMEC_LOGO_SVG
-            html += f"""
-            <div class="page-header-logo">
-                {logo_markup}
-            </div>
-            """
 
         # ================= TRANG 1 =================
         if p == 1:
@@ -1785,11 +1795,8 @@ def render_schema_to_html(schema: Dict[str, Any], filled_data: Optional[Dict[str
         </div>
         """
 
-        # Chèn trang tổng hợp K-SOAP ngay sau Trang 1 (chỉ ở chế độ xem toàn bộ)
-        if p == 1 and not selected_page:
-            html += render_ksoap_sheet(ksoap or {}, data, 2, total_pages)
-
     html += """
+        </div>
         </div>
     </div>
 
@@ -1802,20 +1809,25 @@ def render_schema_to_html(schema: Dict[str, Any], filled_data: Optional[Dict[str
                 const target = document.getElementById('sheet_page_' + num);
                 if (target) target.style.display = 'flex';
             }
+            const zoomEl = document.getElementById('zoomSelector');
+            applyZoom(zoomEl ? zoomEl.value : 'fit');
         }
 
         function applyZoom(scaleVal) {
-            const viewport = document.getElementById('viewport');
+            const stage = document.getElementById('zoomStage');
             const container = document.getElementById('previewContainer');
-            
-            if (scaleVal === 'fit') {
-                const winWidth = window.innerWidth - 60;
-                const standardWidth = container.offsetWidth;
-                const ratio = Math.min(winWidth / standardWidth, 1.2);
-                viewport.style.transform = 'scale(' + ratio + ')';
-            } else {
-                viewport.style.transform = 'scale(' + scaleVal + ')';
-            }
+            if (!stage || !container) return;
+
+            container.style.transform = 'none';
+            const sheetW = container.offsetWidth || 794;
+            const availW = Math.max(document.documentElement.clientWidth - 28, 280);
+            const ratio = scaleVal === 'fit'
+                ? Math.min(availW / sheetW, 1.0)
+                : (parseFloat(scaleVal) || 1.0);
+
+            container.style.transform = 'scale(' + ratio + ')';
+            stage.style.width = Math.round(sheetW * ratio) + 'px';
+            stage.style.height = Math.round(container.scrollHeight * ratio) + 'px';
         }
 
         function toggleInkMode(btn) {
@@ -1826,13 +1838,19 @@ def render_schema_to_html(schema: Dict[str, Any], filled_data: Optional[Dict[str
             label.innerText = isReal ? 'Mực đen' : 'Mực xanh';
         }
 
-        // Tự động căn chỉnh khi resize
-        window.addEventListener('resize', () => {
-            const currentZoom = document.getElementById('zoomSelector').value;
-            if (currentZoom === 'fit') {
-                applyZoom('fit');
-            }
-        });
+        document.addEventListener('DOMContentLoaded', () => applyZoom('fit'));
+        window.addEventListener('load', () => applyZoom(document.getElementById('zoomSelector')?.value || 'fit'));
+        if (typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(() => {
+                const z = document.getElementById('zoomSelector')?.value || 'fit';
+                if (z === 'fit') applyZoom('fit');
+            }).observe(document.documentElement);
+        } else {
+            window.addEventListener('resize', () => {
+                const z = document.getElementById('zoomSelector')?.value || 'fit';
+                if (z === 'fit') applyZoom('fit');
+            });
+        }
     </script>
 </body>
 </html>

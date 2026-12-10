@@ -137,7 +137,7 @@
           ${btnLabel}
         </button>
       </div>
-      <div style="font-size:12.5px;line-height:1.45;color:#1f2328;">${body}</div>`;
+      <div style="font-family:'Times New Roman', Times, 'Liberation Serif', serif;font-size:13.5px;line-height:1.45;color:#1f2328;">${body}</div>`;
   }
 
   function ensureCard() {
@@ -156,7 +156,7 @@
       // Không dùng class/thuộc tính data-page của các trang biểu mẫu để không ảnh hưởng tới bộ đếm trang & thu thập dữ liệu
       card.style.cssText = 'background:#fff;border:1px solid #c7d2e6;border-left:4px solid #1e3a8a;border-radius:12px;padding:14px 16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.06);';
     }
-    if (card.previousElementSibling !== anchor) anchor.insertAdjacentElement('afterend', card);
+    if (card.nextElementSibling !== anchor) anchor.insertAdjacentElement('beforebegin', card);
     card.innerHTML = cardInnerHtml();
     const btn = card.querySelector('#btnKsoapGenerate');
     if (btn) btn.onclick = () => generate({ manual: true });
@@ -183,7 +183,7 @@
       const card = document.getElementById(CARD_ID);
       if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
-    first.insertAdjacentElement('afterend', btn);
+    first.insertAdjacentElement('beforebegin', btn);
   }
 
   function refresh() {

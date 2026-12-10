@@ -34,6 +34,13 @@ def _get_elevenlabs_key() -> str:
     return (os.getenv("ELEVENLABS_STT_KEY") or os.getenv("ELEVENLABS_API_KEY") or "").strip()
 
 
+def _resolve_models_dir(base_dir: Path) -> Path:
+    custom = (os.getenv("ASR_MODELS_DIR") or "").strip()
+    if custom:
+        return Path(custom)
+    return base_dir / "models"
+
+
 def _resolve_default_asr_model() -> str:
     if _is_elevenlabs_enabled() and _get_elevenlabs_key():
         return "elevenlabs"
@@ -89,7 +96,7 @@ class ASRService:
 
     def __init__(self):
         self.base_dir = Path(__file__).resolve().parent.parent.parent
-        self.models_dir = self.base_dir / "models"
+        self.models_dir = _resolve_models_dir(self.base_dir)
         self._ensure_recognizer(ASRService._active_model)
 
     @classmethod
@@ -126,7 +133,7 @@ class ASRService:
     def list_available_models(cls) -> List[Dict[str, Any]]:
         """Trả về danh sách các mô hình ASR hỗ trợ kèm trạng thái sẵn sàng."""
         base_dir = Path(__file__).resolve().parent.parent.parent
-        models_dir = base_dir / "models"
+        models_dir = _resolve_models_dir(base_dir)
 
         res = []
         for mid, meta in SUPPORTED_MODELS.items():
@@ -213,17 +220,28 @@ class ASRService:
                 joiner = str(m_dir / "joiner-epoch-20-avg-10.int8.onnx")
                 tag = "Zipformer-30M (int8)"
         elif model_id == "gipformer":
-            # Ưu tiên int8 nếu có
-            if (m_dir / "encoder.int8.onnx").exists():
-                encoder = str(m_dir / "encoder.int8.onnx")
-                decoder = str(m_dir / "decoder.int8.onnx")
-                joiner = str(m_dir / "joiner.int8.onnx")
-                tag = "Gipformer-65M (int8 Quantized)"
-            elif (m_dir / "encoder.onnx").exists():
-                encoder = str(m_dir / "encoder.onnx")
-                decoder = str(m_dir / "decoder.onnx")
-                joiner = str(m_dir / "joiner.onnx")
-                tag = "Gipformer-65M (fp32 Full Precision)"
+            quantize = (os.getenv("GIPFORMER_QUANTIZE") or "fp32").strip().lower()
+            fp32_sub = m_dir / "fp32"
+            int8_sub = m_dir / "int8"
+            candidates = []
+            if quantize == "int8":
+                candidates.extend([
+                    (int8_sub / "encoder-epoch-35-avg-6.int8.onnx", int8_sub / "decoder-epoch-35-avg-6.int8.onnx", int8_sub / "joiner-epoch-35-avg-6.int8.onnx", "Gipformer-65M (int8 epoch-35)"),
+                    (m_dir / "encoder.int8.onnx", m_dir / "decoder.int8.onnx", m_dir / "joiner.int8.onnx", "Gipformer-65M (int8 Quantized)"),
+                    (fp32_sub / "encoder-epoch-35-avg-6.onnx", fp32_sub / "decoder-epoch-35-avg-6.onnx", fp32_sub / "joiner-epoch-35-avg-6.onnx", "Gipformer-65M (fp32 epoch-35)"),
+                    (m_dir / "encoder.onnx", m_dir / "decoder.onnx", m_dir / "joiner.onnx", "Gipformer-65M (fp32 Full Precision)"),
+                ])
+            else:
+                candidates.extend([
+                    (fp32_sub / "encoder-epoch-35-avg-6.onnx", fp32_sub / "decoder-epoch-35-avg-6.onnx", fp32_sub / "joiner-epoch-35-avg-6.onnx", "Gipformer-65M (fp32 epoch-35)"),
+                    (m_dir / "encoder.onnx", m_dir / "decoder.onnx", m_dir / "joiner.onnx", "Gipformer-65M (fp32 Full Precision)"),
+                    (int8_sub / "encoder-epoch-35-avg-6.int8.onnx", int8_sub / "decoder-epoch-35-avg-6.int8.onnx", int8_sub / "joiner-epoch-35-avg-6.int8.onnx", "Gipformer-65M (int8 epoch-35)"),
+                    (m_dir / "encoder.int8.onnx", m_dir / "decoder.int8.onnx", m_dir / "joiner.int8.onnx", "Gipformer-65M (int8 Quantized)"),
+                ])
+            for enc_p, dec_p, joi_p, label in candidates:
+                if enc_p.exists() and dec_p.exists() and joi_p.exists():
+                    encoder, decoder, joiner, tag = str(enc_p), str(dec_p), str(joi_p), label
+                    break
 
         if not encoder or not os.path.exists(encoder):
             logger.warning(f"[ASR] Không tìm thấy file trọng số ONNX hợp lệ cho '{model_id}' trong {m_dir}")

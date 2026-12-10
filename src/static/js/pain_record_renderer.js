@@ -375,6 +375,22 @@ class PainRecordRenderer {
     if (!this.container) return;
     this.container.innerHTML = '';
 
+    if (this.instanceName === 'painRecordApp') {
+      const headerCard = document.createElement('div');
+      headerCard.id = 'painRecordFormHeader';
+      headerCard.className = 'bg-primary/5 border border-primary/20 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3';
+      headerCard.innerHTML = `
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-primary">VM - BS - V1 - 012 • CHUYÊN KHOA ĐIỀU TRỊ ĐAU (PAIN CLINIC)</div>
+          <h2 class="text-base font-bold text-on-surface mt-0.5">BỆNH ÁN ĐAU TOÀN DIỆN</h2>
+        </div>
+        <button type="button" onclick="window.painRecordApp && window.painRecordApp.fillDemoSample()" class="px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-[11px] font-bold text-primary hover:bg-primary/10 transition-colors cursor-pointer">
+          Điền nhanh dữ liệu mẫu
+        </button>
+      `;
+      this.container.appendChild(headerCard);
+    }
+
     const totalPages = this.maxPages || 19;
     for (let p = 1; p <= totalPages; p++) {
       const sheet = document.createElement('div');
@@ -2634,6 +2650,49 @@ class PainRecordRenderer {
     this.clearAllFormData(false);
   }
 
+  async fillDemoSample() {
+    try {
+      const res = await fetch('/api/v1/forms/30_benh_an_dau/schema');
+      if (!res.ok) {
+        if (typeof showToast === 'function') showToast('Không tải được dữ liệu mẫu Bệnh án Đau Toàn Diện.');
+        return;
+      }
+      const payload = await res.json();
+      const sample = (payload && payload.sample) ? payload.sample : {};
+      if (!Object.keys(sample).length) {
+        if (typeof showToast === 'function') showToast('Biểu mẫu này chưa có dữ liệu mẫu.');
+        return;
+      }
+
+      this.clearAllFormData(true);
+      if (sample.vas_current !== undefined || sample.vas_now !== undefined) {
+        this.isVasExplicitlySet = true;
+      }
+      this.populateFormData(sample, false);
+
+      if (sample.ksoap_summary && window.KsoapPanel && typeof window.KsoapPanel.set === 'function') {
+        window.KsoapPanel.set(sample.ksoap_summary);
+      }
+      if (typeof window.markSessionDirty === 'function') {
+        window.markSessionDirty();
+      }
+      this.renderCriticalFieldsSuggestions();
+
+      if (typeof currentRightPaneMode !== 'undefined' && currentRightPaneMode === 'a4' && typeof renderLiveA4Preview === 'function') {
+        renderLiveA4Preview();
+      } else if (this.container) {
+        this.container.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      if (typeof showToast === 'function') {
+        showToast('✨ Đã điền dữ liệu mẫu cho Bệnh án Đau Toàn Diện (19 trang).');
+      }
+    } catch (err) {
+      console.error('fillDemoSample error:', err);
+      if (typeof showToast === 'function') showToast('Lỗi khi nạp dữ liệu mẫu Bệnh án Đau Toàn Diện.');
+    }
+  }
+
   autoFillFromEncounter(code, name, ageGender, allergy, bp, hr, reason, symptoms, spo2, temp, fee, nurse = '') {
     const updates = [];
     if (code) updates.push({ field_id: "pid", value: code, type: "text" });
@@ -2916,7 +2975,14 @@ class PainRecordRenderer {
       }
     }
 
-    // 2. Cập nhật thanh gợi ý trên Form TopBar
+    // 2. Cập nhật thanh gợi ý trên Form TopBar (compact dropdown)
+    if (typeof window.renderMissingFieldsDropdown === 'function') {
+      window.renderMissingFieldsDropdown(
+        missing.map(m => ({ id: m.targetId, label: m.label, page: m.page })),
+        this.instanceName || 'painRecordApp'
+      );
+      return;
+    }
     const bar = document.getElementById('missingFieldsSuggestionBar');
     if (!bar) return; // Safety guard cho Mobile và Standalone Preview
 

@@ -498,6 +498,9 @@ class GenericFormRenderer {
       return;
     }
     this.populateFormData(this.sample, false);
+    if (this.sample.ksoap_summary && window.KsoapPanel && typeof window.KsoapPanel.set === 'function') {
+      window.KsoapPanel.set(this.sample.ksoap_summary);
+    }
     if (typeof showToast === 'function') {
       showToast(`Đã điền dữ liệu mẫu cho ${this.schema?.title_vi || this.formId}`);
     }
@@ -540,10 +543,29 @@ class GenericFormRenderer {
     return missing;
   }
 
+  focusCriticalField(fieldId) {
+    const el = document.getElementById(this._domId(fieldId)) || document.getElementById(fieldId);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => {
+      if (typeof el.focus === 'function') el.focus();
+      const parentWrapper = el.closest('.form-group') || el.parentElement || el;
+      parentWrapper.classList.add('field-pulse-highlight');
+      setTimeout(() => parentWrapper.classList.remove('field-pulse-highlight'), 2200);
+    }, 180);
+  }
+
   renderCriticalFieldsSuggestions() {
+    const missing = this.getMissingCriticalFields();
+    if (typeof window.renderMissingFieldsDropdown === 'function') {
+      window.renderMissingFieldsDropdown(
+        missing.map(m => ({ id: m.field_id, label: m.label })),
+        'genericFormApp'
+      );
+      return;
+    }
     const bar = document.getElementById('missingFieldsSuggestionBar');
     if (!bar) return;
-    const missing = this.getMissingCriticalFields();
     if (!missing.length) {
       bar.innerHTML = '';
       return;

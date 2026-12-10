@@ -33,7 +33,7 @@ class PdfExportService:
             self.extract_ksoap(filled_data) or {},
             filled_data or {},
             code=form_code,
-            hospital=hospital_name or "BỆNH VIỆN ĐA KHOA QUỐC TẾ VINMEC",
+            hospital=hospital_name or "",
             subtitle=subtitle or "",
         )
         output = self.output_dir / filename
@@ -43,7 +43,7 @@ class PdfExportService:
     def generate_pdf(
         self,
         filled_data: dict,
-        filename: str = "benh_an_dau_vinmec.pdf",
+        filename: str = "benh_an_dau.pdf",
         export_mode: str = "form_and_summary",
     ) -> str:
         mode = (export_mode or "form_and_summary").strip().lower()

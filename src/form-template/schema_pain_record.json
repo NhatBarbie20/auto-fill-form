@@ -6,11 +6,11 @@
         "form_code": "VM - BS - V1 - 012",
         "total_pages": 19,
         "facility": {
-            "hospital_name_vi": "BỆNH VIỆN ĐA KHOA QUỐC TẾ VINMEC",
-            "hospital_name_en": "VINMEC INTERNATIONAL HOSPITAL",
-            "department_vi": "KHOA CHẨN ĐOÁN HÌNH ẢNH / KHOA ĐIỀU TRỊ ĐAU",
-            "show_logo": true,
-            "logo_placeholder": "vinmec_logo.png"
+            "hospital_name_vi": "",
+            "hospital_name_en": "",
+            "department_vi": "KHOA ĐIỀU TRỊ ĐAU",
+            "show_logo": false,
+            "logo_placeholder": ""
         }
     },
     "pages": [
