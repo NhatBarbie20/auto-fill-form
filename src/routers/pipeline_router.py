@@ -321,7 +321,7 @@ async def run_ksoap_summary(req: KsoapSummaryRequest):
         form_title=form_title,
     )
     if not summary:
-        return {"status": "unavailable", "summary": None, "message": "Chưa đủ dữ liệu để sinh trang tổng hợp K-SOAP."}
+        return {"status": "unavailable", "summary": None, "message": "Chưa đủ dữ liệu để tạo tóm tắt."}
     return {"status": "success", "summary": summary, "form_id": canonical_form_id}
 
 

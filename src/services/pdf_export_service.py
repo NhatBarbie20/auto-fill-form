@@ -24,7 +24,7 @@ class PdfExportService:
     def generate_summary_only_pdf(
         self,
         filled_data: dict,
-        filename: str = "tom_tat_ksoap.pdf",
+        filename: str = "tom_tat.pdf",
         form_code: str = "VM - BS - V1 - 012",
         hospital_name: str | None = None,
         subtitle: str | None = None,

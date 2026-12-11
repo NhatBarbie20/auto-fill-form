@@ -294,7 +294,7 @@ function getCurrentDoctorName() {
       if (parsed.full_name) return parsed.full_name;
     } catch (e) {}
   }
-  return 'BS. Nguyễn Minh Tuấn';
+  return 'Bác sĩ điều trị';
 }
 window.getCurrentDoctorName = getCurrentDoctorName;
 

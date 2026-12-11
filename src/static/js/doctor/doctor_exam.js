@@ -806,10 +806,10 @@ let _pendingKsoapExportMode = 'form_and_summary';
 async function downloadServerPdf(exportMode = 'form_and_summary') {
   const modeLabel =
     exportMode === 'summary_only'
-      ? 'Phiếu tóm tắt K-SOAP PDF'
+      ? 'Phiếu tóm tắt PDF'
       : exportMode === 'form_only'
       ? 'PDF bệnh án'
-      : 'PDF bệnh án + Tóm tắt K-SOAP';
+      : 'PDF bệnh án + Tóm tắt';
   showToast(`Đang tạo ${modeLabel} trên máy chủ...`);
 
   try {
@@ -843,7 +843,7 @@ async function downloadServerPdf(exportMode = 'form_and_summary') {
     const disp = res.headers.get('Content-Disposition') || '';
     const fnMatch = disp.match(/filename\*?=(?:UTF-8'')?["']?([^"';]+)["']?/i);
     const safePat = (activeCurrentPatientCode || 'BenhAn').replace(/[^a-zA-Z0-9_-]/g, '_');
-    const prefix = exportMode === 'summary_only' ? 'tom_tat_ksoap' : exportMode === 'form_and_summary' ? 'benh_an_va_ksoap' : 'benh_an';
+    const prefix = exportMode === 'summary_only' ? 'tom_tat' : exportMode === 'form_and_summary' ? 'benh_an_va_tom_tat' : 'benh_an';
     a.download = fnMatch && fnMatch[1] ? decodeURIComponent(fnMatch[1]) : `${prefix}_${formId}_${safePat}.pdf`;
     document.body.appendChild(a);
     a.click();
@@ -873,8 +873,8 @@ function openKsoapExportPromptModal(targetMode) {
   if (desc) {
     desc.textContent =
       _pendingKsoapExportMode === 'summary_only'
-        ? 'Ca khám chưa có bản Tóm tắt K-SOAP để xuất PDF riêng. Bạn có muốn hệ thống tạo Tóm tắt K-SOAP ngay bây giờ rồi tải xuống không?'
-        : 'Ca khám chưa tạo bản Tóm tắt K-SOAP. Bạn muốn hệ thống tạo Tóm tắt K-SOAP ngay để ghép cùng bệnh án, hay chỉ xuất PDF bệnh án?';
+        ? 'Ca khám chưa có bản Tóm tắt để xuất PDF riêng. Bạn có muốn hệ thống tạo Tóm tắt ngay bây giờ rồi tải xuống không?'
+        : 'Ca khám chưa tạo bản Tóm tắt. Bạn muốn hệ thống tạo Tóm tắt ngay để ghép cùng bệnh án, hay chỉ xuất PDF bệnh án?';
   }
   if (modal) {
     modal.style.display = 'flex';
@@ -921,7 +921,7 @@ async function confirmGenerateKsoapAndExport() {
     if (typeof closeModal === 'function') closeModal('modalKsoapExportPrompt');
     await downloadServerPdf(_pendingKsoapExportMode);
   } else {
-    showToast('Chưa đủ thông tin hội thoại hoặc bệnh án để tạo K-SOAP. Vui lòng điền thêm dữ liệu hoặc chọn Chỉ xuất PDF bệnh án.');
+    showToast('Chưa đủ thông tin hội thoại hoặc bệnh án để tạo tóm tắt. Vui lòng điền thêm dữ liệu hoặc chọn Chỉ xuất PDF bệnh án.');
   }
 }
 
@@ -977,9 +977,9 @@ function copySummaryText() {
 }
 
 function openFinalizeModal() {
-  const patNameEl = document.getElementById('modalPatName');
   const patFeeEl = document.getElementById('modalPatFee');
   const signTimeEl = document.getElementById('currentSignTime');
+  const docNameEl = document.getElementById('modalFinalizeDoctorName');
   const resolutionBox = document.getElementById('finalizePatientResolutionBox');
   const resolutionOpts = document.getElementById('finalizePatientOptions');
 
@@ -990,13 +990,10 @@ function openFinalizeModal() {
 
   if (patFeeEl) patFeeEl.textContent = '-';
   if (signTimeEl) signTimeEl.textContent = new Date().toLocaleString('vi-VN');
+  if (docNameEl) docNameEl.textContent = (typeof getCurrentDoctorName === 'function') ? getCurrentDoctorName() : 'Bác sĩ điều trị';
 
   // Kiểm tra nếu là ca khám nhanh / chưa có mã bệnh nhân cố định
   if (isWalkInExam || !activeCurrentPatientCode) {
-    if (patNameEl) {
-      patNameEl.textContent = currentName ? `${currentName} - Ca khám nhanh` : 'Ca khám nhanh';
-    }
-
     if (resolutionBox && resolutionOpts) {
       resolutionBox.style.display = 'flex';
       let html = '';
@@ -1033,9 +1030,6 @@ function openFinalizeModal() {
     }
   } else {
     // Ca khám bệnh nhân có sẵn từ hàng đợi
-    if (patNameEl) {
-      patNameEl.textContent = `${activeCurrentPatientName} • ${activeCurrentPatientCode}`;
-    }
     if (resolutionBox) {
       resolutionBox.style.display = 'none';
     }

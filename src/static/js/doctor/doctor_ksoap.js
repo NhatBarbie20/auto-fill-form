@@ -241,8 +241,8 @@
     btn.dataset.searchText = 'k tóm tắt summary ksoap';
     btn.className = 'w-full text-left p-2 rounded-lg text-xs font-semibold flex items-center gap-2 transition-all hover:bg-surface-container text-on-surface-variant cursor-pointer';
     btn.innerHTML = `
-      <span class="w-5 h-5 rounded-md flex items-center justify-center font-bold text-[10px] shrink-0 bg-primary/10 text-primary">K</span>
-      <span class="truncate font-medium text-[11px] flex-1">Tóm tắt K-SOAP</span>`;
+      <span class="w-5 h-5 rounded-md flex items-center justify-center font-bold text-[10px] shrink-0 bg-primary/10 text-primary">T</span>
+      <span class="truncate font-medium text-[11px] flex-1">Tóm tắt</span>`;
     btn.onclick = () => {
       if (typeof switchExamRightPaneMode === 'function') switchExamRightPaneMode('form');
       const card = document.getElementById(CARD_ID);
@@ -285,7 +285,7 @@
     isGenerating = true;
     lastError = '';
     ensureCard();
-    if (typeof window.showFloatingFillingStatus === 'function') window.showFloatingFillingStatus('Đang tạo tóm tắt K-SOAP...');
+    if (typeof window.showFloatingFillingStatus === 'function') window.showFloatingFillingStatus('Đang tạo tóm tắt...');
 
     let summary = null;
     try {
@@ -297,10 +297,10 @@
       if (!res.ok) throw new Error(`Máy chủ trả về lỗi ${res.status}`);
       const data = await res.json();
       summary = data && data.summary ? data.summary : null;
-      if (!summary) lastError = (data && data.message) || 'Chưa tạo được tóm tắt K-SOAP.';
+      if (!summary) lastError = (data && data.message) || 'Chưa tạo được tóm tắt.';
     } catch (err) {
       console.warn('[K-SOAP] Không tạo được trang tổng hợp:', err);
-      lastError = 'Chưa tạo được tóm tắt K-SOAP.';
+      lastError = 'Chưa tạo được tóm tắt.';
     }
 
     isGenerating = false;
@@ -309,10 +309,10 @@
       if (typeof markSessionDirty === 'function') markSessionDirty();
     }
     if (typeof window.hideFloatingFillingStatus === 'function') {
-      window.hideFloatingFillingStatus(summary ? 'Đã có tóm tắt K-SOAP' : 'Chưa tạo được tóm tắt');
+      window.hideFloatingFillingStatus(summary ? 'Đã có tóm tắt' : 'Chưa tạo được tóm tắt');
     }
     if (typeof showToast === 'function') {
-      showToast(summary ? 'Đã tạo bản tóm tắt K-SOAP.' : (lastError || 'Chưa tạo được tóm tắt.'));
+      showToast(summary ? 'Đã tạo bản tóm tắt.' : (lastError || 'Chưa tạo được tóm tắt.'));
     }
     refresh();
     return summary;

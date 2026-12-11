@@ -128,6 +128,7 @@ A4_PRINT_CSS = """
 }
 html {
   overflow-x: auto;
+  overflow-y: auto;
   scrollbar-gutter: stable;
   overscroll-behavior: contain;
 }
@@ -139,9 +140,6 @@ body {
   line-height: 1.38;
   color: #000;
   background: #e9eef6;
-  overflow-x: auto;
-  scrollbar-gutter: stable;
-  overscroll-behavior: contain;
 }
 .moh-zoom-stage {
   margin: 0 auto;

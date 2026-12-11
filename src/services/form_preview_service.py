@@ -378,8 +378,9 @@ def render_schema_to_html(schema: Dict[str, Any], filled_data: Optional[Dict[str
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
         }}
-        html, body {{
+        html {{
             overflow-x: auto;
+            overflow-y: auto;
             scrollbar-gutter: stable;
             overscroll-behavior: contain;
         }}

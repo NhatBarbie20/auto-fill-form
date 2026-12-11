@@ -297,20 +297,11 @@
               <!-- Form TopBar with Mode Toggle & Quick Actions (Strictly 1 Single Row Across Scales) -->
               <div class="form-topbar-row bg-surface-container-lowest px-2.5 sm:px-3.5 py-2 border-b border-outline-variant flex flex-nowrap justify-between items-center gap-1.5 shrink-0 min-w-0 shadow-2xs z-10">
                 <div class="flex items-center gap-1.5 min-w-0 flex-1">
-                  <!-- Open TOC Button if collapsed -->
-                  <button id="btnOpenTOC" onclick="(getActiveFormController() || painRecordApp).toggleTOC()" style="display: none;" class="topbar-compact-btn px-2 py-1 rounded-lg bg-surface-container hover:bg-surface-container-high text-primary text-xs font-bold flex items-center gap-1 transition-colors shadow-2xs shrink-0 whitespace-nowrap" title="Hiện mục lục">
-                    <span class="material-symbols-outlined text-sm">menu_open</span>
-                    <span class="topbar-reset-label">Hiện mục lục</span>
+                  <!-- Open TOC Button if collapsed (Icon only) -->
+                  <button id="btnOpenTOC" onclick="(getActiveFormController() || painRecordApp).toggleTOC()" style="display: none;" class="p-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-primary flex items-center justify-center transition-colors shadow-2xs shrink-0 cursor-pointer" title="Hiện mục lục" aria-label="Hiện mục lục">
+                    <span class="material-symbols-outlined text-base">menu_open</span>
                   </button>
 
-                  <!-- Multi-Form Selector (30+ Mẫu Bệnh Án) -->
-                  <div class="form-topbar-select-wrap flex items-center gap-1 min-w-0 flex-1 max-w-[230px]">
-                    <span class="material-symbols-outlined text-primary text-sm shrink-0" title="Chọn mẫu bệnh án">assignment</span>
-                    <select id="examFormSelector" onchange="switchActiveForm(this.value)" class="bg-surface-container-lowest border border-outline-variant rounded-lg text-[11px] font-bold text-on-surface py-1 pl-2 pr-6 min-w-0 w-full truncate focus:ring-1 focus:ring-primary focus:border-primary cursor-pointer" title="Chọn mẫu bệnh án (Prompt sẽ tự build theo mẫu)">
-                      <option value="30_benh_an_dau">30. Bệnh án Đau Toàn Diện (19 trang)</option>
-                    </select>
-                  </div>
-                  
                   <!-- Mode Switcher (Nhập Liệu ↔ Bản In A4) -->
                   <div class="flex items-center bg-surface-container p-0.5 rounded-lg border border-outline-variant select-none shrink-0 whitespace-nowrap">
                     <button id="btnPaneModeForm" onclick="switchExamRightPaneMode('form')" class="topbar-compact-btn px-2.5 py-1 rounded-md text-xs font-bold transition-all bg-primary text-on-primary shadow-xs flex items-center gap-1 cursor-pointer whitespace-nowrap" title="Chế độ nhập liệu, AI điền tự động">
@@ -321,6 +312,13 @@
                       <span class="material-symbols-outlined text-xs">description</span>
                       <span class="topbar-mode-label">Bản in A4</span>
                     </button>
+                  </div>
+
+                  <!-- Multi-Form Selector (30+ Mẫu Bệnh Án) -->
+                  <div class="form-topbar-select-wrap flex items-center min-w-0 flex-1 max-w-[260px]">
+                    <select id="examFormSelector" onchange="switchActiveForm(this.value)" class="bg-surface-container-lowest border border-outline-variant rounded-lg text-[11px] font-bold text-on-surface py-1 pl-2.5 pr-6 min-w-0 w-full truncate focus:ring-1 focus:ring-primary focus:border-primary cursor-pointer" title="Chọn bệnh án" aria-label="Chọn bệnh án">
+                      <option value="30_benh_an_dau">30. Bệnh án Đau Toàn Diện (19 trang)</option>
+                    </select>
                   </div>
 
                   <!-- Thanh Gợi Ý Các Trường Thông Tin Quan Trọng Còn Thiếu (Compact Dropdown) -->
@@ -341,8 +339,8 @@
                       <button type="button" onclick="exportPdfWithSummary(); hideQuickExportDropdown();" class="w-full px-3 py-2 text-left text-xs text-on-surface hover:bg-primary/5 flex items-center gap-2.5 transition-colors cursor-pointer">
                         <span class="material-symbols-outlined text-primary text-base">clinical_notes</span>
                         <div class="flex-1 min-w-0">
-                          <div class="font-bold text-on-surface">Xuất PDF + Tóm tắt K-SOAP</div>
-                          <div class="text-[10px] text-outline">Bệnh án A4 kèm trang K-SOAP</div>
+                          <div class="font-bold text-on-surface">Xuất PDF + Tóm tắt</div>
+                          <div class="text-[10px] text-outline">Bệnh án A4 kèm trang tóm tắt</div>
                         </div>
                       </button>
                       <button type="button" onclick="exportPdfFormOnly(); hideQuickExportDropdown();" class="w-full px-3 py-2 text-left text-xs text-on-surface hover:bg-surface-container flex items-center gap-2.5 transition-colors cursor-pointer">
@@ -355,8 +353,8 @@
                       <button type="button" onclick="exportPdfSummaryOnly(); hideQuickExportDropdown();" class="w-full px-3 py-2 text-left text-xs text-on-surface hover:bg-surface-container flex items-center gap-2.5 transition-colors cursor-pointer">
                         <span class="material-symbols-outlined text-primary text-base">summarize</span>
                         <div class="flex-1 min-w-0">
-                          <div class="font-bold text-on-surface">Xuất chỉ Tóm tắt K-SOAP</div>
-                          <div class="text-[10px] text-outline">Phiếu tóm tắt K-SOAP 1 trang A4</div>
+                          <div class="font-bold text-on-surface">Xuất chỉ Tóm tắt</div>
+                          <div class="text-[10px] text-outline">Phiếu tóm tắt 1 trang A4</div>
                         </div>
                       </button>
                       <div class="my-1 border-t border-outline-variant/60"></div>

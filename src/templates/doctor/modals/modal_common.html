@@ -170,15 +170,12 @@
 
   <!-- Finalize & Sign Modal with Chi Phí Khám Info -->
   <div id="modalFinalize" style="display: none;" class="fixed inset-0 bg-black/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-    <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant p-6 max-w-md w-full shadow-2xl flex flex-col gap-4 animate-in fade-in zoom-in-95 duration-150">
+    <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant p-6 max-w-2xl w-full shadow-2xl flex flex-col gap-4 animate-in fade-in zoom-in-95 duration-150">
       <div class="flex items-center justify-between border-b border-outline-variant pb-3">
         <div class="text-primary font-bold text-base">
           Ký số, lưu bệnh án
         </div>
         <button onclick="closeModal('modalFinalize')" class="text-outline hover:text-on-surface">✕</button>
-      </div>
-      <div class="text-xs text-on-surface-variant leading-relaxed">
-        Xác nhận hoàn tất ca khám cho <strong class="text-on-surface font-bold text-sm" id="modalPatName">Bệnh nhân</strong>. Biểu mẫu bệnh án, âm thanh sẽ được ký số, lưu vào hệ thống.
       </div>
 
       <!-- Khối định danh hồ sơ bệnh nhân (Hiển thị linh hoạt cho ca Khám Nhanh) -->
@@ -206,10 +203,9 @@
       </div>
 
       <div class="bg-surface-container p-3 rounded-lg text-xs flex flex-col gap-1.5 text-on-surface">
-        <div><strong>Bác sĩ khám:</strong> BS. Nguyễn Minh Tuấn</div>
+        <div><strong>Bác sĩ khám:</strong> <span id="modalFinalizeDoctorName">Bác sĩ điều trị</span></div>
         <div><strong>Chi phí ca khám:</strong> <span class="text-primary font-bold" id="modalPatFee">-</span></div>
         <div><strong>Thời gian ký:</strong> <span id="currentSignTime">21/08/2026</span></div>
-        <div><strong>Chứng thư số:</strong> MediAI-RSA-4096-Valid</div>
       </div>
       <div class="flex justify-end gap-2 pt-2">
         <button onclick="closeModal('modalFinalize')" class="px-4 py-2 rounded-full border border-outline text-xs font-bold hover:bg-surface-container text-on-surface-variant">Hủy</button>
@@ -289,22 +285,22 @@
     </div>
   </div>
 
-  <!-- Modal Hỏi Sinh K-SOAP Trước Khi Xuất PDF -->
+  <!-- Modal Hỏi Tạo Tóm Tắt Trước Khi Xuất PDF -->
   <div id="modalKsoapExportPrompt" style="display: none;" class="fixed inset-0 bg-black/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
     <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant p-6 max-w-md w-full shadow-2xl flex flex-col gap-4 animate-in fade-in zoom-in-95 duration-150">
       <div class="flex items-center justify-between border-b border-outline-variant pb-3">
         <div class="text-primary font-bold text-base flex items-center gap-2">
           <span class="material-symbols-outlined text-primary">clinical_notes</span>
-          <span>Chưa có trang Tóm tắt K-SOAP</span>
+          <span>Chưa có trang Tóm tắt</span>
         </div>
         <button onclick="closeModal('modalKsoapExportPrompt')" class="text-outline hover:text-on-surface">✕</button>
       </div>
       <div id="ksoapExportPromptDesc" class="text-xs text-on-surface-variant leading-relaxed">
-        Ca khám hiện tại chưa tạo bản Tóm tắt K-SOAP. Bạn có muốn hệ thống tạo Tóm tắt K-SOAP ngay bây giờ trước khi xuất PDF không?
+        Ca khám hiện tại chưa tạo bản Tóm tắt. Bạn có muốn hệ thống tạo Tóm tắt ngay bây giờ trước khi xuất PDF không?
       </div>
       <div id="ksoapExportPromptStatus" style="display: none;" class="p-2.5 rounded-lg bg-primary/10 border border-primary/20 text-primary text-xs font-semibold flex items-center gap-2">
         <span class="material-symbols-outlined text-sm animate-spin">sync</span>
-        <span>Đang tạo Tóm tắt K-SOAP từ dữ liệu ca khám...</span>
+        <span>Đang tạo Tóm tắt từ dữ liệu ca khám...</span>
       </div>
       <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-outline-variant">
         <button type="button" onclick="closeModal('modalKsoapExportPrompt')" class="px-3.5 py-2 rounded-full border border-outline text-xs font-bold hover:bg-surface-container text-on-surface-variant cursor-pointer">
@@ -314,7 +310,7 @@
           Chỉ xuất PDF bệnh án
         </button>
         <button type="button" id="btnKsoapGenerateAndExport" onclick="confirmGenerateKsoapAndExport()" class="px-4 py-2 rounded-full bg-primary text-on-primary text-xs font-bold hover:bg-primary-container shadow-xs cursor-pointer">
-          Tạo K-SOAP &amp; Xuất PDF
+          Tạo tóm tắt &amp; Xuất PDF
         </button>
       </div>
     </div>
