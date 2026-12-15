@@ -108,10 +108,19 @@ async def extract_for_form(form_id: str, req: FormExtractBody):
         if is_mock and mock_file.exists():
             try:
                 mock_data = json.loads(mock_file.read_text(encoding="utf-8"))
+                mock_updates = mock_data.get("updates", [])
                 return {
                     "success": True,
                     "form_id": canonical,
-                    "updates": mock_data.get("updates", []),
+                    "updates": mock_updates,
+                    "validation_warnings": [],
+                    "validation_stats": {
+                        "total_raw": len(mock_updates),
+                        "accepted": len(mock_updates),
+                        "coerced": 0,
+                        "dropped": 0,
+                        "cross_field_warnings": 0,
+                    },
                     "message": mock_data.get("message", "✨ [Mock Demo] Đã tự động điền dữ liệu mẫu thành công."),
                     "provider": "Mock Demo Extraction",
                 }

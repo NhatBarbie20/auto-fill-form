@@ -244,6 +244,8 @@ async def doctor_live_exam_ws(
                 "encounter_id": active_enc_id,
                 "updates": delta_updates,
                 "all_updates": raw_updates,
+                "validation_warnings": res.get("validation_warnings", []),
+                "validation_stats": res.get("validation_stats", {}),
                 "total_turns": len(session_transcript),
                 "message": res.get("message", "Đã cập nhật bệnh án")
             })

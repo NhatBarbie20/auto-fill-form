@@ -6,6 +6,11 @@ import logging
 from typing import Dict, Any, List, Optional
 from dotenv import load_dotenv
 
+from src.services.form_data_validator import (
+    get_compact_json_schema,
+    get_gemini_response_json_schema,
+)
+
 logger = logging.getLogger("auto_fill_form.pain_record_llm")
 
 # Load env variables
@@ -1244,7 +1249,16 @@ class PainRecordLLMService:
         parts = [f"Trang {p}: {cnt}" for p, cnt in sorted(by_page.items(), key=lambda x: int(x[0]) if str(x[0]).isdigit() else 99)]
         return ", ".join(parts)
 
-    def _log_llm_result_box(self, provider_display: str, updates: List[Dict[str, Any]], elapsed_s: float, reason: str = "Bóc tách lâm sàng", warning_msg: Optional[str] = None) -> None:
+    def _log_llm_result_box(
+        self,
+        provider_display: str,
+        updates: List[Dict[str, Any]],
+        elapsed_s: float,
+        reason: str = "Bóc tách lâm sàng",
+        warning_msg: Optional[str] = None,
+        validation_warnings: Optional[List[Dict[str, Any]]] = None,
+        validation_stats: Optional[Dict[str, int]] = None,
+    ) -> None:
         """In log dạng hộp box ngắn gọn, trực quan, chuyên nghiệp ra Terminal (flush=True tức thì)."""
         import sys
         try:
@@ -1262,6 +1276,19 @@ class PainRecordLLMService:
             print(f"│  ⚠️  Cảnh báo : {warning_msg}", flush=True)
         print(f"│  🤖 Provider : {provider_display} [{time_str}]", flush=True)
         print(f"│  📊 Tổng kết  : Đã bóc tách {count} trường ({page_summary})", flush=True)
+        if validation_warnings:
+            stats = validation_stats or {}
+            print(
+                f"│  🛡️  Validate : coerced={stats.get('coerced', 0)}, "
+                f"dropped={stats.get('dropped', 0)}, "
+                f"cross_field={stats.get('cross_field_warnings', 0)}",
+                flush=True,
+            )
+            for vw in validation_warnings[:5]:
+                print(
+                    f"│     • [{vw.get('severity', 'info')}] {vw.get('code', '')}: {vw.get('message', '')}",
+                    flush=True,
+                )
         
         if count > 0:
             print(f"│  📋 Chi tiết các trường đã trích xuất:", flush=True)
@@ -1360,8 +1387,15 @@ YÊU CẦU:
                 else:
                     continue
 
-                updates = prompt_builder.validate_and_normalize_updates(canonical_form_id, result.get("updates", []))
+                report = prompt_builder.validate_updates_with_report(
+                    canonical_form_id,
+                    result.get("updates", []),
+                    current_form_data=current_form_data,
+                )
+                updates = report.updates
                 result["updates"] = updates
+                result["validation_warnings"] = report.warnings
+                result["validation_stats"] = report.stats
                 result["form_id"] = canonical_form_id
                 elapsed = time.time() - prov_start
                 prov_display = result.get("provider", prov_name)
@@ -1371,7 +1405,9 @@ YÊU CẦU:
                     updates=updates,
                     elapsed_s=elapsed,
                     reason=f"{reason} [{canonical_form_id}]",
-                    warning_msg=None
+                    warning_msg=None,
+                    validation_warnings=report.warnings,
+                    validation_stats=report.stats,
                 )
                 return result
 
@@ -1382,8 +1418,15 @@ YÊU CẦU:
         # 2. Toàn bộ Online LLM thất bại hoặc không có Key -> Chạy Offline Rule-based NLP
         fallback_start = time.time()
         result = self._rule_based_fallback_extract(user_message, form_id=canonical_form_id)
-        updates = prompt_builder.validate_and_normalize_updates(canonical_form_id, result.get("updates", []))
+        report = prompt_builder.validate_updates_with_report(
+            canonical_form_id,
+            result.get("updates", []),
+            current_form_data=current_form_data,
+        )
+        updates = report.updates
         result["updates"] = updates
+        result["validation_warnings"] = report.warnings
+        result["validation_stats"] = report.stats
         result["form_id"] = canonical_form_id
         elapsed = time.time() - fallback_start
         
@@ -1393,7 +1436,9 @@ YÊU CẦU:
             updates=updates,
             elapsed_s=elapsed,
             reason=f"{reason} [{canonical_form_id}]",
-            warning_msg=warn
+            warning_msg=warn,
+            validation_warnings=report.warnings,
+            validation_stats=report.stats,
         )
         return result
 
@@ -1795,7 +1840,7 @@ YÊU CẦU:
         }
 
     async def _call_gemini(self, api_key: str, prompt_content: str, system_prompt: Optional[str] = None) -> Dict[str, Any]:
-        """Call Google Gemini REST API (Gemini 2.5 Flash / 1.5 Flash)."""
+        """Call Google Gemini REST API (Gemini 2.5 Flash / 1.5 Flash) with compact JSON Schema & fallback."""
         sys_prompt = system_prompt or SYSTEM_PROMPT
         model_name = self._gemini_model()
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
@@ -1810,12 +1855,20 @@ YÊU CẦU:
             ],
             "generationConfig": {
                 "response_mime_type": "application/json",
+                "response_json_schema": get_gemini_response_json_schema(),
                 "temperature": 0.1
             }
         }
 
         async with httpx.AsyncClient(timeout=45.0) as client:
             response = await client.post(url, headers=headers, json=payload)
+            if response.status_code == 400:
+                logger.warning(f"[Gemini] Structured schema rejected (HTTP 400), retrying with plain JSON mode: {response.text[:160]}")
+                payload["generationConfig"] = {
+                    "response_mime_type": "application/json",
+                    "temperature": 0.1
+                }
+                response = await client.post(url, headers=headers, json=payload)
             if response.status_code != 200:
                 raise RuntimeError(f"Google Gemini HTTP {response.status_code}: {response.text[:200]}")
 
@@ -1857,7 +1910,7 @@ YÊU CẦU:
             return parsed
 
     async def _call_openai(self, api_key: str, prompt_content: str, system_prompt: Optional[str] = None) -> Dict[str, Any]:
-        """Call OpenAI API (gpt-4o-mini)."""
+        """Call OpenAI API (gpt-4o-mini) with compact Strict JSON Schema & fallback."""
         sys_prompt = system_prompt or SYSTEM_PROMPT
         url = "https://api.openai.com/v1/chat/completions"
         headers = {
@@ -1871,11 +1924,22 @@ YÊU CẦU:
                 {"role": "user", "content": prompt_content}
             ],
             "temperature": 0.1,
-            "response_format": {"type": "json_object"}
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "clinical_form_updates",
+                    "strict": True,
+                    "schema": get_compact_json_schema(),
+                },
+            },
         }
 
         async with httpx.AsyncClient(timeout=45.0) as client:
             response = await client.post(url, headers=headers, json=payload)
+            if response.status_code in (400, 422):
+                logger.warning(f"[OpenAI] Strict json_schema rejected (HTTP {response.status_code}), falling back to json_object.")
+                payload["response_format"] = {"type": "json_object"}
+                response = await client.post(url, headers=headers, json=payload)
             if response.status_code != 200:
                 raise RuntimeError(f"OpenAI HTTP {response.status_code}: {response.text[:200]}")
 
@@ -1919,7 +1983,7 @@ YÊU CẦU:
             return parsed
 
     async def _call_openrouter(self, api_key: str, model_name: str, prompt_content: str, system_prompt: Optional[str] = None) -> Dict[str, Any]:
-        """Call OpenRouter API (Gemini 2.5 Flash, DeepSeek Chat, Gemini 3.8 Flash, v.v.)."""
+        """Call OpenRouter API with compact Strict JSON Schema & automatic fallback to json_object."""
         sys_prompt = system_prompt or SYSTEM_PROMPT
         url = "https://openrouter.ai/api/v1/chat/completions"
         headers = {
@@ -1935,11 +1999,34 @@ YÊU CẦU:
                 {"role": "user", "content": prompt_content}
             ],
             "temperature": 0.1,
-            "response_format": {"type": "json_object"}
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "clinical_form_updates",
+                    "strict": True,
+                    "schema": get_compact_json_schema(),
+                },
+            },
         }
 
         async with httpx.AsyncClient(timeout=60.0) as client:
             response = await client.post(url, headers=headers, json=payload)
+            if response.status_code in (400, 422):
+                logger.warning(f"[OpenRouter:{model_name}] json_schema rejected (HTTP {response.status_code}), falling back to json_object.")
+                payload["response_format"] = {"type": "json_object"}
+                response = await client.post(url, headers=headers, json=payload)
+            elif response.status_code == 200:
+                try:
+                    probe = response.json()
+                except Exception:
+                    probe = None
+                if isinstance(probe, dict) and "error" in probe:
+                    err_str = str(probe["error"]).lower()
+                    if any(k in err_str for k in ("schema", "response_format", "json_schema", "structured")):
+                        logger.warning(f"[OpenRouter:{model_name}] json_schema unsupported ({probe['error']}), falling back to json_object.")
+                        payload["response_format"] = {"type": "json_object"}
+                        response = await client.post(url, headers=headers, json=payload)
+
             if response.status_code != 200:
                 raise RuntimeError(f"OpenRouter [{model_name}] HTTP {response.status_code}: {response.text[:250]}")
 

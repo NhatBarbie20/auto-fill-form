@@ -63,9 +63,18 @@ async def extract_pain_record_fields(req: ExtractRequest):
         try:
             with open(mock_file, "r", encoding="utf-8") as mf:
                 mock_data = json.load(mf)
+            mock_updates = mock_data.get("updates", [])
             return {
                 "success": True,
-                "updates": mock_data.get("updates", []),
+                "updates": mock_updates,
+                "validation_warnings": [],
+                "validation_stats": {
+                    "total_raw": len(mock_updates),
+                    "accepted": len(mock_updates),
+                    "coerced": 0,
+                    "dropped": 0,
+                    "cross_field_warnings": 0,
+                },
                 "message": mock_data.get("message", "✨ [Mock Demo] Đã tự động điền dữ liệu mẫu thành công."),
                 "provider": "Mock Demo Extraction"
             }

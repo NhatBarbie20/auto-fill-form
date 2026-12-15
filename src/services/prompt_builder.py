@@ -8,6 +8,7 @@ from collections import defaultdict
 import json
 from typing import Any, Dict, List, Optional
 
+from src.services.form_data_validator import ValidationReport, form_data_validator
 from src.services.form_registry_service import FormRegistryService, form_registry_service
 
 
@@ -134,71 +135,32 @@ class PromptBuilder:
         self._prompt_cache[canonical] = compiled
         return compiled
 
+    def validate_updates_with_report(
+        self,
+        form_id: str,
+        updates: List[Dict[str, Any]],
+        current_form_data: Optional[Dict[str, Any]] = None,
+    ) -> ValidationReport:
+        """
+        Hậu kiểm Pydantic v2 cho JSON từ LLM:
+        - Lọc field_id không thuộc danh mục của form hiện tại.
+        - Ép kiểu theo schema, chuẩn hóa mềm (number, date, enum, vas/beck/p6, format).
+        - Kiểm tra logic chéo (chỉ cảnh báo, không tự xóa) và trả về ValidationReport.
+        """
+        canonical = self.registry.resolve_form_id(form_id)
+        allowed = self.get_allowed_fields(canonical)
+        return form_data_validator.validate_updates(
+            form_id=canonical,
+            updates=updates,
+            allowed_fields=allowed,
+            current_form_data=current_form_data,
+        )
+
     def validate_and_normalize_updates(self, form_id: str, updates: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """
-        Hậu kiểm JSON từ LLM:
-        - Loại bỏ field_id không nằm trong danh mục của form hiện tại (chống hallucination).
-        - Chuẩn hóa type, page, section, boolean checked và giới hạn numeric range.
+        Hậu kiểm JSON từ LLM (giữ tương thích ngược trả về List[Dict]).
         """
-        if not isinstance(updates, list):
-            return []
-        allowed = self.get_allowed_fields(form_id)
-        normalized: List[Dict[str, Any]] = []
-
-        for item in updates:
-            if not isinstance(item, dict):
-                continue
-            fid = str(item.get("field_id") or "").strip()
-            if not fid or fid not in allowed:
-                continue
-
-            meta = allowed[fid]
-            expected_type = meta.get("type", "text")
-            req_type = item.get("type") or expected_type
-
-            clean: Dict[str, Any] = {
-                "page": int(item.get("page") or meta.get("page", 1)),
-                "section": item.get("section") or meta.get("section", ""),
-                "field_id": fid,
-                "type": req_type if req_type in ("text", "number", "date", "enum", "checkbox", "vas", "rating_level", "beck_score") else expected_type,
-            }
-
-            if clean["type"] == "checkbox":
-                raw_chk = item.get("checked")
-                if raw_chk is None and "value" in item:
-                    raw_chk = item["value"]
-                if isinstance(raw_chk, str):
-                    chk = raw_chk.strip().lower() in ("true", "1", "yes", "có", "x")
-                else:
-                    chk = bool(raw_chk)
-                clean["checked"] = chk
-            else:
-                val = item.get("value")
-                if val is None or str(val).strip() == "":
-                    continue
-                if clean["type"] in ("vas", "rating_level", "beck_score"):
-                    try:
-                        num = int(round(float(val)))
-                        rng = meta.get("range")
-                        if rng and len(rng) == 2:
-                            num = max(rng[0], min(rng[1], num))
-                        val = num
-                    except Exception:
-                        continue
-                elif clean["type"] == "enum" and meta.get("enum_values"):
-                    allowed_enums = meta["enum_values"]
-                    if val not in allowed_enums:
-                        # Thử ép int cho enum số (VD: "1" -> 1)
-                        try:
-                            ival = int(val)
-                            if ival in allowed_enums:
-                                val = ival
-                        except Exception:
-                            pass
-                clean["value"] = val
-
-            normalized.append(clean)
-        return normalized
+        return self.validate_updates_with_report(form_id, updates).updates
 
     def inspect_compiled_prompt(self, form_id: str) -> Dict[str, Any]:
         canonical = self.registry.resolve_form_id(form_id)

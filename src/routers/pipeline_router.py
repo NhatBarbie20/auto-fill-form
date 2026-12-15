@@ -249,6 +249,14 @@ async def run_form_extraction(req: FormExtractRequest):
             return {
                 "status": "success",
                 "updates": updates,
+                "validation_warnings": [],
+                "validation_stats": {
+                    "total_raw": len(updates),
+                    "accepted": len(updates),
+                    "coerced": 0,
+                    "dropped": 0,
+                    "cross_field_warnings": 0,
+                },
                 "message": message,
                 "provider": "Mock Demo Extraction"
             }
@@ -283,6 +291,8 @@ async def run_form_extraction(req: FormExtractRequest):
         "updates": updates,
         "fields": updates,
         "filled_form": {u.get("field_id"): (u.get("value") if u.get("type") != "checkbox" else u.get("checked")) for u in updates if u.get("field_id")},
+        "validation_warnings": llm_result.get("validation_warnings", []),
+        "validation_stats": llm_result.get("validation_stats", {}),
         "message": llm_result.get("message", "Đã trích xuất thông tin lâm sàng thành công."),
         "provider": llm_result.get("provider", "Rule-based Clinical NLP")
     }
