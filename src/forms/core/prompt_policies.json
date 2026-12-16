@@ -48,7 +48,8 @@
         "Trang 4 (Cuộc sống hàng ngày): mỗi mục có ảnh hưởng phải xuất cả bản ghi value (mô tả text) lẫn bản ghi checked: true (checkbox).",
         "Không tự cho điểm VAS, P6, DN4, Beck BDI hoặc tích khám thực thể/Budapest/phân tầng thần kinh neuro_* khi bác sĩ chưa nói kết quả khám.",
         "course_1..4 (Trang 7) chỉ tích khi có mô tả đau liên tục hay thành cơn; seen_doctor_before='Chưa' chỉ ghi khi BN khẳng định chưa từng khám.",
-        "clinical_synthesis (Trang 15): tự tổng hợp 2-4 câu lâm sàng súc tích khi hội thoại đủ thông tin."
+        "clinical_synthesis (Trang 15): tự tổng hợp 2-4 câu lâm sàng súc tích khi hội thoại đủ thông tin.",
+        "KIỂM TRA CUỐI TRƯỚC KHI TRẢ JSON: mảng updates ĐÃ CÓ main_syndrome (Hội chứng chính) chưa? Nếu chưa → BẮT BUỘC thêm vào đầu mảng (lấy từ kết luận của bác sĩ, hoặc tự tóm tắt từ than phiền đau chính). Một bệnh án đau thiếu Hội chứng chính là bệnh án KHÔNG HỢP LỆ."
       ]
     },
     "yhct_terminology": {

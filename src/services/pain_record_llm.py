@@ -150,7 +150,8 @@ từ lời kể thì PHẢI điền. Với mỗi trường, hãy tự hỏi "câ
   • Mô tả đau đời thường → checkbox tính chất đau (xem bảng ánh xạ). Bệnh nhân lặp lại nhiều lần một tính chất thì càng phải tích.
   • clinical_synthesis: LUÔN tự viết 2-4 câu tóm tắt lâm sàng khi hội thoại đủ dài (ai, bao nhiêu tuổi, đau gì, từ bao giờ, đã điều trị gì,
     đặc điểm hiện tại, hướng chẩn đoán của bác sĩ).
-  • main_syndrome: ngắn gọn, ưu tiên tên hội chứng mà bác sĩ đang khám kết luận; nếu chưa kết luận thì mô tả triệu chứng chính.
+  • ⚠️ main_syndrome (Hội chứng chính) — TRƯỜNG QUAN TRỌNG NHẤT, BẮT BUỘC, KHÔNG BAO GIỜ ĐỂ TRỐNG: ưu tiên tên hội chứng mà bác sĩ
+    đang khám kết luận; nếu chưa kết luận thì tự tóm tắt hội chứng đau chính ("Đau + tính chất + vị trí + bên + mạn tính/thời gian + bối cảnh").
   • Mức độ ưu tiên / mong muốn của bệnh nhân ("xem có hướng nào chữa đỡ đau") → diag_patient_priority.
 
 KHÔNG ĐƯỢC suy luận (để trống nếu không nói rõ):
@@ -571,6 +572,7 @@ Giải thích cách phân loại trong Ví dụ 3:
 ═══════════════════════════════════════════════════
 NGUYÊN TẮC TRÍCH XUẤT
 ═══════════════════════════════════════════════════
+0. main_syndrome (Hội chứng chính) LUÔN phải là phần tử đầu tiên của "updates" — bệnh án thiếu trường này là KHÔNG HỢP LỆ.
 1. KHÔNG bỏ sót trường ƯU TIÊN 1 và 2 — nếu xác định hoặc suy ra được có căn cứ từ hội thoại, PHẢI thêm vào updates.
 2. KHÔNG bịa đặt — mỗi giá trị phải chỉ ra được câu nói làm căn cứ; suy luận hợp lý từ lời kể thì được, tự nghĩ ra thì không.
 3. Ngày tháng: định dạng DD/MM/YYYY nếu xác định được.
@@ -1315,6 +1317,9 @@ class PainRecordLLMService:
         today_str = datetime.now().strftime("%d/%m/%Y")
 
         form_extra_note = (
+            "- ⚠️ BẮT BUỘC: phần tử ĐẦU TIÊN của mảng updates phải là main_syndrome (Hội chứng chính, Trang 1). "
+            "Trường này KHÔNG BAO GIỜ được bỏ trống: lấy tên hội chứng / chẩn đoán bác sĩ đang khám kết luận; "
+            "nếu bác sĩ chưa kết luận thì tự tóm tắt hội chứng đau chính (Đau + tính chất + vị trí + bên + mạn tính/thời gian + bối cảnh).\n"
             "- Trang 5 VAS: PHẢI dùng vas_current / vas_max / vas_min (KHÔNG dùng vas_now hay tên khác).\n"
             if canonical_form_id == "30_benh_an_dau"
             else "- Sử dụng chính xác field_id dạng đường dẫn (VD: hanhChinh.hoVaTen, benhAn.lyDoVaoVien...) đã khai báo trong DANH MỤC TRƯỜNG CHUẨN.\n"
@@ -1361,6 +1366,8 @@ YÊU CẦU:
                     continue
 
                 updates = prompt_builder.validate_and_normalize_updates(canonical_form_id, result.get("updates", []))
+                if canonical_form_id == "30_benh_an_dau":
+                    updates = self._ensure_main_syndrome(updates, current_form_data)
                 result["updates"] = updates
                 result["form_id"] = canonical_form_id
                 elapsed = time.time() - prov_start
@@ -1396,6 +1403,32 @@ YÊU CẦU:
             warning_msg=warn
         )
         return result
+
+    @staticmethod
+    def _ensure_main_syndrome(updates: List[Dict[str, Any]], current_form_data: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+        """Lưới an toàn cho Bệnh án Đau: nếu LLM bỏ sót 'Hội chứng chính' (main_syndrome) thì suy ra từ
+        các trường chẩn đoán / vị trí đau mà chính LLM đã trả về, và đưa lên đầu mảng updates."""
+        def _val(fid: str) -> str:
+            for u in updates:
+                if u.get("field_id") == fid and str(u.get("value") or "").strip():
+                    return str(u["value"]).strip()
+            return ""
+
+        if _val("main_syndrome"):
+            return updates
+        if isinstance(current_form_data, dict) and str(current_form_data.get("main_syndrome") or "").strip():
+            return updates
+
+        derived = _val("diagnostic_etiology") or _val("topographic_diagnostic")
+        if not derived:
+            loc = _val("primary_location") or _val("target_pain_location")
+            if loc:
+                derived = loc if loc.lower().startswith("đau") else f"Đau {loc[0].lower()}{loc[1:]}"
+        if not derived:
+            return updates
+
+        logger.info(f"[main_syndrome] LLM bỏ sót Hội chứng chính -> tự suy ra: {derived}")
+        return [{"page": 1, "section": "", "field_id": "main_syndrome", "value": derived, "type": "text"}] + updates
 
     def _rule_based_fallback_extract(self, text: str, form_id: str = "30_benh_an_dau") -> Dict[str, Any]:
         """Rule-based clinical extraction when external LLM is offline or no API key is set."""

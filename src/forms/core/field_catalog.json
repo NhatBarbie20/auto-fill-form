@@ -1643,7 +1643,7 @@
       "label_vi": "Hội chứng đau chính / Lý do khám chính",
       "temporal_scope": "present",
       "allow_inference": true,
-      "extraction_hint": "Ưu tiên tên hội chứng bác sĩ kết luận; nếu chưa có thì tóm tắt triệu chứng chính."
+      "extraction_hint": "⚠️ TRƯỜNG BẮT BUỘC — KHÔNG BAO GIỜ ĐỂ TRỐNG. Ưu tiên tên hội chứng bác sĩ đang khám kết luận/nghĩ tới; nếu chưa kết luận thì tự tóm tắt hội chứng đau chính theo mẫu 'Đau + tính chất + vị trí + bên + thời gian/mạn tính + bối cảnh' (VD: 'Đau thắt lưng lan chân trái mạn tính sau mổ L4-L5'). Ngắn gọn 1 cụm, không quá 20 từ."
     },
     "pain.patient_causes": {
       "type": "text",

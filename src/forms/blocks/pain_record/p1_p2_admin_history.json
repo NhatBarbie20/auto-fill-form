@@ -263,6 +263,7 @@
     }
   ],
   "block_rules": [
+    "⚠️ main_syndrome (Hội chứng chính, Trang 1) LÀ TRƯỜNG QUAN TRỌNG NHẤT CỦA BỆNH ÁN — BẮT BUỘC luôn có trong mảng updates (đặt ở vị trí ĐẦU TIÊN), KHÔNG BAO GIỜ được bỏ trống, kể cả khi hội thoại rất dài. Thứ tự lấy giá trị: (1) tên hội chứng/chẩn đoán mà bác sĩ ĐANG KHÁM kết luận hoặc nghĩ tới hôm nay; (2) nếu bác sĩ chưa kết luận → tự tổng hợp từ than phiền chính của bệnh nhân: 'Đau + tính chất + vị trí + bên + mạn tính/thời gian + bối cảnh' (VD: 'Đau thần kinh V nhánh 2 bên phải mạn tính', 'Đau thắt lưng lan chân trái sau mổ L4-L5'). Không dùng chẩn đoán cũ đã bị bác sĩ hiện tại bác bỏ. main_syndrome phải nhất quán với diagnostic_etiology / clinical_synthesis.",
     "LUÔN rà soát kỹ seen_doctor_before và doctor_name_specialty dù hội thoại nhắc gián tiếp.",
     "medications_and_dosage: chỉ ghi thuốc ĐANG dùng hiện tại; thuốc đã ngừng chuyển vào bảng Trang 15 và ghi rõ 'Hiện không dùng thuốc'.",
     "explorations_and_results: ghi rõ nơi làm, năm, kết luận (kể cả kết quả cũ bị phủ định sau này)."
