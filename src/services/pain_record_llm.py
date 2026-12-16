@@ -577,7 +577,8 @@ NGUYÊN TẮC TRÍCH XUẤT
 2. KHÔNG bịa đặt — mỗi giá trị phải chỉ ra được câu nói làm căn cứ; suy luận hợp lý từ lời kể thì được, tự nghĩ ra thì không.
 3. Ngày tháng: định dạng DD/MM/YYYY nếu xác định được.
 4. Số điện thoại: giữ nguyên định dạng gốc.
-5. Tên người: viết hoa đúng chuẩn tiếng Việt (Họ Tên đầy đủ).
+5. Chính tả & viết hoa: đúng chính tả tiếng Việt, dạng câu thường (chỉ hoa chữ đầu câu, tên riêng, viết tắt chuẩn). Tên người chỉ hoa chữ cái
+   đầu mỗi từ ("Nguyễn Văn An", KHÔNG "NGUYỄN VĂN AN"). KHÔNG viết hoa toàn bộ hay viết hoa tùy tiện.
 6. VAS (Trang 5): LUÔN dùng vas_current / vas_max / vas_min — KHÔNG dùng tên khác.
 7. Trang 3 vs Trang 6: "burning" (checkbox T3) và "p6_q1" (rating T6) là hai trường khác nhau — điền CẢ HAI nếu có trong hội thoại.
 8. Trang 4: nếu có ảnh hưởng, điền cả "value" (mô tả text) lẫn "checked": true (boolean).

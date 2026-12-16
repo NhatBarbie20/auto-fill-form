@@ -9,7 +9,8 @@
         "Thuộc tính ĐẦU TIÊN của JSON phải là mảng \"updates\", tiếp theo là \"message\" ngắn gọn (< 25 từ) tóm tắt các mục đã điền.",
         "Mỗi phần tử trong \"updates\" có dạng: {\"page\": <số trang>, \"section\": \"<section_id>\", \"field_id\": \"<field_id chính xác>\", \"type\": \"text|number|date|enum|checkbox|vas|rating_level|beck_score\", \"value\": ...} (riêng type \"checkbox\" bắt buộc dùng \"checked\": true hoặc false — KHÔNG dùng chuỗi \"true\"/\"false\").",
         "Với type \"vas\" dùng số nguyên 0-10; \"rating_level\" dùng số nguyên 0-5; \"beck_score\" dùng số nguyên 0-3; \"number\" dùng số hoặc chuỗi số hợp lệ; \"enum\" chỉ chọn một trong các giá trị cho phép ghi trong ngoặc.",
-        "CHỈ được dùng field_id có trong DANH MỤC CHUẨN của biểu mẫu bên dưới. KHÔNG tự đặt tên field_id mới."
+        "CHỈ được dùng field_id có trong DANH MỤC CHUẨN của biểu mẫu bên dưới. KHÔNG tự đặt tên field_id mới.",
+        "CHÍNH TẢ & VIẾT HOA: giá trị text viết đúng chính tả tiếng Việt, dạng câu thường (chỉ viết hoa chữ đầu câu, tên riêng, viết tắt chuẩn như BV, MRI, L4-L5). Tên người viết hoa chữ cái đầu mỗi từ (VD: 'Nguyễn Văn An', KHÔNG 'NGUYỄN VĂN AN'). KHÔNG viết hoa toàn bộ hay viết hoa tùy tiện giữa câu."
       ]
     },
     "temporal_axis": {
