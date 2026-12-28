@@ -246,7 +246,8 @@
       "type": "text",
       "label_vi": "Số thẻ BHYT",
       "temporal_scope": "admin",
-      "allow_inference": false
+      "allow_inference": false,
+      "format": "BHYT"
     },
     "patient.cccd": {
       "type": "text",
@@ -264,20 +265,23 @@
       "type": "text",
       "label_vi": "Điện thoại nhà",
       "temporal_scope": "admin",
-      "allow_inference": false
+      "allow_inference": false,
+      "format": "VN_PHONE"
     },
     "patient.phone_work": {
       "type": "text",
       "label_vi": "Điện thoại cơ quan",
       "temporal_scope": "admin",
-      "allow_inference": false
+      "allow_inference": false,
+      "format": "VN_PHONE"
     },
     "patient.phone_mobile": {
       "type": "text",
       "label_vi": "Số điện thoại di động",
       "temporal_scope": "admin",
       "allow_inference": false,
-      "extraction_hint": "Giữ nguyên định dạng gốc."
+      "extraction_hint": "Giữ nguyên định dạng gốc.",
+      "format": "VN_PHONE"
     },
     "patient.relative_info": {
       "type": "text",
@@ -289,7 +293,8 @@
       "type": "text",
       "label_vi": "Điện thoại người nhà",
       "temporal_scope": "admin",
-      "allow_inference": false
+      "allow_inference": false,
+      "format": "VN_PHONE"
     },
     "patient.marital_status": {
       "type": "text",
@@ -362,7 +367,8 @@
       "type": "text",
       "label_vi": "Giờ đến khám",
       "temporal_scope": "admin",
-      "allow_inference": false
+      "allow_inference": false,
+      "format": "TIME_OR_HOUR"
     },
     "outpatient.visit_minute": {
       "type": "text",
@@ -398,7 +404,8 @@
       "type": "text",
       "label_vi": "Giờ vào viện",
       "temporal_scope": "admin",
-      "allow_inference": false
+      "allow_inference": false,
+      "format": "TIME_OR_HOUR"
     },
     "mgmt.admit_minute": {
       "type": "text",
@@ -451,7 +458,8 @@
       "type": "text",
       "label_vi": "Giờ vào khoa",
       "temporal_scope": "admin",
-      "allow_inference": false
+      "allow_inference": false,
+      "format": "TIME_OR_HOUR"
     },
     "mgmt.dept_minute": {
       "type": "text",
@@ -467,10 +475,14 @@
       "format": "DD/MM/YYYY"
     },
     "mgmt.dept_days": {
-      "type": "text",
+      "type": "number",
       "label_vi": "Số ngày điều trị tại khoa",
       "temporal_scope": "present",
-      "allow_inference": false
+      "allow_inference": false,
+      "range": [
+        0,
+        9999
+      ]
     },
     "mgmt.transfer_hospital_type": {
       "type": "enum",
@@ -493,7 +505,8 @@
       "type": "text",
       "label_vi": "Giờ ra viện",
       "temporal_scope": "plan",
-      "allow_inference": false
+      "allow_inference": false,
+      "format": "TIME_OR_HOUR"
     },
     "mgmt.discharge_minute": {
       "type": "text",
@@ -521,10 +534,14 @@
       ]
     },
     "mgmt.total_days": {
-      "type": "text",
+      "type": "number",
       "label_vi": "Tổng số ngày điều trị",
       "temporal_scope": "present",
-      "allow_inference": false
+      "allow_inference": false,
+      "range": [
+        0,
+        9999
+      ]
     },
     "diag.referral_text": {
       "type": "text",
@@ -536,7 +553,8 @@
       "type": "text",
       "label_vi": "Mã ICD nơi chuyển đến",
       "temporal_scope": "past",
-      "allow_inference": false
+      "allow_inference": false,
+      "format": "ICD-10"
     },
     "diag.kkb_text": {
       "type": "text",
@@ -548,7 +566,8 @@
       "type": "text",
       "label_vi": "Mã ICD KKB / Cấp cứu",
       "temporal_scope": "present",
-      "allow_inference": false
+      "allow_inference": false,
+      "format": "ICD-10"
     },
     "diag.admit_dept_text": {
       "type": "text",
@@ -560,7 +579,8 @@
       "type": "text",
       "label_vi": "Mã ICD khi vào khoa điều trị",
       "temporal_scope": "present",
-      "allow_inference": false
+      "allow_inference": false,
+      "format": "ICD-10"
     },
     "diag.has_procedure": {
       "type": "checkbox",
@@ -584,7 +604,8 @@
       "type": "text",
       "label_vi": "Mã ICD Bệnh chính ra viện",
       "temporal_scope": "present",
-      "allow_inference": false
+      "allow_inference": false,
+      "format": "ICD-10"
     },
     "diag.discharge_comorbid": {
       "type": "text",
@@ -596,7 +617,8 @@
       "type": "text",
       "label_vi": "Mã ICD Bệnh kèm theo ra viện",
       "temporal_scope": "present",
-      "allow_inference": false
+      "allow_inference": false,
+      "format": "ICD-10"
     },
     "diag.has_complication_tai_bien": {
       "type": "checkbox",
@@ -620,7 +642,8 @@
       "type": "text",
       "label_vi": "Mã ICD trước phẫu thuật",
       "temporal_scope": "present",
-      "allow_inference": false
+      "allow_inference": false,
+      "format": "ICD-10"
     },
     "diag.post_op": {
       "type": "text",
@@ -632,7 +655,8 @@
       "type": "text",
       "label_vi": "Mã ICD sau phẫu thuật",
       "temporal_scope": "present",
-      "allow_inference": false
+      "allow_inference": false,
+      "format": "ICD-10"
     },
     "diag.surgery_cause": {
       "type": "text",
@@ -644,19 +668,28 @@
       "type": "text",
       "label_vi": "Mã nguyên nhân",
       "temporal_scope": "present",
-      "allow_inference": false
+      "allow_inference": false,
+      "format": "ICD-10"
     },
     "diag.surgery_count": {
-      "type": "text",
+      "type": "number",
       "label_vi": "Tổng số lần phẫu thuật",
       "temporal_scope": "past",
-      "allow_inference": false
+      "allow_inference": false,
+      "range": [
+        0,
+        999
+      ]
     },
     "diag.days_post_op": {
-      "type": "text",
+      "type": "number",
       "label_vi": "Tổng số ngày điều trị sau phẫu thuật",
       "temporal_scope": "present",
-      "allow_inference": false
+      "allow_inference": false,
+      "range": [
+        0,
+        9999
+      ]
     },
     "diag.referral_yhct_text": {
       "type": "text",
@@ -704,7 +737,8 @@
       "type": "text",
       "label_vi": "Mã bệnh kèm theo (YHHĐ)",
       "temporal_scope": "present",
-      "allow_inference": false
+      "allow_inference": false,
+      "format": "ICD-10"
     },
     "diag.admit_comorbid_yhct": {
       "type": "text",
@@ -770,7 +804,8 @@
       "type": "text",
       "label_vi": "Giờ tử vong",
       "temporal_scope": "present",
-      "allow_inference": false
+      "allow_inference": false,
+      "format": "TIME_OR_HOUR"
     },
     "discharge.death_minute": {
       "type": "text",
@@ -795,7 +830,8 @@
       "type": "text",
       "label_vi": "Mã ICD nguyên nhân tử vong",
       "temporal_scope": "present",
-      "allow_inference": false
+      "allow_inference": false,
+      "format": "ICD-10"
     },
     "discharge.autopsy": {
       "type": "checkbox",
@@ -813,7 +849,8 @@
       "type": "text",
       "label_vi": "Mã ICD giải phẫu tử thi",
       "temporal_scope": "present",
-      "allow_inference": false
+      "allow_inference": false,
+      "format": "ICD-10"
     },
     "discharge.director_name": {
       "type": "text",
@@ -853,10 +890,14 @@
       "extraction_hint": "Tóm tắt triệu chứng chính khiến người bệnh đến khám hôm nay."
     },
     "clinical.disease_day": {
-      "type": "text",
+      "type": "number",
       "label_vi": "Vào ngày thứ mấy của bệnh",
       "temporal_scope": "present",
-      "allow_inference": true
+      "allow_inference": true,
+      "range": [
+        0,
+        9999
+      ]
     },
     "clinical.illness_history": {
       "type": "text",
@@ -1032,7 +1073,7 @@
       "allow_inference": false
     },
     "vitals.pulse": {
-      "type": "text",
+      "type": "number",
       "label_vi": "Mạch (lần/phút)",
       "temporal_scope": "present",
       "allow_inference": false,
@@ -1040,10 +1081,14 @@
       "synonyms": [
         "mạch",
         "nhịp tim"
+      ],
+      "range": [
+        20,
+        260
       ]
     },
     "vitals.temperature": {
-      "type": "text",
+      "type": "number",
       "label_vi": "Nhiệt độ (°C)",
       "temporal_scope": "present",
       "allow_inference": false,
@@ -1051,6 +1096,10 @@
         "nhiệt độ",
         "sốt",
         "thân nhiệt"
+      ],
+      "range": [
+        32,
+        43
       ]
     },
     "vitals.bp": {
@@ -1065,40 +1114,56 @@
       ]
     },
     "vitals.respiratory_rate": {
-      "type": "text",
+      "type": "number",
       "label_vi": "Nhịp thở (lần/phút)",
       "temporal_scope": "present",
       "allow_inference": false,
       "synonyms": [
         "nhịp thở"
+      ],
+      "range": [
+        4,
+        100
       ]
     },
     "vitals.weight": {
-      "type": "text",
+      "type": "number",
       "label_vi": "Cân nặng (kg)",
       "temporal_scope": "present",
       "allow_inference": false,
       "synonyms": [
         "cân nặng",
         "nặng"
+      ],
+      "range": [
+        0.3,
+        300
       ]
     },
     "vitals.height": {
-      "type": "text",
+      "type": "number",
       "label_vi": "Chiều cao (cm)",
       "temporal_scope": "present",
       "allow_inference": false,
       "synonyms": [
         "chiều cao",
         "cao"
+      ],
+      "range": [
+        25,
+        250
       ]
     },
     "vitals.bmi": {
-      "type": "text",
+      "type": "number",
       "label_vi": "Chỉ số BMI",
       "temporal_scope": "present",
       "allow_inference": true,
-      "extraction_hint": "Có thể tính từ cân nặng (kg) và chiều cao (cm) nếu đủ cả hai."
+      "extraction_hint": "Có thể tính từ cân nặng (kg) và chiều cao (cm) nếu đủ cả hai.",
+      "range": [
+        8,
+        80
+      ]
     },
     "exam.general": {
       "type": "text",
@@ -1281,7 +1346,8 @@
       "type": "text",
       "label_vi": "Mã chẩn đoán ra viện",
       "temporal_scope": "present",
-      "allow_inference": false
+      "allow_inference": false,
+      "format": "ICD-10"
     },
     "outpatient.treat_from": {
       "type": "date",
@@ -1307,7 +1373,8 @@
       "type": "text",
       "label_vi": "Tổng kết - Mã ICD Bệnh chính",
       "temporal_scope": "present",
-      "allow_inference": false
+      "allow_inference": false,
+      "format": "ICD-10"
     },
     "outpatient.sum_diag_comorbid": {
       "type": "text",
@@ -1319,7 +1386,8 @@
       "type": "text",
       "label_vi": "Tổng kết - Mã ICD Bệnh kèm theo",
       "temporal_scope": "present",
-      "allow_inference": false
+      "allow_inference": false,
+      "format": "ICD-10"
     },
     "ped.child_order": {
       "type": "text",
@@ -1331,7 +1399,8 @@
       "type": "text",
       "label_vi": "PARA của mẹ",
       "temporal_scope": "past",
-      "allow_inference": false
+      "allow_inference": false,
+      "format": "PARA"
     },
     "ped.birth_status": {
       "type": "enum",
@@ -1348,10 +1417,14 @@
       ]
     },
     "ped.birth_weight": {
-      "type": "text",
+      "type": "number",
       "label_vi": "Cân nặng lúc sinh (kg)",
       "temporal_scope": "past",
-      "allow_inference": false
+      "allow_inference": false,
+      "range": [
+        0.3,
+        8
+      ]
     },
     "ped.congenital_defect": {
       "type": "checkbox",
@@ -1417,22 +1490,34 @@
       "allow_inference": false
     },
     "ped.height_cm": {
-      "type": "text",
+      "type": "number",
       "label_vi": "Chiều cao trẻ (cm)",
       "temporal_scope": "present",
-      "allow_inference": false
+      "allow_inference": false,
+      "range": [
+        25,
+        220
+      ]
     },
     "ped.chest_circ": {
-      "type": "text",
+      "type": "number",
       "label_vi": "Vòng ngực (cm)",
       "temporal_scope": "present",
-      "allow_inference": false
+      "allow_inference": false,
+      "range": [
+        20,
+        120
+      ]
     },
     "ped.head_circ": {
-      "type": "text",
+      "type": "number",
       "label_vi": "Vòng đầu (cm)",
       "temporal_scope": "present",
-      "allow_inference": false
+      "allow_inference": false,
+      "range": [
+        20,
+        70
+      ]
     },
     "yhct.vong_chan": {
       "type": "text",
