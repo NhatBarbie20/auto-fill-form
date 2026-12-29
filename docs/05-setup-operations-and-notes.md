@@ -72,6 +72,8 @@ Mã nguồn đọc nhiều biến môi trường chưa được liệt kê trong
 | **ASR Engines** | `USE_ELEVENLABS` hoặc `use_elevenlabs` | `true`/`1`/`yes`/`on` để ưu tiên ElevenLabs mặc định | `asr_service.py` |
 | | `ELEVENLABS_STT_KEY` hoặc `ELEVENLABS_API_KEY` | API key cho ElevenLabs Scribe | `asr_service.py` |
 | | `ELEVENLABS_STT_MODEL` | `scribe_v1` | `asr_service.py` |
+| | `VOICE_API_KEY` | API key Thinklabs Voice API, cần cho engine `gipformer_server` | `voice_api_client.py` |
+| | `VOICE_API_BASE_URL` | `https://rhel-ai.ih1.thinklabs.com.vn/voice` (nội bộ: `http://10.0.1.70/voice`) | `voice_api_client.py` |
 | | `ASR_DEFAULT_MODEL` | `zipformer` (nếu không dùng ElevenLabs) | `asr_service.py` |
 | **PDF Fonts** | `PDF_FONT_REGULAR`, `PDF_FONT_BOLD` | Đường dẫn tuyệt đối tới file `.ttf` hỗ trợ tiếng Việt | `pdf_export_service.py` |
 

@@ -64,6 +64,20 @@
                 </div>
               </div>
             </label>
+
+            <!-- Option 3: Gipformer-65M trên server Thinklabs -->
+            <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:border-primary/50 cursor-pointer transition-all has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:checked]:shadow-xs">
+              <input type="radio" id="radioAsrGipformerServer" name="setting_asr_engine" value="gipformer_server" class="mt-0.5 accent-primary" onchange="onAsrModelRadioChange('gipformer_server')">
+              <div class="flex-1">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-on-surface text-xs">Gipformer-65M (Server Thinklabs)</span>
+                  <span class="text-[9px] px-1.5 py-0.2 rounded bg-blue-100 text-blue-800 font-bold border border-blue-200">Server nội bộ</span>
+                </div>
+                <div class="text-[10px] text-on-surface-variant mt-0.5">
+                  Cùng mô hình Gipformer, chạy trên server; cần kết nối mạng
+                </div>
+              </div>
+            </label>
           </div>
           <div id="asrSwitchSpinner" style="display: none;" class="text-[11px] text-primary font-medium mt-1">
             Đang kích hoạt mô hình...

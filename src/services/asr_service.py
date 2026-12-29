@@ -4,6 +4,7 @@ import re
 import shutil
 import tempfile
 import logging
+import unicodedata
 from pathlib import Path
 from typing import Dict, Any, List, Optional, Tuple, AsyncGenerator
 import httpx
@@ -11,6 +12,7 @@ import numpy as np
 import soundfile as sf
 from dotenv import load_dotenv
 from fastapi import UploadFile
+from src.services import voice_api_client
 from src.services.audio_utils import load_audio_16k, convert_audio_to_wav
 
 load_dotenv()
@@ -23,6 +25,14 @@ try:
     SHERPA_AVAILABLE = True
 except ImportError:
     SHERPA_AVAILABLE = False
+
+
+def to_lowercase_transcript(text: str) -> str:
+    """
+    Chuyển transcript về chữ thường (Zipformer/Gipformer trả về chữ IN HOA toàn bộ).
+    Chuẩn hóa Unicode NFC để dấu tiếng Việt luôn ở dạng dựng sẵn.
+    """
+    return unicodedata.normalize("NFC", text or "").lower().strip()
 
 
 def _is_elevenlabs_enabled() -> bool:
@@ -77,7 +87,17 @@ SUPPORTED_MODELS: Dict[str, Dict[str, Any]] = {
         "size_mb": 69.8,
         "dir": "gipformer",
         "is_default": False,
-    }
+    },
+    "gipformer_server": {
+        "id": "gipformer_server",
+        "name": "Gipformer-65M (Server Thinklabs)",
+        "badge": "Server nội bộ",
+        "tag_info": "Gipformer-65M fp32 chạy trên server Thinklabs",
+        "description": "Gipformer-65M qua Thinklabs Voice API, không tốn tài nguyên máy trạm. Tự chuyển sang mô hình local khi server lỗi.",
+        "size_mb": 0.0,
+        "dir": None,
+        "is_default": False,
+    },
 }
 
 
@@ -88,6 +108,7 @@ class ASRService:
       1. ElevenLabs Scribe v1 Cloud STT (default when use_elevenlabs=true)
       2. Zipformer-30M-RNNT (models/zipformer)
       3. Gipformer-65M-RNNT (models/gipformer)
+      4. Gipformer-65M trên server Thinklabs (Voice API, cần VOICE_API_KEY)
     Provides in-memory caching of loaded recognizers for instant switching.
     """
     _recognizers: Dict[str, Any] = {}
@@ -140,6 +161,9 @@ class ASRService:
             if mid == "elevenlabs":
                 is_available = bool(_get_elevenlabs_key())
                 is_loaded = is_available
+            elif mid == "gipformer_server":
+                is_available = bool(voice_api_client.get_api_key())
+                is_loaded = is_available
             else:
                 m_path = models_dir / meta["dir"]
                 # Kiểm tra xem có file trọng số khả dụng không
@@ -174,6 +198,15 @@ class ASRService:
             if ASRService._active_model == "elevenlabs":
                 ASRService._recognizer = "elevenlabs_cloud"
             return "elevenlabs_cloud"
+
+        if model_id == "gipformer_server":
+            if not voice_api_client.get_api_key():
+                logger.warning("[ASR] Chưa cấu hình VOICE_API_KEY trong .env.")
+                return None
+            ASRService._recognizers["gipformer_server"] = "voice_api_server"
+            if ASRService._active_model == "gipformer_server":
+                ASRService._recognizer = "voice_api_server"
+            return "voice_api_server"
 
         if model_id in ASRService._recognizers:
             ASRService._recognizer = ASRService._recognizers[model_id]
@@ -520,6 +553,15 @@ class ASRService:
             logger.warning("[ASR] ElevenLabs STT không phản hồi, tự động fallback sang Zipformer-30M.")
             target_model = "zipformer"
 
+        if target_model == "gipformer_server":
+            if len(audio_samples) < int(sr * 0.25) or float(np.max(np.abs(audio_samples))) < 0.005:
+                return ""
+            try:
+                return to_lowercase_transcript(voice_api_client.transcribe(audio_samples, sr=sr))
+            except voice_api_client.VoiceAPIError as exc:
+                logger.warning(f"[ASR Gipformer Server] {exc}. Chuyển sang mô hình local.")
+                return cls._decode_server_fallback(audio_samples, sr)
+
         recognizer = cls._recognizers.get(target_model)
         if recognizer is None or isinstance(recognizer, str):
             # Lazy load nếu cần
@@ -530,7 +572,7 @@ class ASRService:
             stream = recognizer.create_stream()
             stream.accept_waveform(sr, audio_samples)
             recognizer.decode_stream(stream)
-            return stream.result.text.strip()
+            return to_lowercase_transcript(stream.result.text)
 
         return ""
 
@@ -610,6 +652,7 @@ class ASRService:
         - Khi target_model == "elevenlabs": Gọi 1 request duy nhất tới ElevenLabs và kết hợp (align)
           mốc thời gian từ với các phân đoạn segments của NeMo Sortformer (không bắn lẻ từng segment).
         - Khi target_model là zipformer / gipformer (hoặc fallback): Giải mã từng segment bằng ONNX.
+        - Khi target_model là gipformer_server: Gửi các segment theo lô lên Thinklabs Voice API.
         """
         target_model = (model_id or ASRService._active_model).lower().strip()
 
@@ -642,7 +685,8 @@ class ASRService:
         else:
             audio_16k = audio_path_or_16k
 
-        turns = []
+        # Các đoạn cần giải mã: (speaker, start, end, samples)
+        pending: List[Tuple[str, float, float, np.ndarray]] = []
 
         # Nếu không có diarization segments từ NeMo
         if not segments:
@@ -650,19 +694,11 @@ class ASRService:
             for idx, (st, en, chk_samples) in enumerate(chunks):
                 if len(chk_samples) < 1600 or np.max(np.abs(chk_samples)) < 0.005:
                     continue
-                t_text = self.decode_waveform(chk_samples, sr=sr, model_id=target_model)
-                if t_text:
-                    spk_role = "Speaker 0" if idx % 2 == 0 else "Speaker 1"
-                    turns.append({
-                        "speaker_id": spk_role,
-                        "start": st,
-                        "end": en,
-                        "text": t_text
-                    })
-            return turns
+                spk_role = "Speaker 0" if idx % 2 == 0 else "Speaker 1"
+                pending.append((spk_role, st, en, chk_samples))
 
-        # Duyệt qua từng phân đoạn của NeMo Diarization (cho mô hình ONNX local)
-        for seg in segments:
+        # Duyệt qua từng phân đoạn của NeMo Diarization
+        for seg in segments or []:
             spk_id = getattr(seg, "speaker_id", "Speaker 0")
             if "0" in spk_id or "speaker a" in spk_id.lower():
                 spk_label = "Speaker 0"
@@ -687,25 +723,42 @@ class ASRService:
                 for sub_st, sub_en, sub_samples in sub_chunks:
                     if len(sub_samples) < 1600 or np.max(np.abs(sub_samples)) < 0.005:
                         continue
-                    text = self.decode_waveform(sub_samples, sr=sr, model_id=target_model)
-                    if text:
-                        turns.append({
-                            "speaker_id": spk_label,
-                            "start": round(seg.start + sub_st, 2),
-                            "end": round(seg.start + sub_en, 2),
-                            "text": text
-                        })
+                    pending.append((spk_label, round(seg.start + sub_st, 2), round(seg.start + sub_en, 2), sub_samples))
             else:
-                text = self.decode_waveform(seg_samples, sr=sr, model_id=target_model)
-                if text:
-                    turns.append({
-                        "speaker_id": spk_label,
-                        "start": round(seg.start, 2),
-                        "end": round(seg.end, 2),
-                        "text": text
-                    })
+                pending.append((spk_label, round(seg.start, 2), round(seg.end, 2), seg_samples))
 
-        return turns
+        texts = self._decode_clips([p[3] for p in pending], sr=sr, target_model=target_model)
+        return [
+            {"speaker_id": spk, "start": st, "end": en, "text": text}
+            for (spk, st, en, _), text in zip(pending, texts)
+            if text
+        ]
+
+    def _decode_clips(self, clips: List[np.ndarray], sr: int, target_model: str) -> List[str]:
+        """Giải mã nhiều đoạn, giữ nguyên thứ tự. Gipformer server gửi theo lô để giảm số request."""
+        if target_model != "gipformer_server":
+            return [self.decode_waveform(c, sr=sr, model_id=target_model) for c in clips]
+
+        texts: List[str] = []
+        for i in range(0, len(clips), voice_api_client.BATCH_SIZE):
+            batch = clips[i:i + voice_api_client.BATCH_SIZE]
+            try:
+                texts.extend(to_lowercase_transcript(t) for t in voice_api_client.transcribe_batch(batch, sr=sr))
+            except voice_api_client.VoiceAPIError as exc:
+                logger.warning(f"[ASR Gipformer Server] Lỗi batch: {exc}. Chuyển phần còn lại sang mô hình local.")
+                texts.extend(self._decode_server_fallback(c, sr) for c in clips[i:])
+                break
+        return texts
+
+    @classmethod
+    def _decode_server_fallback(cls, audio_samples: np.ndarray, sr: int) -> str:
+        """Khi server lỗi: dùng Gipformer local, nếu chưa có trọng số thì dùng Zipformer (không gửi sang cloud khác)."""
+        service = cls()
+        for model_id in ("gipformer", "zipformer"):
+            if cls._recognizers.get(model_id) or service._ensure_recognizer(model_id):
+                return cls.decode_waveform(audio_samples, sr=sr, model_id=model_id)
+        logger.error("[ASR] Gipformer server lỗi và không có mô hình local nào để thay thế.")
+        return ""
 
     async def stream_transcribe_and_extract(
         self,

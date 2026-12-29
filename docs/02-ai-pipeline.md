@@ -69,13 +69,16 @@ Ngoài ra, endpoint `POST /api/v1/pipeline/asr-stream` cung cấp luồng `text/
 
 ## 2. Hệ Thống Nhận Dạng Giọng Nói Đa Engine (`asr_service.py`)
 
-[asr_service.py](../src/services/asr_service.py) hỗ trợ 3 engine nhận dạng giọng nói tiếng Việt và cho phép chuyển nóng tại runtime qua `GET/POST /api/v1/settings/asr`:
+[asr_service.py](../src/services/asr_service.py) hỗ trợ 4 engine nhận dạng giọng nói tiếng Việt và cho phép chuyển nóng tại runtime qua `GET/POST /api/v1/settings/asr`:
 
 | Engine ID | Tên hiển thị | Cơ chế chạy | Vị trí / Cấu hình | Ghi chú vận hành |
 | :--- | :--- | :--- | :--- | :--- |
 | `elevenlabs` | ElevenLabs Scribe (`scribe_v1`) | Cloud STT REST API (`https://api.elevenlabs.io/v1/speech-to-text`, `language_code="vi"`) | Biến môi trường `USE_ELEVENLABS` / `use_elevenlabs` + `ELEVENLABS_STT_KEY` (hoặc `ELEVENLABS_API_KEY`) | Được chọn làm mặc định nếu `USE_ELEVENLABS=true` và có key; khi lỗi/timeout tự fallback sang `zipformer`; có căn chỉnh mốc thời gian theo word-level timestamps với Sortformer |
 | `zipformer` | Zipformer-30M (RNNT) | Local `sherpa-onnx` (`OfflineRecognizer.from_transducer`, CPU) | `models/zipformer/` (`int8` hoặc `fp32` + `tokens.txt`) | Mặc định offline nếu `ASR_DEFAULT_MODEL=zipformer` hoặc không bật ElevenLabs |
 | `gipformer` | Gipformer-65M (RNNT) | Local `sherpa-onnx` (`OfflineRecognizer.from_transducer`, CPU) | `models/gipformer/` (`encoder/decoder/joiner[.int8].onnx` + `tokens.txt`) | Mô hình 65M tham số từ G-Group AI Lab |
+| `gipformer_server` | Gipformer-65M (Server Thinklabs) | Thinklabs Voice API (`/stt/v1/transcribe`, `/stt/v1/transcribe-batch`) qua `voice_api_client.py` | `VOICE_API_KEY`, `VOICE_API_BASE_URL` (tùy chọn) | Micro trực tiếp gửi từng câu, file ghi âm gửi theo lô 32 đoạn; khi lỗi tự fallback sang `gipformer` local rồi `zipformer` |
+
+Transcript của `zipformer`, `gipformer` và `gipformer_server` được chuyển về chữ thường bằng `to_lowercase_transcript()`; ElevenLabs giữ nguyên vì đã viết hoa đúng.
 
 > [!NOTE]
 > Trong kho lưu trữ hiện tại, thư mục `models/` mới chỉ chứa `models/gipformer/tokens.txt` (chưa có các file trọng số `.onnx`). Nếu chạy hoàn toàn offline, cần tải đầy đủ model vào `models/zipformer/` hoặc `models/gipformer/`.

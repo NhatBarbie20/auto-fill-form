@@ -28,6 +28,7 @@ let currentAsrModel = 'elevenlabs';
 function getAsrShortLabel(modelId) {
   if (modelId === 'elevenlabs') return 'ElevenLabs Scribe';
   if (modelId === 'gipformer') return 'Gipformer-65M';
+  if (modelId === 'gipformer_server') return 'Gipformer Server';
   return 'Zipformer-30M';
 }
 
@@ -72,10 +73,13 @@ function updateASRUI(activeId, activeName, models) {
   const rEl = document.getElementById('radioAsrElevenlabs');
   const rZip = document.getElementById('radioAsrZipformer');
   const rGip = document.getElementById('radioAsrGipformer');
+  const rGipServer = document.getElementById('radioAsrGipformerServer');
   if (activeId === 'elevenlabs' && rEl) {
     rEl.checked = true;
   } else if (activeId === 'gipformer' && rGip) {
     rGip.checked = true;
+  } else if (activeId === 'gipformer_server' && rGipServer) {
+    rGipServer.checked = true;
   } else if (rZip) {
     rZip.checked = true;
   }

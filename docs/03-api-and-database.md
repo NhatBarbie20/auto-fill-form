@@ -197,4 +197,4 @@ erDiagram
   - `GET /api/v1/appointments/` (lọc `date`, `status`, `specialty`), `POST /api/v1/appointments/`, `PUT /api/v1/appointments/{appt_id}`, `DELETE /api/v1/appointments/{appt_id}` (chuyển `status='cancelled'`).
 - **Settings (`/api/v1/settings` — `settings_router.py`)**:
   - `GET /api/v1/settings/asr`: Trả `active_model`, `active_model_name`, danh sách trạng thái `models`.
-  - `POST /api/v1/settings/asr`: Đổi engine ASR (`elevenlabs`, `zipformer`, `gipformer`).
+  - `POST /api/v1/settings/asr`: Đổi engine ASR (`elevenlabs`, `zipformer`, `gipformer`, `gipformer_server`).
