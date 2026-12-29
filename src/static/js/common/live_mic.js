@@ -10,8 +10,8 @@
   const FRAME_MS = 20;
 
   const VAD = {
-    silenceMs: 250,     // im lặng bao lâu thì kết thúc câu
-    maxTurnMs: 5000,    // nói liên tục quá mốc này thì cắt
+    silenceMs: 400,     // im lặng bao lâu thì kết thúc câu
+    maxTurnMs: 8000,    // nói liên tục quá mốc này thì cắt
     cutSearchMs: 1500,  // tìm chỗ nhỏ tiếng nhất trong khoảng cuối này để cắt
     preRollMs: 300,     // giữ lại phần ngay trước khi phát hiện tiếng nói
     startMs: 60,        // phải có tiếng liên tục chừng này mới tính là nói (bỏ tiếng click)

@@ -10,7 +10,7 @@ Hệ thống AI của dự án thực hiện chuỗi xử lý hoàn chỉnh từ
 
 Bàn khám desktop, mobile và cuộc họp dùng chung [live_mic.js](../src/static/js/common/live_mic.js): thu âm `16kHz mono` bằng `AudioContext` + `ScriptProcessorNode`, cắt câu bằng VAD theo năng lượng rồi gửi từng câu dạng WAV.
 
-- **Ngắt câu:** im lặng 250 ms. Nói liên tục quá 5 giây thì cắt tại chỗ nhỏ tiếng nhất trong 1,5 giây cuối, phần còn lại thuộc câu sau.
+- **Ngắt câu:** im lặng 400 ms. Nói liên tục quá 8 giây thì cắt tại chỗ nhỏ tiếng nhất trong 1,5 giây cuối, phần còn lại thuộc câu sau.
 - **Ngưỡng:** lấy từ cài đặt VAD (`mediai_vad_sensitivity`), tự nâng theo tiếng ồn nền. Giữ lại 300 ms trước khi phát hiện tiếng nói.
 - **Mất kết nối (bàn khám desktop/mobile):** `LiveSocket` giữ các câu chưa được server xác nhận (`audio_ack`), tự kết nối lại với `resume=1` và gửi lại. Server bỏ qua câu trùng theo `seq`, nối tiếp lời thoại và file ghi âm cũ. Cuộc họp chưa có cơ chế này.
 - **Lỗi micro / STT:** hiển thị cho người dùng; server gửi `asr_error` khi không nhận dạng được.
@@ -24,7 +24,7 @@ sequenceDiagram
     participant DB as "SQLite (mediai.db)"
 
     C->>WS: Kết nối kèm patient_id & encounter_id
-    loop Mỗi lượt nói (<= 5s)
+    loop Mỗi lượt nói (<= 8s)
         C->>WS: Binary WAV 16kHz mono
         WS->>WS: Ghi nối vào outputs/recordings/{encounter_id}.wav
         WS->>ASR: Giải mã tiếng Việt trong worker thread
