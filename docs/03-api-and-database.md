@@ -171,7 +171,7 @@ erDiagram
 ### 3.5. Live Micro Bàn Khám (`doctor_stream_router.py`)
 | Protocol | Đường dẫn | Query / Sự kiện | Mô tả |
 | :--- | :--- | :--- | :--- |
-| `WS` | `/ws/doctor-live-exam` | Query `patient_id`, `encounter_id?` | Nhận binary WAV 16kHz mono từng câu nói; ghi nối file `outputs/recordings/{encounter_id}.wav`; giải mã ASR; auto trích xuất LLM mỗi 5 lượt mới hoặc 20s heartbeat; trả `turn_finalized`, `extraction_started`, `form_extracted`, `exam_completed`, `pong`; nhận JSON `final_flush` / `ping`. |
+| `WS` | `/ws/doctor-live-exam` | Query `patient_id`, `encounter_id?`, `form_id?`, `resume?` | Nhận binary WAV 16kHz mono từng câu nói; ghi nối file `outputs/recordings/{encounter_id}.wav`; giải mã ASR; auto trích xuất LLM tối đa mỗi 20s khi có câu mới; trả `turn_finalized`, `extraction_started`, `form_extracted`, `exam_completed`, `pong`; nhận JSON `final_flush` / `ping`. |
 
 ### 3.6. Bệnh Nhân, Ca Khám, Hàng Đợi, Lịch Hẹn & Cài Đặt
 - **Patients (`/api/v1/patients` — `patients_router.py`)**:

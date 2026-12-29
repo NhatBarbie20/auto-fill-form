@@ -277,32 +277,17 @@ function showToast(msg) {
 }
 
 // ── REALTIME LIVE MIC ENGINE VIA WEBSOCKET (/ws/doctor-live-exam) ───────────
-let doctorLiveWs = null;
-let liveAudioCtx = null;
-let liveMicStream = null;
-let liveProcessorNode = null;
-let liveSpeechBuffer = [];
-let liveSilenceStart = null;
-let liveIsSpeaking = false;
+let doctorLiveSocket = null; // LiveMic.LiveSocket
+let doctorMic = null;        // LiveMic.MicCapture
+let doctorSegmenter = null;  // LiveMic.SpeechSegmenter
+let isMicStarting = false;
+let liveMicProblem = null;   // thông báo lỗi micro đang hiển thị
+let isLiveReconnecting = false;
 let currentVadSensitivity = 75; // 0% - 100%
 let vadEnergyThreshold = 0.010; // Active RMS threshold
-const VAD_SILENCE_MS = 650;
-const VAD_MAX_TURN_SEC = 10; // Nói liên tục quá 10s thì cắt cưỡng bức, không đợi khoảng lặng
-
-function calculateVadRmsThreshold(percent) {
-  const p = Math.max(0, Math.min(100, Number(percent) || 75));
-  if (p <= 75) {
-    // 0% -> 0.002, 75% -> 0.010
-    return 0.002 + (p / 75) * 0.008;
-  } else {
-    // 75% -> 0.010, 100% -> 0.025
-    return 0.010 + ((p - 75) / 25) * 0.015;
-  }
-}
-
 function setLiveVadSensitivity(percent) {
-  currentVadSensitivity = Math.max(0, Math.min(100, Number(percent) || 75));
-  vadEnergyThreshold = calculateVadRmsThreshold(currentVadSensitivity);
+  currentVadSensitivity = Math.max(0, Math.min(100, Number.isFinite(Number(percent)) ? Number(percent) : 75));
+  vadEnergyThreshold = LiveMic.thresholdFromSensitivity(currentVadSensitivity);
   console.log(`[Audio VAD] 🎙️ Đã cập nhật độ nhạy VAD: ${currentVadSensitivity}% (Ngưỡng RMS: ${vadEnergyThreshold.toFixed(4)})`);
 }
 
@@ -313,40 +298,6 @@ try {
     setLiveVadSensitivity(savedVad);
   }
 } catch (e) {}
-
-function encodeWAV16kMono(samples, sampleRate = 16000) {
-  const buffer = new ArrayBuffer(44 + samples.length * 2);
-  const view = new DataView(buffer);
-
-  function writeStr(offset, str) {
-    for (let i = 0; i < str.length; i++) {
-      view.setUint8(offset + i, str.charCodeAt(i));
-    }
-  }
-
-  writeStr(0, 'RIFF');
-  view.setUint32(4, 36 + samples.length * 2, true);
-  writeStr(8, 'WAVE');
-  writeStr(12, 'fmt ');
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true); // PCM
-  view.setUint16(22, 1, true); // Mono
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * 2, true);
-  view.setUint16(32, 2, true);
-  view.setUint16(34, 16, true);
-  writeStr(36, 'data');
-  view.setUint32(40, samples.length * 2, true);
-
-  let offset = 44;
-  for (let i = 0; i < samples.length; i++) {
-    let s = Math.max(-1, Math.min(1, samples[i]));
-    view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
-    offset += 2;
-  }
-
-  return new Blob([view], { type: 'audio/wav' });
-}
 
 function setLiveStatus(text, dotClass = 'bg-primary') {
   const label = document.getElementById('micStatusLabel');
@@ -469,18 +420,6 @@ function appendLiveTurnBubble(turn) {
   transcriptArea.scrollTop = transcriptArea.scrollHeight;
 }
 
-function finalizeCurrentSpeechTurn() {
-  if (liveSpeechBuffer.length > 16000 * 0.25) { // Tối thiểu 0.25 giây
-    const wavBlob = encodeWAV16kMono(new Float32Array(liveSpeechBuffer), 16000);
-    if (doctorLiveWs && doctorLiveWs.readyState === WebSocket.OPEN) {
-      doctorLiveWs.send(wavBlob);
-    }
-  }
-  liveSpeechBuffer = [];
-  liveIsSpeaking = false;
-  liveSilenceStart = null;
-}
-
 // ── AI Floating Status Pill Controller (used by both live mic and file upload) ──
 let floatingPillTimer = null;
 
@@ -527,38 +466,63 @@ function hideFloatingFillingStatus(successText = "Đã điền xong thông tin!"
 window.showFloatingFillingStatus = showFloatingFillingStatus;
 window.hideFloatingFillingStatus = hideFloatingFillingStatus;
 
-function connectDoctorLiveWebSocket() {
-  // Đóng kết nối cũ nếu có để dọn sạch session trên server
-  if (doctorLiveWs) {
-    try {
-      doctorLiveWs.onclose = null;
-      doctorLiveWs.onerror = null;
-      doctorLiveWs.close();
-    } catch (_) {}
-    doctorLiveWs = null;
-  }
+/** Hiển thị đúng tình trạng thật của micro và kết nối máy chủ. */
+function refreshLiveStatus() {
+  if (!isExamRecording) return;
+  if (isLiveReconnecting) setLiveStatus('Mất kết nối, đang thử lại...', 'bg-error');
+  else if (liveMicProblem) setLiveStatus('Micro có vấn đề', 'bg-error');
+  else if (doctorLiveSocket && doctorLiveSocket.connected) setLiveStatus('Đang lắng nghe...', 'bg-error animate-ping');
+  else setLiveStatus('Đang kết nối...', 'bg-primary animate-pulse');
+}
 
-  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+function onDoctorLiveState(state) {
+  const wasReconnecting = isLiveReconnecting;
+  isLiveReconnecting = state === 'reconnecting';
+  if (state === 'reconnecting' && !wasReconnecting) {
+    showToast('⚠️ Mất kết nối máy chủ. Âm thanh vẫn được giữ lại và sẽ gửi khi có mạng.');
+    if (!isExamRecording) setLiveStatus('Mất kết nối, đang thử lại...', 'bg-error');
+  } else if (state === 'connected' && wasReconnecting) {
+    showToast('Đã kết nối lại máy chủ.');
+    if (!isExamRecording) setLiveStatus('Đang gửi nốt âm thanh...', 'bg-primary animate-pulse');
+  } else if (state === 'failed') {
+    setLiveStatus('Không gửi được hết âm thanh', 'bg-error');
+    showToast('⚠️ Không kết nối được máy chủ, phần âm thanh cuối chưa được nhận dạng.');
+  }
+  refreshLiveStatus();
+}
+
+function connectDoctorLiveWebSocket() {
   const patCode = typeof activeCurrentPatientCode !== 'undefined' && activeCurrentPatientCode ? activeCurrentPatientCode : 'BN-2026-089';
   const encId = typeof currentSessionId !== 'undefined' && currentSessionId ? currentSessionId : `EMR-${patCode.replace('BN-', '')}-${Date.now() % 10000}`;
   if (typeof currentSessionId !== 'undefined') {
     currentSessionId = encId;
   }
-  const activeFormId = window.activeFormId || '30_benh_an_dau';
-  const wsUrl = `${protocol}//${window.location.host}/ws/doctor-live-exam?patient_id=${encodeURIComponent(patCode)}&encounter_id=${encodeURIComponent(encId)}&form_id=${encodeURIComponent(activeFormId)}`;
 
-  doctorLiveWs = new WebSocket(wsUrl);
+  const previous = doctorLiveSocket;
+  if (previous) previous.close();
+  isLiveReconnecting = false;
+  doctorLiveSocket = new LiveMic.LiveSocket({
+    encounterId: encId,
+    params: { patient_id: patCode, form_id: window.activeFormId || '30_benh_an_dau' },
+    unsent: previous && previous.encounterId === encId ? previous.pending : [],
+    onEvent: handleDoctorLiveEvent,
+    onState: onDoctorLiveState
+  });
+}
 
-  doctorLiveWs.onopen = () => {
-    console.log(`[DoctorLiveWS] Connected for Encounter: ${encId} (Patient: ${patCode})`);
-    setLiveStatus('Đang lắng nghe...', 'bg-error animate-ping');
-  };
-
-  doctorLiveWs.onmessage = (event) => {
+function handleDoctorLiveEvent(data) {
     try {
-      const data = JSON.parse(event.data);
       if (data.event === 'turn_finalized' && data.turn) {
         appendLiveTurnBubble(data.turn);
+      } else if (data.event === 'asr_error') {
+        showToast(`⚠️ ${data.message}`);
+      } else if (data.event === 'extraction_error') {
+        const ind = document.getElementById('liveProcessingIndicator');
+        if (ind) ind.style.display = 'none';
+        const pill = document.getElementById('aiFormFloatingPill');
+        if (pill) pill.style.display = 'none';
+        showToast('⚠️ Không điền được thông tin từ hội thoại.');
+        refreshLiveStatus();
       } else if (data.event === 'extraction_started') {
         const ind = document.getElementById('liveProcessingIndicator');
         if (ind) ind.style.display = 'flex';
@@ -593,9 +557,7 @@ function connectDoctorLiveWebSocket() {
           hideFloatingFillingStatus('Đã đồng bộ thông tin');
         }
 
-        if (isExamRecording) {
-          setLiveStatus('Đang lắng nghe...', 'bg-error animate-ping');
-        }
+        refreshLiveStatus();
       } else if (data.event === 'exam_completed') {
         const ind = document.getElementById('liveProcessingIndicator');
         if (ind) ind.style.display = 'none';
@@ -610,108 +572,51 @@ function connectDoctorLiveWebSocket() {
         }
       }
     } catch (e) {
-      console.warn('[DoctorLiveWS] Message parse error:', e);
+      console.warn('[DoctorLiveWS] Message handling error:', e);
     }
-  };
-
-  doctorLiveWs.onerror = (err) => {
-    console.error('[DoctorLiveWS] Error:', err);
-    setLiveStatus('Lỗi kết nối máy chủ', 'bg-error');
-  };
-
-  doctorLiveWs.onclose = () => {
-    console.log('[DoctorLiveWS] Closed');
-  };
 }
 
+/** Mở micro trước, có micro rồi mới kết nối máy chủ (tránh tạo ca khám rỗng). Ném lỗi kèm thông báo cho người dùng. */
 async function startLiveMicrophone() {
-  connectDoctorLiveWebSocket();
-
-  liveMicStream = await navigator.mediaDevices.getUserMedia({
-    audio: {
-      channelCount: 1,
-      sampleRate: 16000,
-      echoCancellation: true,
-      noiseSuppression: true
+  liveMicProblem = null;
+  doctorSegmenter = new LiveMic.SpeechSegmenter(
+    (samples) => doctorLiveSocket && doctorLiveSocket.sendAudio(LiveMic.encodeWav(samples)),
+    () => vadEnergyThreshold
+  );
+  const mic = new LiveMic.MicCapture({
+    onSamples: (samples, rms) => {
+      animateWaveformBarsLive(rms);
+      doctorSegmenter.push(samples);
+    },
+    onProblem: (message) => {
+      liveMicProblem = message;
+      showToast(`⚠️ ${message}`);
+      refreshLiveStatus();
+    },
+    onRecovered: () => {
+      liveMicProblem = null;
+      refreshLiveStatus();
     }
   });
-
-  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-  liveAudioCtx = new AudioContextClass({ sampleRate: 16000 });
-
-  const sourceNode = liveAudioCtx.createMediaStreamSource(liveMicStream);
-  liveProcessorNode = liveAudioCtx.createScriptProcessor(4096, 1, 1);
-
-  liveSpeechBuffer = [];
-  liveSilenceStart = null;
-  liveIsSpeaking = false;
-
-  liveProcessorNode.onaudioprocess = (e) => {
-    if (!isExamRecording) return;
-
-    const inputData = e.inputBuffer.getChannelData(0);
-
-    // Tính RMS năng lượng âm lượng
-    let sumSquares = 0;
-    for (let i = 0; i < inputData.length; i++) {
-      sumSquares += inputData[i] * inputData[i];
-    }
-    const rms = Math.sqrt(sumSquares / inputData.length);
-
-    animateWaveformBarsLive(rms);
-
-    if (rms >= vadEnergyThreshold) {
-      liveSilenceStart = null;
-      if (!liveIsSpeaking) {
-        liveIsSpeaking = true;
-      }
-      for (let i = 0; i < inputData.length; i++) {
-        liveSpeechBuffer.push(inputData[i]);
-      }
-      if (liveSpeechBuffer.length >= 16000 * VAD_MAX_TURN_SEC) {
-        finalizeCurrentSpeechTurn();
-      }
-    } else {
-      if (liveIsSpeaking) {
-        // Gom thêm đuôi âm thanh
-        for (let i = 0; i < inputData.length; i++) {
-          liveSpeechBuffer.push(inputData[i]);
-        }
-        if (!liveSilenceStart) {
-          liveSilenceStart = Date.now();
-        } else if (Date.now() - liveSilenceStart >= VAD_SILENCE_MS) {
-          finalizeCurrentSpeechTurn();
-        }
-      }
-    }
-  };
-
-  sourceNode.connect(liveProcessorNode);
-  liveProcessorNode.connect(liveAudioCtx.destination);
+  await mic.start();
+  doctorMic = mic;
+  connectDoctorLiveWebSocket();
 }
 
+/** Dừng micro và gửi nốt câu đang nói dở. */
 function stopLiveMicrophone() {
-  if (liveIsSpeaking && liveSpeechBuffer.length > 0) {
-    finalizeCurrentSpeechTurn();
+  if (doctorMic) {
+    doctorMic.stop();
+    doctorMic = null;
   }
+  if (doctorSegmenter) {
+    doctorSegmenter.flush();
+    doctorSegmenter = null;
+  }
+  liveMicProblem = null;
 
-  // Gửi thông báo kết thúc để chạy mẻ vét
-  if (doctorLiveWs && doctorLiveWs.readyState === WebSocket.OPEN) {
-    doctorLiveWs.send(JSON.stringify({ action: 'final_flush' }));
-  }
-
-  if (liveProcessorNode) {
-    try { liveProcessorNode.disconnect(); } catch (_) {}
-    liveProcessorNode = null;
-  }
-  if (liveMicStream) {
-    liveMicStream.getTracks().forEach(t => t.stop());
-    liveMicStream = null;
-  }
-  if (liveAudioCtx && liveAudioCtx.state !== 'closed') {
-    try { liveAudioCtx.close(); } catch (_) {}
-    liveAudioCtx = null;
-  }
+  // Gửi thông báo kết thúc để chạy mẻ vét (sau khi gửi hết âm thanh còn chờ)
+  if (doctorLiveSocket) doctorLiveSocket.finish();
 
   const bars = document.querySelectorAll('.waveform-bar');
   bars.forEach(b => {
@@ -725,7 +630,10 @@ async function toggleExamMic() {
   const btn = document.getElementById('btnToggleMic');
   const icon = document.getElementById('micIcon');
 
+  if (isMicStarting) return;
   if (!isExamRecording) {
+    isMicStarting = true;
+    setLiveStatus('Đang mở micro...', 'bg-primary animate-pulse');
     try {
       await startLiveMicrophone();
       isExamRecording = true;
@@ -735,11 +643,14 @@ async function toggleExamMic() {
         btn.classList.add('bg-error', 'text-on-error', 'animate-pulse');
       }
       if (icon) icon.textContent = 'stop';
-      setLiveStatus('Đang lắng nghe...', 'bg-error animate-ping');
+      refreshLiveStatus();
 
     } catch (err) {
       console.error('Microphone access error:', err);
       setLiveStatus('Không thể mở micro', 'bg-error');
+      showToast(`⚠️ ${err.message}`);
+    } finally {
+      isMicStarting = false;
     }
   } else {
     isExamRecording = false;
@@ -750,7 +661,8 @@ async function toggleExamMic() {
       btn.classList.add('bg-error-container', 'text-error');
     }
     if (icon) icon.textContent = 'mic';
-    setLiveStatus('Đã hoàn tất phiên khám', 'bg-primary');
+    if (isLiveReconnecting) setLiveStatus('Mất kết nối, đang thử lại...', 'bg-error');
+    else setLiveStatus('Đang xử lý nốt...', 'bg-primary animate-pulse');
 
     // Thông báo gợi ý các trường còn thiếu sau khi dừng ghi âm
     if (window.painRecordApp && typeof window.painRecordApp.getMissingCriticalFields === 'function') {
@@ -809,32 +721,19 @@ function cleanupAllAudioAndWs() {
   examMediaRecorder = null;
   examAudioChunks = [];
 
-  // 3. Đảm bảo toàn bộ microphone hardware track được giải phóng
-  if (liveMicStream) {
-    try {
-      liveMicStream.getTracks().forEach(t => t.stop());
-    } catch (_) {}
-    liveMicStream = null;
+  // 3. Đảm bảo micro được giải phóng
+  if (doctorMic) {
+    doctorMic.stop();
+    doctorMic = null;
   }
-  if (liveAudioCtx && liveAudioCtx.state !== 'closed') {
-    try { liveAudioCtx.close(); } catch (_) {}
-    liveAudioCtx = null;
-  }
-  liveProcessorNode = null;
-  liveSpeechBuffer = [];
-  liveSilenceStart = null;
-  liveIsSpeaking = false;
+  doctorSegmenter = null;
+  liveMicProblem = null;
+  isLiveReconnecting = false;
 
   // 4. Ngắt và hủy đối tượng WebSocket
-  if (doctorLiveWs) {
-    try {
-      doctorLiveWs.onopen = null;
-      doctorLiveWs.onmessage = null;
-      doctorLiveWs.onerror = null;
-      doctorLiveWs.onclose = null;
-      doctorLiveWs.close();
-    } catch (_) {}
-    doctorLiveWs = null;
+  if (doctorLiveSocket) {
+    doctorLiveSocket.close();
+    doctorLiveSocket = null;
   }
 
   isExamRecording = false;

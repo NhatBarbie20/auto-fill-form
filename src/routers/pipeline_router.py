@@ -657,7 +657,8 @@ async def meeting_live_ws(websocket: WebSocket):
     await websocket.accept()
     from src.services.diarization_service import StreamingSortformerSession
 
-    diar_session = StreamingSortformerSession()
+    # Nạp mô hình có thể mất hàng chục giây: chạy ở thread riêng để không treo các phiên khác
+    diar_session = await asyncio.to_thread(StreamingSortformerSession)
     session_turns: List[Dict[str, Any]] = []
     audio_offset = 0.0
 

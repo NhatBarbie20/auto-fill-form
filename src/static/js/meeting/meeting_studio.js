@@ -6,16 +6,9 @@ class MeetingStudioApp {
   constructor() {
     this.isRecording = false;
     this.ws = null;
-    this.audioCtx = null;
-    this.micStream = null;
-    this.processorNode = null;
-    this.speechBuffer = [];
-    this.silenceStart = null;
-    this.isSpeaking = false;
-
-    this.vadThreshold = 0.010;
-    this.vadSilenceMs = 650;
-    this.vadMaxTurnSec = 10;
+    this.mic = null;
+    this.segmenter = null;
+    this.isMicStarting = false;
 
     this.turns = [];
     this.currentSummary = null;
@@ -47,53 +40,8 @@ class MeetingStudioApp {
       .replace(/"/g, '&quot;');
   }
 
-  encodeWAV16kMono(samples, sampleRate = 16000) {
-    const buffer = new ArrayBuffer(44 + samples.length * 2);
-    const view = new DataView(buffer);
-
-    const writeStr = (offset, str) => {
-      for (let i = 0; i < str.length; i++) {
-        view.setUint8(offset + i, str.charCodeAt(i));
-      }
-    };
-
-    writeStr(0, 'RIFF');
-    view.setUint32(4, 36 + samples.length * 2, true);
-    writeStr(8, 'WAVE');
-    writeStr(12, 'fmt ');
-    view.setUint32(16, 16, true);
-    view.setUint16(20, 1, true);
-    view.setUint16(22, 1, true);
-    view.setUint32(24, sampleRate, true);
-    view.setUint32(28, sampleRate * 2, true);
-    view.setUint16(32, 2, true);
-    view.setUint16(34, 16, true);
-    writeStr(36, 'data');
-    view.setUint32(40, samples.length * 2, true);
-
-    let offset = 44;
-    for (let i = 0; i < samples.length; i++) {
-      const s = Math.max(-1, Math.min(1, samples[i]));
-      view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
-      offset += 2;
-    }
-
-    return new Blob([view], { type: 'audio/wav' });
-  }
-
-  flushSpeechBuffer() {
-    if (this.speechBuffer.length > 16000 * 0.25) {
-      const wavBlob = this.encodeWAV16kMono(new Float32Array(this.speechBuffer), 16000);
-      if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-        this.ws.send(wavBlob);
-      }
-    }
-    this.speechBuffer = [];
-    this.isSpeaking = false;
-    this.silenceStart = null;
-  }
-
   async toggleRecord() {
+    if (this.isMicStarting) return;
     if (!this.isRecording) {
       await this.startRecording();
     } else {
@@ -102,24 +50,39 @@ class MeetingStudioApp {
   }
 
   async startRecording() {
+    this.isMicStarting = true;
+    this.segmenter = new LiveMic.SpeechSegmenter((samples) => {
+      if (!this.ws) return;
+      const blob = LiveMic.encodeWav(samples);
+      if (this.ws.readyState === WebSocket.OPEN) this.ws.send(blob);
+      else if (this.ws.readyState === WebSocket.CONNECTING) this.waiting.push(blob);
+    });
+    const mic = new LiveMic.MicCapture({
+      onSamples: (samples) => this.segmenter.push(samples),
+      onProblem: (message) => this.toast(message)
+    });
     try {
-      this.micStream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          channelCount: 1,
-          sampleRate: 16000,
-          echoCancellation: true,
-          noiseSuppression: true
-        }
-      });
+      await mic.start();
     } catch (err) {
-      this.toast('Không thể truy cập Microphone');
+      this.toast(err.message);
       return;
+    } finally {
+      this.isMicStarting = false;
     }
+    this.mic = mic;
+    this.waiting = [];
 
     // Mở kết nối WebSocket chạy ASR + DIAR trực tiếp
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const wsUrl = `${protocol}//${window.location.host}/api/v1/pipeline/ws/meeting-live`;
     this.ws = new WebSocket(wsUrl);
+    this.ws.onopen = () => {
+      this.waiting.forEach((blob) => this.ws.send(blob));
+      this.waiting = [];
+    };
+    this.ws.onclose = () => {
+      if (this.isRecording) this.toast('Mất kết nối máy chủ. Hãy dừng và ghi âm lại.');
+    };
 
     this.ws.onmessage = (event) => {
       try {
@@ -143,49 +106,6 @@ class MeetingStudioApp {
       }
     };
 
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    this.audioCtx = new AudioContextClass({ sampleRate: 16000 });
-    const source = this.audioCtx.createMediaStreamSource(this.micStream);
-    this.processorNode = this.audioCtx.createScriptProcessor(4096, 1, 1);
-
-    this.speechBuffer = [];
-    this.silenceStart = null;
-    this.isSpeaking = false;
-
-    this.processorNode.onaudioprocess = (e) => {
-      if (!this.isRecording) return;
-      const input = e.inputBuffer.getChannelData(0);
-
-      let sum = 0;
-      for (let i = 0; i < input.length; i++) {
-        sum += input[i] * input[i];
-      }
-      const rms = Math.sqrt(sum / input.length);
-
-      if (rms >= this.vadThreshold) {
-        this.silenceStart = null;
-        this.isSpeaking = true;
-        for (let i = 0; i < input.length; i++) {
-          this.speechBuffer.push(input[i]);
-        }
-        if (this.speechBuffer.length >= 16000 * this.vadMaxTurnSec) {
-          this.flushSpeechBuffer();
-        }
-      } else if (this.isSpeaking) {
-        for (let i = 0; i < input.length; i++) {
-          this.speechBuffer.push(input[i]);
-        }
-        if (!this.silenceStart) {
-          this.silenceStart = Date.now();
-        } else if (Date.now() - this.silenceStart >= this.vadSilenceMs) {
-          this.flushSpeechBuffer();
-        }
-      }
-    };
-
-    source.connect(this.processorNode);
-    this.processorNode.connect(this.audioCtx.destination);
-
     this.isRecording = true;
     this.updateRecordButtonUI(true);
 
@@ -204,24 +124,12 @@ class MeetingStudioApp {
     clearInterval(this.recTimerInterval);
     this.updateRecordButtonUI(false);
 
-    // Gửi nốt đoạn thoại cuối cùng nếu đang nói dở
-    if (this.speechBuffer.length > 0) {
-      this.flushSpeechBuffer();
+    // Giải phóng micro rồi gửi nốt đoạn thoại cuối cùng nếu đang nói dở
+    if (this.mic) {
+      this.mic.stop();
+      this.mic = null;
     }
-
-    // Giải phóng tài nguyên phần cứng Mic
-    if (this.processorNode) {
-      try { this.processorNode.disconnect(); } catch (_) {}
-      this.processorNode = null;
-    }
-    if (this.micStream) {
-      try { this.micStream.getTracks().forEach(t => t.stop()); } catch (_) {}
-      this.micStream = null;
-    }
-    if (this.audioCtx && this.audioCtx.state !== 'closed') {
-      try { this.audioCtx.close(); } catch (_) {}
-      this.audioCtx = null;
-    }
+    if (this.segmenter) this.segmenter.flush();
 
     // Kích hoạt bước tóm tắt ngay khi ấn Stop
     this.setSummaryLoading('Đang tạo bản tóm tắt...');

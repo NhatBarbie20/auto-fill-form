@@ -539,10 +539,11 @@ class ASRService:
             return []
 
     @classmethod
-    def decode_waveform(cls, audio_samples: np.ndarray, sr: int = 16000, model_id: Optional[str] = None) -> str:
+    def decode_waveform(cls, audio_samples: np.ndarray, sr: int = 16000, model_id: Optional[str] = None, strict: bool = False) -> str:
         """
         Giải mã âm thanh sử dụng mô hình chỉ định hoặc mô hình đang kích hoạt.
         Thực hiện đồng bộ, an toàn khi chạy trong Worker Thread.
+        Khi không có mô hình nào dùng được: trả về "" hoặc ném RuntimeError nếu strict=True.
         """
         target_model = (model_id or cls._active_model).lower().strip()
 
@@ -560,7 +561,7 @@ class ASRService:
                 return to_lowercase_transcript(voice_api_client.transcribe(audio_samples, sr=sr))
             except voice_api_client.VoiceAPIError as exc:
                 logger.warning(f"[ASR Gipformer Server] {exc}. Chuyển sang mô hình local.")
-                return cls._decode_server_fallback(audio_samples, sr)
+                return cls._decode_server_fallback(audio_samples, sr, strict=strict)
 
         recognizer = cls._recognizers.get(target_model)
         if recognizer is None or isinstance(recognizer, str):
@@ -574,6 +575,8 @@ class ASRService:
             recognizer.decode_stream(stream)
             return to_lowercase_transcript(stream.result.text)
 
+        if strict:
+            raise RuntimeError(f"Không có mô hình nhận dạng nào dùng được (đang chọn: {target_model})")
         return ""
 
     def _resample_audio(self, audio: np.ndarray, orig_sr: int, target_sr: int = 16000) -> np.ndarray:
@@ -751,13 +754,15 @@ class ASRService:
         return texts
 
     @classmethod
-    def _decode_server_fallback(cls, audio_samples: np.ndarray, sr: int) -> str:
+    def _decode_server_fallback(cls, audio_samples: np.ndarray, sr: int, strict: bool = False) -> str:
         """Khi server lỗi: dùng Gipformer local, nếu chưa có trọng số thì dùng Zipformer (không gửi sang cloud khác)."""
         service = cls()
         for model_id in ("gipformer", "zipformer"):
             if cls._recognizers.get(model_id) or service._ensure_recognizer(model_id):
                 return cls.decode_waveform(audio_samples, sr=sr, model_id=model_id)
         logger.error("[ASR] Gipformer server lỗi và không có mô hình local nào để thay thế.")
+        if strict:
+            raise RuntimeError("Gipformer server lỗi và không có mô hình local để thay thế")
         return ""
 
     async def stream_transcribe_and_extract(

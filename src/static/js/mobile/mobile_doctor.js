@@ -1438,10 +1438,10 @@ class MobileDoctorApp {
   }
 
   closeStudio() {
-    clearTimeout(this.wsCloseTimeout);
-    if (this.liveWs) {
-      try { this.liveWs.close(); } catch (_) {}
-      this.liveWs = null;
+    if (this.isRecording) this.toggleRecord();
+    if (this.liveSocket) {
+      this.liveSocket.close();
+      this.liveSocket = null;
     }
     document.getElementById('viewStudio').classList.add('hidden');
     document.getElementById('viewQueue').classList.remove('hidden');
@@ -1844,40 +1844,6 @@ class MobileDoctorApp {
   }
 
   // ================= 6. REAL AUDIO RECORDING & ASR PIPELINE =================
-  encodeWAV16kMono(samples, sampleRate = 16000) {
-    const buffer = new ArrayBuffer(44 + samples.length * 2);
-    const view = new DataView(buffer);
-
-    function writeStr(offset, str) {
-      for (let i = 0; i < str.length; i++) {
-        view.setUint8(offset + i, str.charCodeAt(i));
-      }
-    }
-
-    writeStr(0, 'RIFF');
-    view.setUint32(4, 36 + samples.length * 2, true);
-    writeStr(8, 'WAVE');
-    writeStr(12, 'fmt ');
-    view.setUint32(16, 16, true);
-    view.setUint16(20, 1, true); // PCM
-    view.setUint16(22, 1, true); // Mono
-    view.setUint32(24, sampleRate, true);
-    view.setUint32(28, sampleRate * 2, true);
-    view.setUint16(32, 2, true);
-    view.setUint16(34, 16, true);
-    writeStr(36, 'data');
-    view.setUint32(40, samples.length * 2, true);
-
-    let offset = 44;
-    for (let i = 0; i < samples.length; i++) {
-      let s = Math.max(-1, Math.min(1, samples[i]));
-      view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
-      offset += 2;
-    }
-
-    return new Blob([view], { type: 'audio/wav' });
-  }
-
   showMedicalStatus(type, text) {
     const bar = document.getElementById('mMedicalStatusBar');
     const txt = document.getElementById('mMedicalStatusText');
@@ -1927,211 +1893,156 @@ class MobileDoctorApp {
     bars.forEach(bar => { bar.style.height = ''; });
   }
 
-  finalizeCurrentSpeechTurn() {
-    if (this.liveSpeechBuffer && this.liveSpeechBuffer.length > 16000 * 0.25) {
-      const wavBlob = this.encodeWAV16kMono(new Float32Array(this.liveSpeechBuffer), 16000);
-      if (this.liveWs && this.liveWs.readyState === WebSocket.OPEN) {
-        this.liveWs.send(wavBlob);
-      }
+  /** Hiển thị lỗi micro / kết nối trên thanh trạng thái cho tới khi hết lỗi. */
+  refreshLiveProblem() {
+    const problem = this.liveReconnecting ? 'Mất kết nối, đang thử lại...' : (this.isRecording && this.micProblem);
+    if (problem) {
+      this.showMedicalStatus('error', problem);
+    } else if (document.getElementById('mMedicalStatusBar')?.classList.contains('error')) {
+      this.hideMedicalStatus();
     }
-    this.liveSpeechBuffer = [];
-    this.liveIsSpeaking = false;
-    this.liveSilenceStart = null;
+  }
+
+  onLiveState(state) {
+    const wasReconnecting = this.liveReconnecting;
+    this.liveReconnecting = state === 'reconnecting';
+    if (state === 'reconnecting' && !wasReconnecting) {
+      this.toast('Mất kết nối. Âm thanh vẫn được giữ lại và sẽ gửi khi có mạng.');
+    } else if (state === 'connected' && wasReconnecting) {
+      this.toast('Đã kết nối lại máy chủ.');
+    } else if (state === 'failed') {
+      this.hideMedicalStatus();
+      this.toast('Không kết nối được máy chủ, phần âm thanh cuối chưa được nhận dạng.');
+    }
+    this.refreshLiveProblem();
+    if (state === 'connected' && wasReconnecting && !this.isRecording) {
+      this.showMedicalStatus('processing', 'Đang điền thông tin...');
+    }
+  }
+
+  handleLiveEvent(data) {
+    if (data.event === 'turn_finalized' && data.turn) {
+      this.sessionTranscript.push(data.turn);
+      this.addSpeakerTurn(data.turn);
+    } else if (data.event === 'asr_error') {
+      this.toast(data.message);
+    } else if (data.event === 'extraction_started') {
+      this.showMedicalStatus('processing', 'Đang điền thông tin...');
+    } else if (data.event === 'extraction_error') {
+      this.hideMedicalStatus();
+      this.toast('Không điền được thông tin từ hội thoại.');
+    } else if (data.event === 'form_extracted') {
+      const effectiveUpdates = (data.updates && data.updates.length > 0) ? data.updates : (data.all_updates || []);
+      if (effectiveUpdates.length > 0 && window.painRecordApp) {
+        window.painRecordApp.applyFormUpdates(effectiveUpdates);
+      }
+      const countText = (effectiveUpdates.length > 0)
+        ? `Đã điền xong ${effectiveUpdates.length} thông tin!`
+        : 'Đã đồng bộ thông tin!';
+      this.showMedicalStatus('success', countText);
+    } else if (data.event === 'exam_completed') {
+      if (data.audio_url) this.recordedAudioPath = data.audio_url;
+      if (data.audio_duration) this.recordedAudioDuration = data.audio_duration;
+      if (!data.total_turns) this.hideMedicalStatus();
+      this.liveSocket = null;
+    }
+  }
+
+  connectLiveSocket() {
+    const p = this.currentPatient;
+    const patCode = String((p && (p.patient_id || p.code || p.medical_record_code || p.id)) || 'BN-2026-0089');
+    const encId = this.currentEncounterId || `EMR-${String(patCode).replace(/[^0-9]/g, '') || '2026'}-${Date.now() % 100000}`;
+    this.currentEncounterId = encId;
+
+    const previous = this.liveSocket;
+    if (previous) previous.close();
+    this.liveReconnecting = false;
+    this.liveSocket = new LiveMic.LiveSocket({
+      encounterId: encId,
+      params: { patient_id: patCode },
+      unsent: previous && previous.encounterId === encId ? previous.pending : [],
+      onEvent: (data) => this.handleLiveEvent(data),
+      onState: (state) => this.onLiveState(state)
+    });
   }
 
   async toggleRecord() {
-    this.isRecording = !this.isRecording;
-    this.isSessionDirty = true;
-    const root = document.querySelector('.m-app');
-    const micBtn = document.getElementById('btnMicMain');
-    const floatMic = document.getElementById('btnFloatMic');
-    const timerEl = document.getElementById('recTimer');
-    const hintEl = document.getElementById('recHint');
+    if (this.isMicStarting) return;
+    if (this.isRecording) this.stopLiveRecord();
+    else await this.startLiveRecord();
+  }
 
-    if (this.isRecording) {
-      root.classList.add('m-recording');
-      if (micBtn) micBtn.textContent = 'Dừng';
-      if (floatMic) floatMic.textContent = 'Dừng';
-      if (hintEl) hintEl.textContent = 'Đang lắng nghe...';
-      this.toast('Bắt đầu ghi âm');
+  async startLiveRecord() {
+    this.isMicStarting = true;
+    this.micProblem = null;
+    this.segmenter = new LiveMic.SpeechSegmenter(
+      (samples) => this.liveSocket && this.liveSocket.sendAudio(LiveMic.encodeWav(samples))
+    );
+    const mic = new LiveMic.MicCapture({
+      onSamples: (samples, rms) => {
+        this.animateWaveformBars(rms);
+        this.segmenter.push(samples);
+      },
+      onProblem: (message) => { this.micProblem = message; this.toast(message); this.refreshLiveProblem(); },
+      onRecovered: () => { this.micProblem = null; this.refreshLiveProblem(); }
+    });
 
-      // Clear empty transcript hint
-      const emptyHint = document.getElementById('mEmptyTranscriptHint');
-      if (emptyHint) emptyHint.remove();
-
-      // Connect Live WebSocket /ws/doctor-live-exam (Engine thật từ backend)
-      try {
-        const patCode = String((this.currentPatient && (this.currentPatient.patient_id || this.currentPatient.code || this.currentPatient.medical_record_code || this.currentPatient.id)) || 'BN-2026-0089');
-        const encId = this.currentEncounterId || `EMR-${String(patCode).replace(/[^0-9]/g, '') || '2026'}-${Date.now() % 100000}`;
-        this.currentEncounterId = encId;
-        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const host = window.location.host || 'localhost:8005';
-        const wsUrl = `${protocol}//${host}/ws/doctor-live-exam?patient_id=${encodeURIComponent(patCode)}&encounter_id=${encodeURIComponent(encId)}`;
-
-        this.liveWs = new WebSocket(wsUrl);
-
-        this.liveWs.onopen = () => {
-          console.log('[Mobile Mic WS] Connected:', wsUrl);
-          if (hintEl) hintEl.textContent = 'Đang nhận diện giọng nói...';
-        };
-
-        this.liveWs.onmessage = (event) => {
-          try {
-            const data = JSON.parse(event.data);
-            if (data.event === 'turn_finalized' && data.turn) {
-              this.sessionTranscript.push(data.turn);
-              this.addSpeakerTurn(data.turn);
-            } else if (data.event === 'extraction_started') {
-              this.showMedicalStatus('processing', 'Đang điền thông tin...');
-            } else if (data.event === 'form_extracted') {
-              const effectiveUpdates = (data.updates && data.updates.length > 0) ? data.updates : (data.all_updates || []);
-              if (effectiveUpdates.length > 0 && window.painRecordApp) {
-                window.painRecordApp.applyFormUpdates(effectiveUpdates);
-              }
-              const countText = (effectiveUpdates.length > 0)
-                ? `Đã điền xong ${effectiveUpdates.length} thông tin!`
-                : 'Đã đồng bộ thông tin!';
-              this.showMedicalStatus('success', countText);
-            } else if (data.event === 'exam_completed') {
-              clearTimeout(this.wsCloseTimeout);
-              if (data.audio_url) {
-                this.recordedAudioPath = data.audio_url;
-              }
-              if (data.audio_duration) {
-                this.recordedAudioDuration = data.audio_duration;
-              }
-              if (this.liveWs) {
-                try { this.liveWs.close(); } catch (_) {}
-                this.liveWs = null;
-              }
-            }
-          } catch (err) {
-            console.warn('[Mobile Mic WS] Parse error:', err);
-          }
-        };
-
-        this.liveWs.onerror = (err) => {
-          console.warn('[Mobile Mic WS] WebSocket error / offline:', err);
-        };
-      } catch (wsErr) {
-        console.warn('[Mobile Mic WS] Cannot connect:', wsErr);
-      }
-
-      // Khởi tạo AudioContext + Client VAD 16kHz
-      try {
-        this.mediaStream = await navigator.mediaDevices.getUserMedia({
-          audio: { channelCount: 1, sampleRate: 16000, echoCancellation: true, noiseSuppression: true }
-        });
-
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        this.liveAudioCtx = new AudioContextClass({ sampleRate: 16000 });
-        const sourceNode = this.liveAudioCtx.createMediaStreamSource(this.mediaStream);
-        this.liveProcessorNode = this.liveAudioCtx.createScriptProcessor(4096, 1, 1);
-
-        this.liveSpeechBuffer = [];
-        this.liveSilenceStart = null;
-        this.liveIsSpeaking = false;
-        this.vadEnergyThreshold = 0.009;
-        this.vadSilenceMs = 650;
-        this.vadMaxTurnSec = 10; // Nói liên tục quá 10s thì cắt cưỡng bức, không đợi khoảng lặng
-
-        this.liveProcessorNode.onaudioprocess = (e) => {
-          if (!this.isRecording) return;
-          const inputData = e.inputBuffer.getChannelData(0);
-
-          let sumSquares = 0;
-          for (let i = 0; i < inputData.length; i++) {
-            sumSquares += inputData[i] * inputData[i];
-          }
-          const rms = Math.sqrt(sumSquares / inputData.length);
-          this.animateWaveformBars(rms);
-
-          if (rms >= this.vadEnergyThreshold) {
-            this.liveSilenceStart = null;
-            if (!this.liveIsSpeaking) {
-              this.liveIsSpeaking = true;
-            }
-            for (let i = 0; i < inputData.length; i++) {
-              this.liveSpeechBuffer.push(inputData[i]);
-            }
-            if (this.liveSpeechBuffer.length >= 16000 * this.vadMaxTurnSec) {
-              this.finalizeCurrentSpeechTurn();
-            }
-          } else {
-            if (this.liveIsSpeaking) {
-              for (let i = 0; i < inputData.length; i++) {
-                this.liveSpeechBuffer.push(inputData[i]);
-              }
-              if (!this.liveSilenceStart) {
-                this.liveSilenceStart = Date.now();
-              } else if (Date.now() - this.liveSilenceStart >= this.vadSilenceMs) {
-                this.finalizeCurrentSpeechTurn();
-              }
-            }
-          }
-        };
-
-        sourceNode.connect(this.liveProcessorNode);
-        this.liveProcessorNode.connect(this.liveAudioCtx.destination);
-      } catch (err) {
-        console.warn('[Mobile Mic] Micro error:', err);
-        this.toast('Trình duyệt chưa cấp quyền micro.');
-      }
-
-      // Timer
-      this.recSeconds = 0;
-      this.recInterval = setInterval(() => {
-        this.recSeconds++;
-        const m = String(Math.floor(this.recSeconds / 60)).padStart(2, '0');
-        const s = String(this.recSeconds % 60).padStart(2, '0');
-        if (timerEl) timerEl.textContent = `${m}:${s}`;
-      }, 1000);
-
-    } else {
-      root.classList.remove('m-recording');
-      if (micBtn) micBtn.textContent = 'Ghi';
-      if (floatMic) floatMic.textContent = 'Ghi';
-      if (hintEl) hintEl.textContent = 'Chạm để ghi âm cuộc khám';
-      clearInterval(this.recInterval);
-
-      // Gửi lượt thoại còn dở nếu có
-      if (this.liveIsSpeaking && this.liveSpeechBuffer.length > 0) {
-        this.finalizeCurrentSpeechTurn();
-      }
-
-      // Flush and Gracefully Close WebSocket
-      if (this.liveWs) {
-        try {
-          this.liveWs.send(JSON.stringify({ action: 'final_flush' }));
-          this.showMedicalStatus('processing', 'Đang điền thông tin...');
-          // Safety fallback timer: Chỉ tự đóng phòng ngừa nếu sau 25s backend không phản hồi
-          clearTimeout(this.wsCloseTimeout);
-          this.wsCloseTimeout = setTimeout(() => {
-            if (this.liveWs) {
-              try { this.liveWs.close(); } catch (_) {}
-              this.liveWs = null;
-            }
-          }, 25000);
-        } catch (_) { this.liveWs = null; }
-      }
-
-      // Clean up AudioContext & Processor
-      if (this.liveProcessorNode) {
-        try { this.liveProcessorNode.disconnect(); } catch (_) {}
-        this.liveProcessorNode = null;
-      }
-      if (this.mediaStream) {
-        this.mediaStream.getTracks().forEach(t => t.stop());
-        this.mediaStream = null;
-      }
-      if (this.liveAudioCtx && this.liveAudioCtx.state !== 'closed') {
-        try { this.liveAudioCtx.close(); } catch (_) {}
-        this.liveAudioCtx = null;
-      }
-
-      this.resetWaveformBars();
-      this.toast('Đã dừng ghi âm');
+    // Mở micro trước, có micro rồi mới kết nối máy chủ (tránh tạo ca khám rỗng)
+    try {
+      await mic.start();
+    } catch (err) {
+      this.toast(err.message);
+      return;
+    } finally {
+      this.isMicStarting = false;
     }
+
+    this.mic = mic;
+    this.isRecording = true;
+    this.isSessionDirty = true;
+    this.connectLiveSocket();
+
+    document.querySelector('.m-app').classList.add('m-recording');
+    ['btnMicMain', 'btnFloatMic'].forEach((id) => {
+      const btn = document.getElementById(id);
+      if (btn) btn.textContent = 'Dừng';
+    });
+    const emptyHint = document.getElementById('mEmptyTranscriptHint');
+    if (emptyHint) emptyHint.remove();
+    this.toast('Bắt đầu ghi âm');
+
+    const timerEl = document.getElementById('recTimer');
+    this.recSeconds = 0;
+    clearInterval(this.recInterval);
+    this.recInterval = setInterval(() => {
+      this.recSeconds++;
+      const m = String(Math.floor(this.recSeconds / 60)).padStart(2, '0');
+      const s = String(this.recSeconds % 60).padStart(2, '0');
+      if (timerEl) timerEl.textContent = `${m}:${s}`;
+    }, 1000);
+  }
+
+  stopLiveRecord() {
+    this.isRecording = false;
+    clearInterval(this.recInterval);
+    this.mic.stop();
+    this.mic = null;
+    this.micProblem = null;
+    this.segmenter.flush(); // gửi nốt câu đang nói dở
+
+    document.querySelector('.m-app').classList.remove('m-recording');
+    ['btnMicMain', 'btnFloatMic'].forEach((id) => {
+      const btn = document.getElementById(id);
+      if (btn) btn.textContent = 'Ghi';
+    });
+
+    if (this.liveSocket) {
+      if (this.liveReconnecting) this.refreshLiveProblem();
+      else this.showMedicalStatus('processing', 'Đang điền thông tin...');
+      this.liveSocket.finish();
+    }
+    this.resetWaveformBars();
+    this.toast('Đã dừng ghi âm');
   }
 
   // Real Audio Upload: Pipeline ASR -> Role Assign -> Extract Form (KHÔNG MOCK DATA)
