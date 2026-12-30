@@ -547,10 +547,10 @@ function handleDoctorLiveEvent(data) {
             switchExamRightPaneMode('form');
           }
           if (window.FieldEvidence) FieldEvidence.scope(effectiveUpdates, 'live');
-          appInstance.applyFormUpdates(effectiveUpdates);
+          const applied = appInstance.applyFormUpdates(effectiveUpdates);
           
           // Nhận diện nếu có tên bệnh nhân được trích xuất
-          const nameUp = effectiveUpdates.find(u => {
+          const nameUp = applied.find(u => {
             const clean = (u.field_id || '').replace(/^(inp_|chk_)/, '');
             return clean === 'patient_name' || clean === 'hanhChinh.hoVaTen';
           });
@@ -558,8 +558,8 @@ function handleDoctorLiveEvent(data) {
             onPatientNameChanged(nameUp.value);
           }
           
-          hideFloatingFillingStatus(`Đã điền xong ${effectiveUpdates.length} thông tin!`);
-          showToast(`✨ AI đã tự động điền ${effectiveUpdates.length} trường vào biểu mẫu.`);
+          hideFloatingFillingStatus(applied.length ? `Đã điền xong ${applied.length} thông tin!` : 'Đã đồng bộ thông tin');
+          if (applied.length) showToast(`✨ AI đã tự động điền ${applied.length} trường vào biểu mẫu.`);
         } else {
           hideFloatingFillingStatus('Đã đồng bộ thông tin');
         }
@@ -924,10 +924,10 @@ async function processStandardPipeline(file) {
           switchExamRightPaneMode('form');
         }
         if (window.FieldEvidence) FieldEvidence.scope(updates, evidenceScope);
-        appInstance.applyFormUpdates(updates);
+        const applied = appInstance.applyFormUpdates(updates);
 
         // Nhận diện nếu có tên bệnh nhân được trích xuất
-        const nameUp = updates.find(u => {
+        const nameUp = applied.find(u => {
           const clean = (u.field_id || '').replace(/^(inp_|chk_)/, '');
           return clean === 'patient_name' || clean === 'hanhChinh.hoVaTen';
         });
@@ -935,8 +935,8 @@ async function processStandardPipeline(file) {
           onPatientNameChanged(nameUp.value);
         }
 
-        hideFloatingFillingStatus(`Đã điền xong ${updates.length} thông tin!`);
-        showToast(`✨ Đã tự động điền ${updates.length} trường vào biểu mẫu.`);
+        hideFloatingFillingStatus(`Đã điền xong ${applied.length} thông tin!`);
+        showToast(`✨ Đã tự động điền ${applied.length} trường vào biểu mẫu.`);
       } else {
         hideFloatingFillingStatus('Đã phân tích xong cuộc trò chuyện!');
         showToast('Đã phân tích xong cuộc trò chuyện.');

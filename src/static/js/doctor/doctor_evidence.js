@@ -3,6 +3,7 @@
  * Hai bộ render biểu mẫu gọi `register()` sau khi điền; việc bấm chuột xử lý tập trung tại đây.
  */
 (function () {
+  const { normalize, controlOf, valueOf } = window.FieldLock;
   const HOLD_MS = 10000; // Đang xem bằng chứng thì tạm không tự cuộn xuống câu mới nhất
 
   const sources = new Map(); // khóa ô -> { ids: [mã câu], value: giá trị AI đã điền }
@@ -10,35 +11,14 @@
   let holdUntil = 0;
   let chatSeq = 0;
 
-  const form = () => document.getElementById('formContentArea');
-  const byId = (id) => form()?.querySelector(`#${CSS.escape(id)}`) || null;
   const toast = (msg) => { if (typeof showToast === 'function') showToast(msg); };
-
-  /** Đưa các tên gọi khác nhau của cùng một ô về một khóa. */
-  function normalize(id) {
-    const beck = id.match(/^beck_(?:group_)?([a-z])$/i);
-    if (beck) return `beck_group_${beck[1].toLowerCase()}`;
-    if (/^course_\d$/.test(id)) return 'pain_course_option';
-    if (id === 'vas_now' || id === 'vas_score') return 'vas_current';
-    if (id === 'pain_scale') return 'pain_scale_score';
-    return id;
-  }
-
-  function controlOf(key) {
-    return form()?.querySelector(`[data-field-id="${CSS.escape(key)}"]`) || byId(`inp_${key}`) || byId(`chk_${key}`) || byId(key);
-  }
-
-  function valueOf(el) {
-    if (!el) return '';
-    return el.type === 'checkbox' ? (el.checked ? '1' : '') : String(el.value ?? '').trim();
-  }
 
   /** Ghi nhớ câu nguồn. `keyOf` đổi field_id thành tên ô thật trên giao diện. */
   function register(updates, keyOf = (id) => id) {
     updates.forEach((up) => {
-      if (!up.field_id) return;
+      if (!up.field_id || !up.source_turn_ids) return; // Dữ liệu tiếp đón không có câu thoại nguồn
       const key = normalize(keyOf(up.field_id));
-      sources.set(key, { ids: up.source_turn_ids || [], value: valueOf(controlOf(key)) });
+      sources.set(key, { ids: up.source_turn_ids, value: valueOf(controlOf(key)) });
     });
   }
 
@@ -57,19 +37,12 @@
 
   /** Ô nào vừa được bấm, và trước khi bấm ô đó đã có dữ liệu chưa. */
   function fieldFrom(target) {
-    const option = target.closest('.vas-num-btn, .p6-option-btn, .p7-course-card, .beck-option-item');
-    if (option) {
-      let key = 'pain_course_option';
-      if (option.dataset.group) key = `beck_group_${option.dataset.group}`;
-      else if (!option.matches('.p7-course-card')) key = option.closest('[id^="grid_"]')?.id.slice(5) || '';
-      return { key: normalize(key), filled: option.classList.contains('active') };
-    }
-    const el = target.closest('input, textarea, select');
-    if (!el) return null;
-    const key = el.id === 'p7_range_slider' ? 'pain_scale_score' : el.dataset.fieldId || el.id.replace(/^(inp_|chk_)/, '');
-    const checkbox = el.type === 'checkbox';
+    const field = FieldLock.fieldOf(target);
+    if (!field) return null;
+    if (field.option) return { key: field.key, filled: field.option.classList.contains('active') };
+    const checkbox = field.el.type === 'checkbox';
     // Khi sự kiện click tới đây, trình duyệt đã đảo trạng thái ô tích
-    return { key: normalize(key), checkbox, filled: checkbox ? !el.checked : valueOf(el) !== '' };
+    return { key: field.key, checkbox, filled: checkbox ? !field.el.checked : valueOf(field.el) !== '' };
   }
 
   function clearHighlight() {
@@ -93,7 +66,6 @@
   }
 
   document.addEventListener('click', (e) => {
-    if (!(e.target instanceof Element) || !form()?.contains(e.target)) return;
     const field = fieldFrom(e.target);
     if (!field) return;
     const source = field.filled ? sources.get(field.key) : null;

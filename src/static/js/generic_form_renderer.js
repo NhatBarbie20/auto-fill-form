@@ -85,6 +85,7 @@ class GenericFormRenderer {
     });
 
     if (this.instanceName === 'genericFormApp' && window.FieldEvidence) window.FieldEvidence.clear();
+    if (this.instanceName === 'genericFormApp' && window.FieldLock) window.FieldLock.clear();
     this.renderTOC();
     this.renderSections();
     this._setupScrollSpy();
@@ -343,6 +344,7 @@ class GenericFormRenderer {
     const container = document.getElementById(this.containerId);
     if (!container) return;
     if (this.instanceName === 'genericFormApp' && window.FieldEvidence) window.FieldEvidence.clear();
+    if (this.instanceName === 'genericFormApp' && window.FieldLock) window.FieldLock.clear();
     container.querySelectorAll('[data-field-id]').forEach(el => {
       if (el.type === 'checkbox') {
         el.checked = false;
@@ -362,8 +364,11 @@ class GenericFormRenderer {
     }
   }
 
-  applyFormUpdates(updates) {
-    if (!Array.isArray(updates) || !updates.length) return;
+  /** Ghi các cập nhật lên biểu mẫu, trừ ô bác sĩ đã sửa tay (`force`: ghi cả lên ô đó). Trả về những cập nhật đã ghi. */
+  applyFormUpdates(updates, { force = false } = {}) {
+    if (!Array.isArray(updates)) return [];
+    if (!force && this.instanceName === 'genericFormApp' && window.FieldLock) updates = window.FieldLock.filter(updates);
+    if (!updates.length) return updates;
     let firstUpdatedEl = null;
 
     updates.forEach(u => {
@@ -390,6 +395,7 @@ class GenericFormRenderer {
     }
     if (this.instanceName === 'genericFormApp' && window.FieldEvidence) window.FieldEvidence.register(updates);
     this._notifyDirty();
+    return updates;
   }
 
   async sendClinicalChat() {
@@ -457,7 +463,7 @@ class GenericFormRenderer {
         }
         if (Array.isArray(result.updates)) {
           if (chatTurnId) result.updates.forEach(u => { u.source_turn_ids = [chatTurnId]; });
-          this.applyFormUpdates(result.updates);
+          this.applyFormUpdates(result.updates, { force: true });
           const nameUp = result.updates.find(u => u.field_id === 'hanhChinh.hoVaTen');
           if (nameUp && nameUp.value && typeof window.onPatientNameChanged === 'function') {
             window.onPatientNameChanged(nameUp.value);
@@ -483,6 +489,7 @@ class GenericFormRenderer {
       return;
     }
     if (window.FieldEvidence) window.FieldEvidence.clear();
+    if (window.FieldLock) window.FieldLock.clear();
     this.populateFormData(this.sample, false);
     if (this.sample.ksoap_summary && window.KsoapPanel && typeof window.KsoapPanel.set === 'function') {
       window.KsoapPanel.set(this.sample.ksoap_summary);

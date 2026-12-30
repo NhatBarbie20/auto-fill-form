@@ -1933,11 +1933,9 @@ class MobileDoctorApp {
       this.toast('Không điền được thông tin từ hội thoại.');
     } else if (data.event === 'form_extracted') {
       const effectiveUpdates = (data.updates && data.updates.length > 0) ? data.updates : (data.all_updates || []);
-      if (effectiveUpdates.length > 0 && window.painRecordApp) {
-        window.painRecordApp.applyFormUpdates(effectiveUpdates);
-      }
-      const countText = (effectiveUpdates.length > 0)
-        ? `Đã điền xong ${effectiveUpdates.length} thông tin!`
+      const applied = window.painRecordApp ? window.painRecordApp.applyFormUpdates(effectiveUpdates) : [];
+      const countText = (applied.length > 0)
+        ? `Đã điền xong ${applied.length} thông tin!`
         : 'Đã đồng bộ thông tin!';
       this.showMedicalStatus('success', countText);
     } else if (data.event === 'exam_completed') {
@@ -2139,10 +2137,8 @@ class MobileDoctorApp {
       if (extractRes.ok) {
         const extData = await extractRes.json();
         const updates = extData.updates || [];
-        if (updates.length > 0 && window.painRecordApp) {
-          window.painRecordApp.applyFormUpdates(updates);
-        }
-        const countText = (updates.length > 0) ? `Đã điền xong ${updates.length} thông tin!` : 'Đã điền xong thông tin!';
+        const applied = window.painRecordApp ? window.painRecordApp.applyFormUpdates(updates) : [];
+        const countText = (applied.length > 0) ? `Đã điền xong ${applied.length} thông tin!` : 'Đã điền xong thông tin!';
         this.showMedicalStatus('success', countText);
       } else {
         this.hideMedicalStatus();
@@ -2320,7 +2316,7 @@ class MobileDoctorApp {
       .then(r => r.json())
       .then(data => {
         if (data && data.updates && data.updates.length > 0) {
-          window.painRecordApp.applyFormUpdates(data.updates);
+          window.painRecordApp.applyFormUpdates(data.updates, { force: true });
           this.showMedicalStatus('success', `Đã điền xong ${data.updates.length} thông tin!`);
         } else {
           this.showMedicalStatus('success', 'Đã điền xong thông tin!');

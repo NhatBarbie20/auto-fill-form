@@ -322,6 +322,7 @@ function applySmartMatch() {
   if (nameInp) nameInp.value = pat.name;
   const pidInp = document.getElementById('inp_pid') || document.querySelector('[name="inp_pid"]');
   if (pidInp) pidInp.value = pat.id;
+  if (window.FieldLock) FieldLock.lock('patient_name', 'pid'); // Bác sĩ đã xác nhận người bệnh
   
   const patLabel = document.getElementById('activePatInfoLabel');
   if (patLabel) patLabel.textContent = `${pat.name} • ${pat.gender || ''} ${pat.age ? pat.age + ' tuổi' : ''}`;

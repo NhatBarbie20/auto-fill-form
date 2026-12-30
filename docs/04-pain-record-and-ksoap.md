@@ -47,6 +47,7 @@ Class `PainRecordRenderer` nạp `/api/pain-record/schema` (có sẵn template f
 - **Hiệu ứng AI & Grounding**:
   - `applyFormUpdates()` gán hiệu ứng phát sáng xanh `ai-glow-active` cho các ô vừa được AI điền và tự cuộn tới trang tương ứng.
   - Bấm vào ô AI đã điền thì khung hội thoại cuộn tới và tô sáng câu bằng chứng ([doctor_evidence.js](../src/static/js/doctor/doctor_evidence.js)). LLM trả mã câu trong `source_turns`; [evidence_service.py](../src/services/evidence_service.py) chỉ nhận mã có thật, không xác định được thì để trống. Với ô tích, lần bấm đầu chỉ xem bằng chứng, lần thứ hai mới đổi. Chưa có trên bản mobile và lịch sử ca khám.
+  - Ô bác sĩ đã sửa tay (kể cả xóa trống) bị khóa, AI không ghi đè mà chỉ báo giá trị đề xuất ([field_lock.js](../src/static/js/common/field_lock.js), dùng cho cả desktop và mobile). Yêu cầu gõ trong khung chat vẫn được ghi. Ca đã ký số chỉ nhận thêm lời thoại và ghi âm đến muộn, nội dung đã ký giữ nguyên.
 
 ---
 

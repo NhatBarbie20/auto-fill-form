@@ -778,7 +778,23 @@ def save_or_update_draft_encounter(
 ) -> Dict[str, Any]:
     with get_db_connection() as conn:
         now_iso = datetime.now().isoformat()
-        
+
+        # Ca đã ký số: chỉ nhận thêm lời thoại và ghi âm đến muộn, không đụng tới nội dung bác sĩ đã ký
+        signed = conn.execute("SELECT 1 FROM encounters WHERE id = ? AND status = 'signed';", (encounter_id,)).fetchone()
+        if signed:
+            conn.execute("""
+                UPDATE encounters SET
+                    transcript_turns = COALESCE(?, transcript_turns),
+                    audio_path = COALESCE(?, audio_path),
+                    audio_duration = COALESCE(?, audio_duration)
+                WHERE id = ?;
+            """, (
+                json.dumps(transcript_turns, ensure_ascii=False) if transcript_turns else None,
+                audio_path, audio_duration, encounter_id
+            ))
+            conn.commit()
+            return get_encounter_by_id(encounter_id)
+
         # Trích xuất tên bệnh nhân thực tế (hỗ trợ cả form 19 trang lẫn form TT32)
         p_name = patient_name or _extract_patient_name_from_form(form_data)
 

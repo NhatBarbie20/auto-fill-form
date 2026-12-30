@@ -2352,8 +2352,12 @@ class PainRecordRenderer {
     this.calculateBeckScore();
   }
 
-  applyFormUpdates(updates) {
-    if (!updates || !Array.isArray(updates)) return;
+  /**
+   * Ghi các cập nhật lên biểu mẫu, trừ ô bác sĩ đã sửa tay. Trả về những cập nhật đã ghi.
+   * `force`: bác sĩ chủ động yêu cầu qua khung chat nên được ghi cả lên ô đã sửa.
+   */
+  applyFormUpdates(updates, { force = false } = {}) {
+    if (!updates || !Array.isArray(updates)) return [];
 
     const ALIAS_MAP = {
       // Trang 6 aliases
@@ -2394,6 +2398,15 @@ class PainRecordRenderer {
       'etiological_factors': 'etio_other',
       'etiology_factors': 'etio_other'
     };
+
+    const domKey = (fieldId) => {
+      const id = fieldId.replace(/^(inp_|chk_)/, '');
+      return ALIAS_MAP[id] || id;
+    };
+    if (!force && this === window.painRecordApp && window.FieldLock) {
+      updates = window.FieldLock.filter(updates, domKey);
+      if (!updates.length) return updates;
+    }
 
     const updatedPages = new Set();
 
@@ -2504,10 +2517,7 @@ class PainRecordRenderer {
     this.calculateBeckScore();
 
     if (this === window.painRecordApp && window.FieldEvidence) {
-      window.FieldEvidence.register(updates, (fieldId) => {
-        const id = fieldId.replace(/^(inp_|chk_)/, '');
-        return ALIAS_MAP[id] || id;
-      });
+      window.FieldEvidence.register(updates, domKey);
     }
 
     // Auto-scroll to the first page with updates (trừ khi bác sĩ đang xem bằng chứng của một ô)
@@ -2530,6 +2540,7 @@ class PainRecordRenderer {
       window.onFormChange();
     }
     this.renderCriticalFieldsSuggestions();
+    return updates;
   }
 
   triggerGlow(element) {
@@ -2594,6 +2605,7 @@ class PainRecordRenderer {
     // Xóa trắng biểu mẫu của ca đang khám → bỏ luôn trang tổng hợp K-SOAP cũ
     if (this === window.painRecordApp && window.KsoapPanel) window.KsoapPanel.clear();
     if (this === window.painRecordApp && window.FieldEvidence) window.FieldEvidence.clear();
+    if (this === window.painRecordApp && window.FieldLock) window.FieldLock.clear();
     document.querySelectorAll('#formContentArea input[type="text"], #formContentArea input[type="number"], #formContentArea input[type="date"], #formContentArea input[type="time"], #formContentArea input[type="email"], #formContentArea textarea').forEach(el => {
       el.value = '';
     });
@@ -2805,7 +2817,7 @@ class PainRecordRenderer {
 
         if (result.updates && Array.isArray(result.updates)) {
           if (chatTurnId) result.updates.forEach(u => { u.source_turn_ids = [chatTurnId]; });
-          this.applyFormUpdates(result.updates);
+          this.applyFormUpdates(result.updates, { force: true });
           if (typeof showToast === 'function') {
             showToast(`✨ AI đã tự động điền ${result.updates.length} trường thông tin lâm sàng!`);
           }
