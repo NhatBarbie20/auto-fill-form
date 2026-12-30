@@ -27,9 +27,9 @@ let currentAsrModel = 'elevenlabs';
 
 function getAsrShortLabel(modelId) {
   if (modelId === 'elevenlabs') return 'ElevenLabs Scribe';
-  if (modelId === 'gipformer') return 'Gipformer-65M';
-  if (modelId === 'gipformer_server') return 'Gipformer Server';
-  return 'Zipformer-30M';
+  if (modelId === 'gipformer') return 'Thinklabs v2';
+  if (modelId === 'gipformer_server') return 'Thinklabs v3';
+  return 'Thinklabs v1';
 }
 
 async function fetchASRSettings() {

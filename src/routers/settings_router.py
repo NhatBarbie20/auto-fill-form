@@ -53,9 +53,9 @@ async def update_asr_model(req: ASRModelChangeRequest):
         err_msg = (
             "Không thể khởi tạo ElevenLabs STT. Vui lòng kiểm tra ELEVENLABS_STT_KEY trong .env."
             if target_id == "elevenlabs"
-            else "Không thể dùng Gipformer trên server. Vui lòng kiểm tra VOICE_API_KEY trong .env."
+            else "Không thể dùng Thinklabs v3 trên server. Vui lòng kiểm tra VOICE_API_KEY trong .env."
             if target_id == "gipformer_server"
-            else f"Không thể khởi tạo mô hình '{target_id}'. Vui lòng kiểm tra lại file trọng số trong thư mục models/{target_id}."
+            else f"Không thể khởi tạo mô hình {SUPPORTED_MODELS[target_id]['name']}. Vui lòng kiểm tra lại file trọng số trên máy chủ."
         )
         raise HTTPException(
             status_code=500,

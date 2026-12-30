@@ -57,6 +57,7 @@ def _resolve_default_asr_model() -> str:
     return os.getenv("ASR_DEFAULT_MODEL", "zipformer").lower().strip()
 
 
+# Tên hiển thị cho người dùng: Thinklabs v1 = Zipformer-30M, v2 = Gipformer-65M local, v3 = Gipformer-65M trên server
 SUPPORTED_MODELS: Dict[str, Dict[str, Any]] = {
     "elevenlabs": {
         "id": "elevenlabs",
@@ -70,9 +71,9 @@ SUPPORTED_MODELS: Dict[str, Dict[str, Any]] = {
     },
     "zipformer": {
         "id": "zipformer",
-        "name": "Zipformer-30M (RNNT)",
+        "name": "Thinklabs v1",
         "badge": "Khuyến nghị Offline",
-        "tag_info": "Siêu nhẹ 28MB, Nhanh >46x realtime",
+        "tag_info": "Siêu nhẹ, Nhanh >46x realtime",
         "description": "Mô hình nhận diện siêu nhẹ và nhanh nhất, phản hồi tức thì cho Bàn khám.",
         "size_mb": 28.7,
         "dir": "zipformer",
@@ -80,20 +81,20 @@ SUPPORTED_MODELS: Dict[str, Dict[str, Any]] = {
     },
     "gipformer": {
         "id": "gipformer",
-        "name": "Gipformer-65M (RNNT)",
-        "badge": "Chuẩn 65M",
-        "tag_info": "G-Group AI Lab 70MB, 65M tham số",
-        "description": "Mô hình chuẩn 65M tham số từ G-Group AI Lab, nhận diện tiếng Việt chi tiết.",
+        "name": "Thinklabs v2",
+        "badge": "Offline Chuẩn",
+        "tag_info": "Chạy tại máy, độ chi tiết cao",
+        "description": "Mô hình chuẩn chạy tại máy, nhận diện tiếng Việt chi tiết.",
         "size_mb": 69.8,
         "dir": "gipformer",
         "is_default": False,
     },
     "gipformer_server": {
         "id": "gipformer_server",
-        "name": "Gipformer-65M (Server Thinklabs)",
+        "name": "Thinklabs v3",
         "badge": "Server nội bộ",
-        "tag_info": "Gipformer-65M fp32 chạy trên server Thinklabs",
-        "description": "Gipformer-65M qua Thinklabs Voice API, không tốn tài nguyên máy trạm. Tự chuyển sang mô hình local khi server lỗi.",
+        "tag_info": "Chạy trên server Thinklabs",
+        "description": "Mô hình Thinklabs v2 chạy trên server, không tốn tài nguyên máy trạm. Tự chuyển sang mô hình local khi server lỗi.",
         "size_mb": 0.0,
         "dir": None,
         "is_default": False,

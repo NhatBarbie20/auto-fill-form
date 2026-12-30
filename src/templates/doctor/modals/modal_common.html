@@ -37,27 +37,27 @@
               </div>
             </label>
 
-            <!-- Option 1: Zipformer-30M -->
+            <!-- Option 1: Thinklabs v1 (id: zipformer) -->
             <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:border-primary/50 cursor-pointer transition-all has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:checked]:shadow-xs">
               <input type="radio" id="radioAsrZipformer" name="setting_asr_engine" value="zipformer" class="mt-0.5 accent-primary" onchange="onAsrModelRadioChange('zipformer')">
               <div class="flex-1">
                 <div class="flex items-center justify-between">
-                  <span class="font-bold text-on-surface text-xs">Zipformer-30M</span>
+                  <span class="font-bold text-on-surface text-xs">Thinklabs v1</span>
                   <span class="text-[9px] px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 font-bold border border-emerald-200">Offline Nhanh</span>
                 </div>
                 <div class="text-[10px] text-on-surface-variant mt-0.5">
-                  Nhẹ 28MB, tốc độ nhanh, phản hồi tức thì
+                  Nhẹ, tốc độ nhanh, phản hồi tức thì
                 </div>
               </div>
             </label>
 
-            <!-- Option 2: Gipformer-65M -->
+            <!-- Option 2: Thinklabs v2 (id: gipformer) -->
             <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:border-primary/50 cursor-pointer transition-all has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:checked]:shadow-xs">
               <input type="radio" id="radioAsrGipformer" name="setting_asr_engine" value="gipformer" class="mt-0.5 accent-primary" onchange="onAsrModelRadioChange('gipformer')">
               <div class="flex-1">
                 <div class="flex items-center justify-between">
-                  <span class="font-bold text-on-surface text-xs">Gipformer-65M</span>
-                  <span class="text-[9px] px-1.5 py-0.2 rounded bg-blue-100 text-blue-800 font-bold border border-blue-200">Chuẩn 65M</span>
+                  <span class="font-bold text-on-surface text-xs">Thinklabs v2</span>
+                  <span class="text-[9px] px-1.5 py-0.2 rounded bg-blue-100 text-blue-800 font-bold border border-blue-200">Offline Chuẩn</span>
                 </div>
                 <div class="text-[10px] text-on-surface-variant mt-0.5">
                   Nhận diện sâu đàm thoại lâm sàng
@@ -65,16 +65,16 @@
               </div>
             </label>
 
-            <!-- Option 3: Gipformer-65M trên server Thinklabs -->
+            <!-- Option 3: Thinklabs v3 (id: gipformer_server) -->
             <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:border-primary/50 cursor-pointer transition-all has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:checked]:shadow-xs">
               <input type="radio" id="radioAsrGipformerServer" name="setting_asr_engine" value="gipformer_server" class="mt-0.5 accent-primary" onchange="onAsrModelRadioChange('gipformer_server')">
               <div class="flex-1">
                 <div class="flex items-center justify-between">
-                  <span class="font-bold text-on-surface text-xs">Gipformer-65M (Server Thinklabs)</span>
+                  <span class="font-bold text-on-surface text-xs">Thinklabs v3</span>
                   <span class="text-[9px] px-1.5 py-0.2 rounded bg-blue-100 text-blue-800 font-bold border border-blue-200">Server nội bộ</span>
                 </div>
                 <div class="text-[10px] text-on-surface-variant mt-0.5">
-                  Cùng mô hình Gipformer, chạy trên server; cần kết nối mạng
+                  Cùng mô hình với Thinklabs v2, chạy trên server; cần kết nối mạng
                 </div>
               </div>
             </label>
