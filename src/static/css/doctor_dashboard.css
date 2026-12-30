@@ -1779,3 +1779,12 @@
   z-index: 10000 !important;
 }
 
+/* Câu thoại làm bằng chứng cho ô đang chọn */
+.evidence-turn {
+  background: #fde68a;
+  color: #1f2937;
+  border-radius: 4px;
+  box-shadow: 0 0 0 3px #fde68a, 0 0 0 4px #d97706;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}

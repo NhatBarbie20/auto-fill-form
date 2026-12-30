@@ -2503,8 +2503,16 @@ class PainRecordRenderer {
     this.calculateDN4Score();
     this.calculateBeckScore();
 
-    // Auto-scroll to the first page with updates
-    if (updatedPages.size > 0) {
+    if (this === window.painRecordApp && window.FieldEvidence) {
+      window.FieldEvidence.register(updates, (fieldId) => {
+        const id = fieldId.replace(/^(inp_|chk_)/, '');
+        return ALIAS_MAP[id] || id;
+      });
+    }
+
+    // Auto-scroll to the first page with updates (trừ khi bác sĩ đang xem bằng chứng của một ô)
+    const isReviewing = Boolean(window.FieldEvidence && window.FieldEvidence.isHolding());
+    if (updatedPages.size > 0 && !isReviewing) {
       const sortedPages = Array.from(updatedPages).filter(p => !isNaN(p) && p >= 1 && p <= 19).sort((a, b) => a - b);
       if (sortedPages.length > 0) {
         const firstPage = sortedPages[0];
@@ -2585,6 +2593,7 @@ class PainRecordRenderer {
   clearAllFormData(skipToast = false) {
     // Xóa trắng biểu mẫu của ca đang khám → bỏ luôn trang tổng hợp K-SOAP cũ
     if (this === window.painRecordApp && window.KsoapPanel) window.KsoapPanel.clear();
+    if (this === window.painRecordApp && window.FieldEvidence) window.FieldEvidence.clear();
     document.querySelectorAll('#formContentArea input[type="text"], #formContentArea input[type="number"], #formContentArea input[type="date"], #formContentArea input[type="time"], #formContentArea input[type="email"], #formContentArea textarea').forEach(el => {
       el.value = '';
     });
@@ -2744,6 +2753,7 @@ class PainRecordRenderer {
     if (hint) hint.style.display = 'none';
 
     // Append user message
+    let chatTurnId = null;
     if (transcriptEl) {
       const bubble = document.createElement('div');
       bubble.className = 'flex justify-end';
@@ -2755,6 +2765,7 @@ class PainRecordRenderer {
       `;
       transcriptEl.appendChild(bubble);
       transcriptEl.scrollTop = transcriptEl.scrollHeight;
+      if (window.FieldEvidence) chatTurnId = window.FieldEvidence.tagChat(bubble);
     }
     inputEl.value = '';
 
@@ -2793,6 +2804,7 @@ class PainRecordRenderer {
         }
 
         if (result.updates && Array.isArray(result.updates)) {
+          if (chatTurnId) result.updates.forEach(u => { u.source_turn_ids = [chatTurnId]; });
           this.applyFormUpdates(result.updates);
           if (typeof showToast === 'function') {
             showToast(`✨ AI đã tự động điền ${result.updates.length} trường thông tin lâm sàng!`);

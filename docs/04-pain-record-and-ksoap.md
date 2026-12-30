@@ -46,7 +46,7 @@ Class `PainRecordRenderer` nạp `/api/pain-record/schema` (có sẵn template f
   - Khóa chọn chéo (mutual exclusion) cho các cặp checkbox đối lập ở tiêu chuẩn Budapest CRPS và mục chấp thuận thủ thuật Trang 18.
 - **Hiệu ứng AI & Grounding**:
   - `applyFormUpdates()` gán hiệu ứng phát sáng xanh `ai-glow-active` cho các ô vừa được AI điền và tự cuộn tới trang tương ứng.
-  - Lưu `source_turn_id` cho phép bác sĩ bấm vào ô dữ liệu để cuộn và highlight đúng câu thoại gốc trong khung transcript.
+  - Bấm vào ô AI đã điền thì khung hội thoại cuộn tới và tô sáng câu bằng chứng ([doctor_evidence.js](../src/static/js/doctor/doctor_evidence.js)). LLM trả mã câu trong `source_turns`; [evidence_service.py](../src/services/evidence_service.py) chỉ nhận mã có thật, không xác định được thì để trống. Với ô tích, lần bấm đầu chỉ xem bằng chứng, lần thứ hai mới đổi. Chưa có trên bản mobile và lịch sử ca khám.
 
 ---
 

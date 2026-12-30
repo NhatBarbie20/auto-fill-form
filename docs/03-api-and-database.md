@@ -160,7 +160,7 @@ erDiagram
 | :--- | :--- | :--- | :--- |
 | `POST` | `/api/v1/pipeline/asr` | Multipart `file` | Bước 1: Chuẩn hóa 16kHz WAV, chạy NeMo Sortformer + ASR, trả `raw_turns`. |
 | `POST` | `/api/v1/pipeline/role-assign` | `raw_turns`, `custom_provider?`, `custom_key?` | Bước 2: Phân vai `consultant` / `customer` / `family`. |
-| `POST` | `/api/v1/pipeline/extract-form` | `labeled_turns`, `patient_id?`, `current_form_data?`, `custom_provider?`, `custom_key?` | Bước 3: Bóc tách form 19 trang kèm `source_turn_id` Grounding (có xét `MOCK=true`). |
+| `POST` | `/api/v1/pipeline/extract-form` | `labeled_turns`, `patient_id?`, `current_form_data?`, `custom_provider?`, `custom_key?` | Bước 3: Bóc tách form 19 trang kèm câu bằng chứng `source_turn_ids` (có xét `MOCK=true`). |
 | `POST` | `/api/v1/pipeline/ksoap-summary` | `labeled_turns`, `form_data?` | Bước 3b: Sinh trang tổng hợp K-SOAP từ hội thoại + bệnh án. |
 | `POST` | `/api/v1/pipeline/export-word` | `patient_id?`, `doctor?`, `filled_form`, `raw_turns?` | Bước 4: Xuất file Word tóm tắt (`.docx`) vào `outputs/docx/`. |
 | `POST` | `/api/v1/pipeline/asr-stream` | Multipart `file`, `custom_provider?`, `current_form_data?` | Stream SSE (`text/event-stream`) phiên âm & trích xuất từng chunk. |

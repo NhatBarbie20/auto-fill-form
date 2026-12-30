@@ -1367,6 +1367,7 @@ YÊU CẦU:
 - Điền được càng nhiều trường càng tốt, kể cả thông tin suy ra có căn cứ từ lời kể; riêng các con số đo/thang điểm chỉ điền khi được nêu rõ.
 - Chỉ dùng field_id có trong DANH MỤC CHUẨN đã được cung cấp trong system prompt.
 {form_extra_note}- Checkbox: "checked" phải là boolean true hoặc false (KHÔNG phải string).
+- Mỗi phần tử phải có "source_turns": mã câu thoại chứng minh giá trị (VD: ["turn_12"]); văn bản không có mã câu thì để [].
 - Chỉ điền dựa trên thông tin thực tế trong văn bản; trường ƯU TIÊN 3 chỉ điền khi được nói rõ ràng.
 - QUY TẮC BẮT BUỘC: Cấu trúc JSON PHẢI đặt mảng "updates" ĐỨNG ĐẦU TIÊN, sau đó mới đến "message" ngắn gọn:
 {{
@@ -1465,6 +1466,7 @@ YÊU CẦU:
         if isinstance(current_form_data, dict) and str(current_form_data.get("main_syndrome") or "").strip():
             return updates
 
+        source_fids = ("diagnostic_etiology", "topographic_diagnostic", "primary_location", "target_pain_location")
         derived = _val("diagnostic_etiology") or _val("topographic_diagnostic")
         if not derived:
             loc = _val("primary_location") or _val("target_pain_location")
@@ -1474,7 +1476,10 @@ YÊU CẦU:
             return updates
 
         logger.info(f"[main_syndrome] LLM bỏ sót Hội chứng chính -> tự suy ra: {derived}")
-        return [{"page": 1, "section": "", "field_id": "main_syndrome", "value": derived, "type": "text"}] + updates
+        source_fid = next((f for f in source_fids if _val(f)), "")
+        source_turns = next((u.get("source_turns") for u in updates if u.get("field_id") == source_fid), None) or []
+        return [{"page": 1, "section": "", "field_id": "main_syndrome", "value": derived, "type": "text",
+                 "source_turns": list(source_turns)}] + updates
 
     def _rule_based_fallback_extract(self, text: str, form_id: str = "30_benh_an_dau") -> Dict[str, Any]:
         """Rule-based clinical extraction when external LLM is offline or no API key is set."""
@@ -2001,7 +2006,7 @@ YÊU CẦU:
                 {"role": "user", "content": full_prompt}
             ],
             "temperature": 0.1,
-            "max_tokens": 3500
+            "max_tokens": 4500
         }
 
         async with httpx.AsyncClient(timeout=45.0) as client:

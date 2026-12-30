@@ -82,7 +82,7 @@ sequenceDiagram
     RegPB-->>API: 1 System Prompt chuyên biệt cho form_id
     API->>LLM: Gọi LLM Chain (hoặc _rule_based_fallback_moh khi offline)
     LLM->>RegPB: validate_and_normalize_updates(form_id, updates)
-    RegPB-->>ExamJS: updates hợp lệ + Grounding source_turn_id
+    RegPB-->>ExamJS: updates hợp lệ + Grounding source_turn_ids
     ExamJS->>ExamJS: Điền tự động lên UI + hiệu ứng ai-glow-active
 
     Doc->>API: Bấm "Xuất PDF (Server)" -> POST /api/v1/forms/{form_id}/export-pdf

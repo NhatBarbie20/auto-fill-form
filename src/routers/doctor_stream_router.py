@@ -1,6 +1,5 @@
 import io
 import os
-import re
 import time
 import json
 import uuid
@@ -18,6 +17,7 @@ except ImportError:
     ClientDisconnected = WebSocketDisconnect
 
 from src.services.asr_service import ASRService
+from src.services.evidence_service import attach_evidence
 from src.services.pain_record_llm import PainRecordLLMService
 from src.services.db_manager import (
     get_encounter_by_id,
@@ -101,42 +101,6 @@ def format_seconds_to_time(seconds: float) -> str:
     m = int(seconds // 60)
     s = int(seconds % 60)
     return f"{m:02d}:{s:02d}"
-
-
-def find_best_source_turn(val_str: Any, turns: list[dict]) -> tuple[Optional[str], Optional[str]]:
-    """Tìm câu thoại gốc chính xác nhất (source_turn_id) tạo ra giá trị của trường thông tin."""
-    if not turns or val_str is None:
-        return None, None
-
-    val_clean = str(val_str).strip().lower()
-    if not val_clean or val_clean in ["true", "false", "none", "không", "có", ""]:
-        return None, None
-
-    # Tìm chính xác chuỗi con
-    for t in turns:
-        t_text = t.get("text", "")
-        if val_clean in t_text.lower():
-            return t.get("id"), t_text
-
-    # Tìm theo từ khóa
-    words = [w for w in re.split(r"\s+", val_clean) if len(w) > 2]
-    if not words:
-        return None, None
-
-    best_turn_id = None
-    best_snippet = None
-    max_match = 0
-    for t in turns:
-        t_text = t.get("text", "")
-        match_count = sum(1 for w in words if w in t_text.lower())
-        if match_count > max_match:
-            max_match = match_count
-            best_turn_id = t.get("id")
-            best_snippet = t_text
-
-    if max_match >= max(1, len(words) // 2):
-        return best_turn_id, best_snippet
-    return None, None
 
 
 def _set_nested_field(target: Dict[str, Any], field_id: str, val: Any) -> None:
@@ -269,7 +233,8 @@ async def doctor_live_exam_ws(
             })
 
             # Xây dựng toàn bộ đoạn thoại tích lũy từ câu 1 đến hiện tại
-            transcript_lines = [f"[{t['start']}s - {t['end']}s] {t.get('text', '')}" for t in state.transcript]
+            turns = list(state.transcript)
+            transcript_lines = [f"[{t['id']}] {t.get('text', '')}" for t in turns]
             full_transcript_text = "\n".join(transcript_lines)
 
             # Gọi LLM bóc tách theo form_id đã chọn (Non-blocking I/O)
@@ -282,16 +247,12 @@ async def doctor_live_exam_ws(
 
             raw_updates = res.get("updates", [])
             delta_updates = []
+            attach_evidence(raw_updates, turns)
 
-            # Gắn Grounding metadata và lọc cập nhật
+            # Lọc cập nhật có thay đổi
             for up in raw_updates:
                 f_id = up.get("field_id")
                 val = up.get("value") if up.get("type") != "checkbox" else up.get("checked")
-
-                # Gắn câu thoại gốc
-                src_id, src_snip = find_best_source_turn(val, state.transcript)
-                up["source_turn_id"] = src_id or f"turn_{len(state.transcript)}"
-                up["source_snippet"] = src_snip or ""
 
                 # Kiểm tra thay đổi so với form hiện tại
                 old_val = _get_nested_field(state.form_data, f_id)

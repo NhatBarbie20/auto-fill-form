@@ -35,7 +35,7 @@ sequenceDiagram
             WS-->>C: event "extraction_started"
             WS->>LLM: extract_and_chat (hội thoại tích lũy)
             LLM-->>WS: updates + message + provider
-            WS->>WS: Grounding (find_best_source_turn)
+            WS->>WS: Gắn câu bằng chứng (attach_evidence)
             WS->>DB: Autosave draft (form_data cập nhật)
             WS-->>C: event "form_extracted"
         end
@@ -55,7 +55,7 @@ Khi bác sĩ tải lên file âm thanh (`.wav`, `.mp3`, `.m4a`, `.ogg`, `.aac`, 
 flowchart LR
     F["File Audio tải lên"] --> S1["1. POST /asr (Chuẩn hóa 16kHz + Sortformer Diarization + ASR)"]
     S1 --> S2["2. POST /role-assign (Phân vai consultant / customer / family)"]
-    S2 --> S3["3. POST /extract-form (Trích xuất 19 trang + Grounding source_turn_id)"]
+    S2 --> S3["3. POST /extract-form (Trích xuất 19 trang + câu bằng chứng source_turn_ids)"]
     S3 --> S4["4. POST /ksoap-summary (Sinh phiếu tóm tắt K-SOAP Trang 2)"]
 ```
 

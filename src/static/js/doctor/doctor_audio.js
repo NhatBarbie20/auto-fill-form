@@ -324,6 +324,12 @@ function animateWaveformBarsLive(rms) {
   });
 }
 
+/** Cuộn tới câu mới nhất, trừ khi bác sĩ đang xem câu bằng chứng của một ô. */
+function followLatestTurn(transcriptArea) {
+  if (window.FieldEvidence && FieldEvidence.isHolding()) return;
+  transcriptArea.scrollTop = transcriptArea.scrollHeight;
+}
+
 function appendLiveTurnBubble(turn) {
   if (typeof markSessionDirty === 'function') {
     markSessionDirty();
@@ -375,12 +381,12 @@ function appendLiveTurnBubble(turn) {
     const textBox = lastBubble.querySelector('.live-turn-text');
     if (textBox) {
       const span = document.createElement('span');
-      span.id = `turn_${turn.id || Date.now()}`;
+      if (turn.id) span.dataset.turnId = `live:${turn.id}`;
       span.textContent = cleanText;
       textBox.appendChild(document.createTextNode(' '));
       textBox.appendChild(span);
     }
-    transcriptArea.scrollTop = transcriptArea.scrollHeight;
+    followLatestTurn(transcriptArea);
     return;
   }
 
@@ -407,7 +413,7 @@ function appendLiveTurnBubble(turn) {
       <span class="live-turn-time">${timeStr}</span>
     </div>
     <div class="live-turn-text text-xs ${bubbleColorClass} px-3 py-2 rounded-lg border leading-relaxed shadow-2xs">
-      <span id="bubble_${turn.id || Date.now()}">${escapeHtml(cleanText)}</span>
+      <span data-turn-id="live:${escapeHtml(String(turn.id || ''))}">${escapeHtml(cleanText)}</span>
     </div>
   `;
 
@@ -417,7 +423,7 @@ function appendLiveTurnBubble(turn) {
   } else {
     transcriptArea.appendChild(item);
   }
-  transcriptArea.scrollTop = transcriptArea.scrollHeight;
+  followLatestTurn(transcriptArea);
 }
 
 // ── AI Floating Status Pill Controller (used by both live mic and file upload) ──
@@ -540,6 +546,7 @@ function handleDoctorLiveEvent(data) {
           if (typeof switchExamRightPaneMode === 'function') {
             switchExamRightPaneMode('form');
           }
+          if (window.FieldEvidence) FieldEvidence.scope(effectiveUpdates, 'live');
           appInstance.applyFormUpdates(effectiveUpdates);
           
           // Nhận diện nếu có tên bệnh nhân được trích xuất
@@ -834,6 +841,7 @@ async function processStandardPipeline(file) {
     }
     // Giữ lại lời thoại để gửi kèm khi ký số (dùng sinh trang tổng hợp K-SOAP trong PDF)
     window.currentUploadedTranscriptTurns = labeledTurns;
+    const evidenceScope = `file${Date.now()}`; // Mỗi tệp một tiền tố, vì tệp nào cũng đánh số câu từ 1
 
     // Render hoàn chỉnh các bong bóng chat trong Studio (gộp các lượt thoại liên tiếp cùng người nói)
     if (transcriptArea) {
@@ -848,7 +856,7 @@ async function processStandardPipeline(file) {
         const endVal = group.end !== undefined && group.end !== null ? group.end : startVal;
 
         const mergedTextHtml = group.turns
-          .map(t => `<span id="bubble_${escapeHtml(String(t.id || ''))}">${escapeHtml(t.text)}</span>`)
+          .map(t => `<span data-turn-id="${evidenceScope}:${escapeHtml(String(t.id || ''))}">${escapeHtml(t.text)}</span>`)
           .join(' ');
 
         const bubble = document.createElement('div');
@@ -915,6 +923,7 @@ async function processStandardPipeline(file) {
         if (typeof switchExamRightPaneMode === 'function') {
           switchExamRightPaneMode('form');
         }
+        if (window.FieldEvidence) FieldEvidence.scope(updates, evidenceScope);
         appInstance.applyFormUpdates(updates);
 
         // Nhận diện nếu có tên bệnh nhân được trích xuất

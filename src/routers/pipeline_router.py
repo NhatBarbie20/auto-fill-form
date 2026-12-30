@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from src.services.asr_service import ASRService
 from src.services.pain_record_llm import PainRecordLLMService
 from src.services.docx_export_service import DocxExportService
+from src.services.evidence_service import attach_evidence
 
 logger = logging.getLogger("auto_fill_form.pipeline")
 
@@ -84,53 +85,6 @@ def clean_and_index_turns(turns: list[dict]) -> list[dict]:
             "text": text
         })
     return cleaned
-
-
-def find_best_source_turn(val_str: Any, turns: list[dict]) -> tuple[Optional[str], Optional[str]]:
-    """
-    Tìm câu thoại gốc chính xác nhất (source_turn_id) tạo ra giá trị của trường thông tin.
-    Dùng cho tính năng Grounding (bấm vào ô form thì cuộn sáng câu hội thoại tương ứng).
-    """
-    if not turns or val_str is None:
-        return None, None
-    
-    val_clean = str(val_str).strip().lower()
-    if not val_clean or val_clean in ["true", "false", "none", "không", "có", ""]:
-        return None, None
-
-    # Tìm chính xác chuỗi con
-    for t in turns:
-        t_text = t.get("text", "")
-        if len(val_clean) >= 4 and val_clean in t_text.lower():
-            return t.get("id"), t_text
-
-    # Tìm theo từ khóa có độ dài >= 3
-    words = [w for w in re.split(r"[\s,;/\.\-\(\)]+", val_clean) if len(w) >= 3 and not w.isdigit()]
-    if not words:
-        # Nếu là số (VD: VAS 7, Tuổi 45) -> Tìm turn có chứa số này
-        num_match = re.search(r"\b\d+\b", val_clean)
-        if num_match:
-            num = num_match.group(0)
-            for t in turns:
-                t_text = t.get("text", "")
-                if re.search(r"\b" + num + r"\b", t_text):
-                    return t.get("id"), t_text
-        return None, None
-
-    best_turn_id = None
-    best_snippet = None
-    max_match = 0
-    for t in turns:
-        t_text = t.get("text", "")
-        match_count = sum(1 for w in words if w in t_text.lower())
-        if match_count > max_match:
-            max_match = match_count
-            best_turn_id = t.get("id")
-            best_snippet = t_text
-
-    if max_match >= max(1, len(words) // 2):
-        return best_turn_id, best_snippet
-    return None, None
 
 
 # ── STEP 1: ASR TRANSCRIPTION ────────────────────────────────────────────────
@@ -209,7 +163,7 @@ async def run_role_assignment(req: RoleAssignRequest):
 async def run_form_extraction(req: FormExtractRequest):
     """
     Bóc tách dữ liệu từ toàn bộ các lượt thoại đã phân vai điền vào 19 trang Bệnh Án Đau Vinmec.
-    Kèm mốc câu thoại gốc (source_turn_id) để làm Grounding.
+    Kèm mã câu thoại làm bằng chứng (source_turn_ids) cho từng trường.
     """
     if not req.labeled_turns:
         raise HTTPException(status_code=400, detail="Danh sách lượt thoại không được để trống.")
@@ -238,13 +192,7 @@ async def run_form_extraction(req: FormExtractRequest):
             updates = mock_data.get("updates", [])
             message = mock_data.get("message", "✨ [Mock Demo] Đã tự động điền dữ liệu mẫu thành công.")
             
-            # Grounding: Gán source_turn_id cho từng trường nếu có thể khớp
-            for u in updates:
-                val = u.get("value") or ("Đã chọn" if u.get("checked") else "")
-                if val:
-                    turn_id, snippet = find_best_source_turn(str(val), req.labeled_turns)
-                    u["source_turn_id"] = turn_id
-                    u["source_snippet"] = snippet
+            attach_evidence(updates, req.labeled_turns)
 
             return {
                 "status": "success",
@@ -276,14 +224,7 @@ async def run_form_extraction(req: FormExtractRequest):
 
     updates = llm_result.get("updates", [])
     
-    # Grounding: Gán source_turn_id cho từng trường
-    for u in updates:
-        val = u.get("value") or ("Đã chọn" if u.get("checked") else "")
-        if val:
-            turn_id, snippet = find_best_source_turn(str(val), req.labeled_turns)
-            u["source_turn_id"] = turn_id
-            u["source_snippet"] = snippet
-
+    attach_evidence(updates, req.labeled_turns)
 
     return {
         "status": "success",

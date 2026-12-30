@@ -110,6 +110,7 @@ _COMPACT_JSON_SCHEMA: Dict[str, Any] = {
                     "page": {"type": "integer"},
                     "section": {"type": ["string", "null"]},
                     "field_id": {"type": "string"},
+                    "source_turns": {"type": "array", "items": {"type": "string"}},
                     "type": {
                         "type": "string",
                         "enum": [
@@ -126,7 +127,7 @@ _COMPACT_JSON_SCHEMA: Dict[str, Any] = {
                     "value": {"type": ["string", "number", "boolean", "null"]},
                     "checked": {"type": ["boolean", "null"]},
                 },
-                "required": ["page", "section", "field_id", "type", "value", "checked"],
+                "required": ["page", "section", "field_id", "source_turns", "type", "value", "checked"],
                 "additionalProperties": False,
             },
         },
@@ -1393,7 +1394,10 @@ class FormDataValidator:
             for w in item_warnings:
                 warnings.append(w.model_dump())
             if validated is not None:
-                clean_updates.append(validated.to_dict())
+                clean = validated.to_dict()
+                if isinstance(item.get("source_turns"), list):
+                    clean["source_turns"] = item["source_turns"]
+                clean_updates.append(clean)
                 if was_coerced:
                     coerced_count += 1
             elif any(w.severity == "dropped" for w in item_warnings):

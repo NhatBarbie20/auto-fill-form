@@ -84,6 +84,7 @@ class GenericFormRenderer {
       this.fieldsMap[f.field_id] = f;
     });
 
+    if (this.instanceName === 'genericFormApp' && window.FieldEvidence) window.FieldEvidence.clear();
     this.renderTOC();
     this.renderSections();
     this._setupScrollSpy();
@@ -242,25 +243,7 @@ class GenericFormRenderer {
       .join('');
 
     container.innerHTML = headerHtml + sectionsHtml;
-    this._bindGroundingClicks();
     this.renderCriticalFieldsSuggestions();
-  }
-
-  _bindGroundingClicks() {
-    const container = document.getElementById(this.containerId);
-    if (!container) return;
-    container.querySelectorAll('[data-field-id]').forEach(el => {
-      el.addEventListener('click', () => {
-        const turnId = el.dataset.sourceTurnId;
-        if (!turnId) return;
-        const turnEl = document.querySelector(`[data-turn-id="${turnId}"]`);
-        if (turnEl) {
-          turnEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          turnEl.classList.add('ring-2', 'ring-primary');
-          setTimeout(() => turnEl.classList.remove('ring-2', 'ring-primary'), 1800);
-        }
-      });
-    });
   }
 
   _setupScrollSpy() {
@@ -359,6 +342,7 @@ class GenericFormRenderer {
   clearAllFormData(silent = true) {
     const container = document.getElementById(this.containerId);
     if (!container) return;
+    if (this.instanceName === 'genericFormApp' && window.FieldEvidence) window.FieldEvidence.clear();
     container.querySelectorAll('[data-field-id]').forEach(el => {
       if (el.type === 'checkbox') {
         el.checked = false;
@@ -366,7 +350,6 @@ class GenericFormRenderer {
         el.value = '';
       }
       el.classList.remove('ai-glow-active');
-      delete el.dataset.sourceTurnId;
     });
     if (!silent) this._notifyDirty();
     this.renderCriticalFieldsSuggestions();
@@ -395,18 +378,17 @@ class GenericFormRenderer {
         el.value = String(u.value);
       }
 
-      if (u.source_turn_id) {
-        el.dataset.sourceTurnId = u.source_turn_id;
-      }
       el.classList.add('ai-glow-active');
       setTimeout(() => el.classList.remove('ai-glow-active'), 3200);
 
       if (!firstUpdatedEl) firstUpdatedEl = el;
     });
 
-    if (firstUpdatedEl) {
+    // Không kéo biểu mẫu đi khi bác sĩ đang xem bằng chứng của một ô
+    if (firstUpdatedEl && !(window.FieldEvidence && window.FieldEvidence.isHolding())) {
       firstUpdatedEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
+    if (this.instanceName === 'genericFormApp' && window.FieldEvidence) window.FieldEvidence.register(updates);
     this._notifyDirty();
   }
 
@@ -424,6 +406,7 @@ class GenericFormRenderer {
     const hint = document.getElementById('initialTranscriptHint');
     if (hint) hint.style.display = 'none';
 
+    let chatTurnId = null;
     if (transcriptEl) {
       const bubble = document.createElement('div');
       bubble.className = 'flex justify-end';
@@ -435,6 +418,7 @@ class GenericFormRenderer {
       `;
       transcriptEl.appendChild(bubble);
       transcriptEl.scrollTop = transcriptEl.scrollHeight;
+      if (window.FieldEvidence) chatTurnId = window.FieldEvidence.tagChat(bubble);
     }
     inputEl.value = '';
 
@@ -472,6 +456,7 @@ class GenericFormRenderer {
           transcriptEl.scrollTop = transcriptEl.scrollHeight;
         }
         if (Array.isArray(result.updates)) {
+          if (chatTurnId) result.updates.forEach(u => { u.source_turn_ids = [chatTurnId]; });
           this.applyFormUpdates(result.updates);
           const nameUp = result.updates.find(u => u.field_id === 'hanhChinh.hoVaTen');
           if (nameUp && nameUp.value && typeof window.onPatientNameChanged === 'function') {
@@ -497,6 +482,7 @@ class GenericFormRenderer {
       if (typeof showToast === 'function') showToast('Biểu mẫu này chưa có dữ liệu mẫu.');
       return;
     }
+    if (window.FieldEvidence) window.FieldEvidence.clear();
     this.populateFormData(this.sample, false);
     if (this.sample.ksoap_summary && window.KsoapPanel && typeof window.KsoapPanel.set === 'function') {
       window.KsoapPanel.set(this.sample.ksoap_summary);
