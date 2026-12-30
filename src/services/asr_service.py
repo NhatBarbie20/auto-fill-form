@@ -57,14 +57,14 @@ def _resolve_default_asr_model() -> str:
     return os.getenv("ASR_DEFAULT_MODEL", "zipformer").lower().strip()
 
 
-# Tên hiển thị cho người dùng: Thinklabs v1 = Zipformer-30M, v2 = Gipformer-65M local, v3 = Gipformer-65M trên server
+# Tên hiển thị cho người dùng: Thinklabs v0 = ElevenLabs Scribe, v1 = Zipformer-30M, v2 = Gipformer-65M local, v3 = Gipformer-65M trên server
 SUPPORTED_MODELS: Dict[str, Dict[str, Any]] = {
     "elevenlabs": {
         "id": "elevenlabs",
-        "name": "ElevenLabs Scribe (Cloud STT)",
+        "name": "Thinklabs v0",
         "badge": "Mặc định Cloud",
-        "tag_info": "ElevenLabs Scribe v1, Độ chính xác cao & Diarization",
-        "description": "Nhận diện giọng nói đám mây qua ElevenLabs Scribe API với độ chính xác y khoa vượt trội.",
+        "tag_info": "Độ chính xác cao & Diarization",
+        "description": "Nhận diện giọng nói trên cloud bên ngoài với độ chính xác y khoa vượt trội.",
         "size_mb": 0.0,
         "dir": None,
         "is_default": _is_elevenlabs_enabled(),

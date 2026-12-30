@@ -26,7 +26,7 @@ function calculateBMI() {
 let currentAsrModel = 'elevenlabs';
 
 function getAsrShortLabel(modelId) {
-  if (modelId === 'elevenlabs') return 'ElevenLabs Scribe';
+  if (modelId === 'elevenlabs') return 'Thinklabs v0';
   if (modelId === 'gipformer') return 'Thinklabs v2';
   if (modelId === 'gipformer_server') return 'Thinklabs v3';
   return 'Thinklabs v1';

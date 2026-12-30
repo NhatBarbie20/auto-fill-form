@@ -51,7 +51,7 @@ async def update_asr_model(req: ASRModelChangeRequest):
 
     if not success:
         err_msg = (
-            "Không thể khởi tạo ElevenLabs STT. Vui lòng kiểm tra ELEVENLABS_STT_KEY trong .env."
+            "Không thể khởi tạo Thinklabs v0. Vui lòng kiểm tra ELEVENLABS_STT_KEY trong .env."
             if target_id == "elevenlabs"
             else "Không thể dùng Thinklabs v3 trên server. Vui lòng kiểm tra VOICE_API_KEY trong .env."
             if target_id == "gipformer_server"
